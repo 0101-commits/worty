@@ -94,10 +94,16 @@ export function alarmLines(sched, rows) {
 
 async function main() {
   const sched = await app('/api/admin/schedule', 'POST');
+  // v14 S1: 작업 깨우기 시계도 살핀다(멈췄으면 다시 맞춤). 이 작업의 cron 은 깨우기 시계가 멈춰도 하루 한 번은 도는 감시용으로 남긴다
+  const disp = await app('/api/admin/dispatch', 'POST');
   const sum = await app('/api/admin/summary');
   const runs = await githubRuns();
 
   const lines = [];
+  if (disp && !disp.error) {
+    const fails = (disp.log ?? []).filter((m) => m.result !== 'sent' && m.result !== 'no_token').slice(-3);
+    lines.push(`작업 깨우기: ${disp.token ? '켜짐' : '열쇠 없음(예약 cron 이 돎)'} · 다음 ${String(disp.next).slice(5, 16).replace('T', ' ')}Z${fails.length ? ` · 실패 ${fails.map((m) => m.key).join(', ')}` : ''}`);
+  }
   if (sum.error) lines.push(`✗ 앱 응답 ${sum.error}`);
   else {
     const dImg = sum.prev ? sign(sum.images - sum.prev.images) : '?';

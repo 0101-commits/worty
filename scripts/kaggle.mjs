@@ -17,6 +17,7 @@ import { stripPin } from './scene.mjs';
 import { buildPrompt } from './judge.mjs';
 import { pixelStats, ocrChars, verdict, frameStats } from './imgcheck.mjs';
 import { judgeWhy } from './judge-why.mjs';
+import { routeDraw } from './kaggle-route.mjs';
 import { ledgerConfig, loadLedger, saveLedger, recordDraw, recordAuto, recordJudge } from './ledger.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,7 +38,9 @@ const RUNWAY_MAX = 2000;
 // v14 G6 · G9(2026-12-01): 1년 안에 배울 단어(배우는 카드 + 다음 1,800개 = 하루 5개 × 1년) 중 그림 없는 것(none · failed)을 먼저 그린다.
 // 두 번 탈락해도 건너뛰지 않고 세 번째까지. 세 번 탈락하면 글 카드로 확정. 「물체는 있는데 낱말 맞히기만 실패」한 그림은 앱 그림 고르기로(하루 20건까지)
 const YEAR_AHEAD = 1800;
-const MAX_FAILS = Number(process.env.KAGGLE_MAX_FAILS || 3);
+// 1년 치 단어의 v14 다시 그리기 횟수 상한(장부 redo). 예전 탈락 수(fails)와 따로 센다 — 11-30 기준 2번 탈락 1,518개 · 3번 이상 96개라
+// 예전 수로 자르면 고친 장면 글로 한 번도 못 그려 보고 글 카드가 된다(검토 반영)
+const REDO_MAX = Number(process.env.KAGGLE_REDO_MAX || 2);
 const PENDING_MAX = 20;
 const yearWords = async () =>
   (await api(`/api/admin/runway?text=0&image=${RUNWAY_MAX}&scope=learning&ahead=${YEAR_AHEAD}&status=redo`)).need_image;
@@ -63,7 +66,7 @@ const readJson = (f, d) => {
 const setOutput = (k, v) => process.env.GITHUB_OUTPUT && appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`);
 
 /** 상태 변경 목록(ops) — 이번 실행이 장부·맡김·다시그리기에 할 일. apply 가 최신 파일에 적용한다 */
-const emptyOps = () => ({ queueAdd: [], queueRemove: [], draws: 0, autoPass: 0, judges: [], drawnBy: [], restyleAdd: [], reasons: [], textCards: [], pendingAdd: [] });
+const emptyOps = () => ({ queueAdd: [], queueRemove: [], draws: 0, autoPass: 0, judges: [], drawnBy: [], restyleAdd: [], reasons: [], textCards: [], pendingAdd: [], redo: [] });
 function saveOps(ops) {
   mkdirSync(path.dirname(OPS_FILE), { recursive: true });
   writeFileSync(OPS_FILE, JSON.stringify(ops));
@@ -81,7 +84,10 @@ function applyOps() {
   // v14 G9: 탈락 갈래(object · guess · body · nojudge) — 다음 그리기의 장면 글에 쓴다. 통과하면 지운다(recordJudge 가 fails 를 지울 때 함께)
   ledger.why ??= {};
   for (const [id, kind] of Array.isArray(ops.reasons) ? ops.reasons : []) if (ID_RE.test(id) && typeof kind === 'string') ledger.why[id] = kind.slice(0, 12);
+  ledger.redo ??= {};
+  for (const id of clean(ops.redo)) ledger.redo[id] = (ledger.redo[id] ?? 0) + 1;
   for (const id of Object.keys(ledger.why)) if (!(id in ledger.fails)) delete ledger.why[id];
+  for (const id of Object.keys(ledger.redo)) if (!(id in ledger.fails)) delete ledger.redo[id];
   mkdirSync(path.dirname(LEDGER_FILE), { recursive: true });
   saveLedger(LEDGER_FILE, ledger);
   const queue = readJson(QUEUE_FILE, {});
@@ -180,7 +186,11 @@ async function pick(n, dir) {
   // v14 G6: 1년 치(실패 표시 · 두 번 탈락 포함, 세 번 탈락 전까지) 먼저 → 남는 몫만 먼 단어(예전 규칙: 두 번 탈락이면 건너뜀)
   const year = await yearWords();
   const yearIds = new Set(year.map((w) => w.id));
-  const yearSkip = (id) => pending.has(id) || id in queue || (ledger.fails[id] ?? 0) >= MAX_FAILS;
+  const yearSkip = (id) => pending.has(id) || id in queue || (ledger.redo?.[id] ?? 0) >= REDO_MAX;
+  // 다시 그리기를 다 쓴 1년 치 단어(그림 고르기에서 버린 것 등)는 글 카드로 확정 — 그림 없는 채 대기열에 남지 않게
+  for (const w of year.filter((w) => !pending.has(w.id) && !(w.id in queue) && (ledger.redo?.[w.id] ?? 0) >= REDO_MAX).slice(0, 50)) {
+    await api(`/api/admin/image/${encodeURIComponent(w.id)}?status=text`, { method: 'PUT' }).then(() => console.log(`글 카드 확정 ${w.id}`), (e) => console.error(`글 카드 못 바꿈 ${w.id}: ${String(e.message).slice(0, 120)}`));
+  }
   const need_image = [...year.filter((w) => !yearSkip(w.id)), ...far.filter((w) => !yearIds.has(w.id) && !skip(w.id))];
   console.log(`1년 치 그림 없는 단어 ${year.length}(이번에 그릴 수 있는 것 ${year.filter((w) => !yearSkip(w.id)).length}) · 먼 단어 ${far.length}(요청 ${asked}) · 대기 ${pending.size} · 맡김 ${Object.keys(queue).length}`);
   const jobs = [];
@@ -306,13 +316,16 @@ async function collect(dir) {
     const autoOk = r.why.length === 0;
     if (autoOk) ops.autoPass++;
     // 판정을 못 받은(parse 실패) 그림은 올리지 않고 장부에도 안 적는다
-    if (judged) ops.judges.push([j.id, judgeOk]);
+    const v = it.verdict ?? {};
+    // 탈락 갈래 · 그림 고르기 · 세기 · 글 카드(scripts/kaggle-route.mjs, 시험 tests/v14.test.mjs)
+    const { kind, toPending, uncounted, redoFail, toText } = routeDraw({ judged, judgeOk, autoOk, verdict: v, year: yearIds.has(j.id), room, redo: ledger.redo?.[j.id] ?? 0, redoMax: REDO_MAX });
+    if (judged && !uncounted) ops.judges.push([j.id, judgeOk]);
     if (!(judgeOk && autoOk)) {
       const why = [!judgeOk ? judgeWhy(it.verdict) : null, ...r.why].filter(Boolean).join(' / ');
-      const v = it.verdict ?? {};
-      // 탈락 갈래: 핵심 물체 없음(그림이 틀림 → 버리고 장면 글을 고쳐 다시) · 몸/글자 · 맞히기만 실패(그림은 맞음 → 사람이 고름)
-      const kind = !judged ? 'nojudge' : !autoOk || v.body_ok === false || v.text_ok === false ? 'body' : v.key_visible === false ? 'object' : 'guess';
-      if (kind === 'guess' && yearIds.has(j.id) && room > 0) {
+      // v14 다시 그리기 횟수(1년 치만): 판정 탈락을 센다. 두 번이면(첫 판은 갈래를 적고, 둘째 판은 고친 장면 글로) 글 카드
+      if (redoFail) ops.redo.push(j.id);
+      if (judged) ops.reasons.push([j.id, kind]);
+      if (toPending) {
         try {
           await api(`/api/admin/pending/${encodeURIComponent(j.id)}?why=${encodeURIComponent(judgeWhy(v).slice(0, 120))}`, { method: 'PUT', raw: await toWebp(r.buf), headers: { 'content-type': 'image/webp' } });
           room--;
@@ -323,9 +336,12 @@ async function collect(dir) {
           console.error(`그림 고르기 못 보냄 ${j.id}: ${String(e.message).slice(0, 120)}`);
         }
       }
-      if (judged) ops.reasons.push([j.id, kind]);
-      // 세 번째 탈락이면 글 카드로 확정(예문이 주인공인 카드). 판정을 못 받은 그림은 세지 않는다
-      if (judged && !judgeOk && (ledger.fails[j.id] ?? 0) + 1 >= MAX_FAILS) {
+      if (uncounted) {
+        sum.failed.push({ id: j.id, why: `세지 않음(그림 고르기 자리 없음): ${why}` });
+        continue;
+      }
+      // 글 카드로 확정(예문이 주인공인 카드): 1년 치 단어가 v14 규칙으로 두 번 떨어졌을 때만
+      if (toText) {
         try {
           await api(`/api/admin/image/${encodeURIComponent(j.id)}?status=text`, { method: 'PUT' });
           ops.textCards.push(j.id);

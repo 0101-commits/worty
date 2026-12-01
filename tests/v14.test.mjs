@@ -209,3 +209,23 @@ for (const [name, make] of [['d1', async () => fakeD1()], ['pg', pgDb]]) {
     assert.equal((await call(env, 'POST', `/api/word/${id}/known`)).status, 409);
   });
 }
+
+// ---------- v14 G9: 그림 한 장의 갈래(scripts/kaggle-route.mjs) ----------
+const { routeDraw } = await import('../scripts/kaggle-route.mjs');
+test('갈래: 예전에 두 번 탈락한 단어도 v14 첫 판은 글 카드가 아니다 · 둘째 판에서 확정', () => {
+  const objectFail = { judged: true, judgeOk: false, autoOk: true, verdict: { key_visible: false }, year: true, room: 20 };
+  let r = routeDraw({ ...objectFail, redo: 0 }); // 예전 fails 가 2든 7이든 redo 는 0 에서 시작
+  assert.deepEqual([r.kind, r.redoFail, r.toText, r.toPending], ['object', true, false, false]);
+  r = routeDraw({ ...objectFail, redo: 1 });
+  assert.equal(r.toText, true);
+});
+test('갈래: 맞히기만 실패 → 그림 고르기, 자리 없으면 세지 않음 · 먼 단어는 예전대로', () => {
+  const guess = { judged: true, judgeOk: false, autoOk: true, verdict: { key_visible: true, guessable: false }, year: true };
+  assert.deepEqual(routeDraw({ ...guess, room: 3, redo: 1 }), { kind: 'guess', toPending: true, uncounted: false, redoFail: true, toText: false });
+  assert.deepEqual(routeDraw({ ...guess, room: 0, redo: 1 }), { kind: 'guess', toPending: false, uncounted: true, redoFail: false, toText: false });
+  const far = routeDraw({ ...guess, year: false, room: 3 });
+  assert.deepEqual([far.toPending, far.uncounted, far.redoFail, far.toText], [false, false, false, false]);
+  assert.equal(routeDraw({ judged: false, judgeOk: false, autoOk: true, year: true, room: 3 }).redoFail, false); // 판정 못 받음
+  assert.equal(routeDraw({ judged: true, judgeOk: true, autoOk: true, year: true, room: 3 }).kind, 'ok');
+  assert.equal(routeDraw({ judged: true, judgeOk: true, autoOk: false, year: true, room: 3 }).kind, 'body');
+});

@@ -293,6 +293,7 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
   if (p === '/api/words') return wordsList(url.searchParams)
   if (p === '/api/words/counts') return { weak: cards.filter((c) => c.lapses >= 2).length, week: cards.filter((c) => (c.introduced_at ?? '') > ago(7)).length }
   if (p === '/api/stats/records') return records()
+  if (method === 'POST' && /^\/api\/word\/[\w-]+\/known$/.test(p)) return { ok: true, due: iso(new Date(now().getTime() + 7 * 86_400_000)), added: null }
   if (/^\/api\/word\/[\w-]+\/today$/.test(p) && method === 'POST') {
     const c = cards.find((x) => x.word_id === p.split('/')[3])
     if (!c) return { ok: true, mode: 'review' } // 목업 기사 낱말(w0100 등)은 카드 목록에 없다
