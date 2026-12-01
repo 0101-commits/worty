@@ -9,6 +9,10 @@ export interface Env {
   IMG: KVNamespace;
   /** 알림 시계(Durable Object 알람, worker/alarm.ts) */
   SCHED: DurableObjectNamespace<import('./alarm.ts').Scheduler>;
+  /** 자동 작업 깨우기(v14 S1, worker/dispatch.ts) */
+  DISPATCH: DurableObjectNamespace<import('./dispatch.ts').Dispatcher>;
+  /** 깃허브 열쇠(이 저장소 Actions 쓰기만). 없으면 깨우기는 기록만 하고 예전 예약(cron)이 돈다 */
+  GH_DISPATCH_TOKEN?: string;
   /** 그림 생성(Workers AI, 무료 하루 10,000 뉴런). 모델 이름이 타입 목록에 없을 수 있어 좁게 둠 */
   AI: { run(model: string, input: unknown): Promise<unknown> };
   APP_URL: string;

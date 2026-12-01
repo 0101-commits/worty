@@ -410,6 +410,10 @@ export interface PendingReviewItem {
   lemma: string;
   gender: string | null;
   gloss_ko: string | null;
+  /** v14 G7 · G9: 판정이 떨어뜨린 이유 · 예문(그림 고르기 화면) */
+  why?: string | null;
+  example_de?: string | null;
+  example_ko?: string | null;
 }
 export interface PendingReviewResponse {
   items: PendingReviewItem[];

@@ -148,3 +148,34 @@ test('DB 연결이 안 되면 HTML 500 대신 JSON 503 db_connect', async () => 
   assert.equal(r.status, 503);
   assert.deepEqual(r.body, { error: 'db_connect' });
 });
+
+// ---------- v14 S1: 자동 작업 깨우기 칸 계산 ----------
+const { nextSlots, dueSlots, slotKey, JOBS } = await import('../worker/dispatch.ts');
+const kst = (s) => Date.parse(s + '+09:00');
+
+test('깨우기: 다음 칸 · 평일만 · 같은 시각 묶음', () => {
+  // 월요일 2026-11-30 10:00 KST → 11:05 기사(평일)
+  let n = nextSlots(kst('2026-11-30T10:00:00'));
+  assert.equal(n.at, kst('2026-11-30T11:05:00'));
+  assert.deepEqual(n.jobs.map((j) => j.file), ['article.yml']);
+  // 토요일 2026-12-05 10:00 → 기사 건너뛰고 12:15 daily
+  n = nextSlots(kst('2026-12-05T10:00:00'));
+  assert.equal(n.at, kst('2026-12-05T12:15:00'));
+  // 21:00 → 다음 날 03:20 Kaggle
+  n = nextSlots(kst('2026-11-30T21:00:00'));
+  assert.equal(n.at, kst('2026-12-01T03:20:00'));
+  assert.deepEqual(n.jobs[0].inputs, { mode: 'auto', n: '250' });
+});
+
+test('깨우기: 지난 칸은 2시간 안이면 한 번만, 넘으면 건너뜀', () => {
+  const sum = JOBS.find((j) => j.file === 'summary.yml');
+  const at = kst('2026-12-01T08:30:00');
+  let due = dueSlots(at + 60_000, new Set());
+  assert.deepEqual(due.map((d) => d.job.file), ['summary.yml']);
+  assert.equal(due[0].key, slotKey(sum, at));
+  assert.equal(dueSlots(at + 60_000, new Set([due[0].key])).length, 0); // 이미 보냄
+  assert.equal(dueSlots(at + 3 * 3_600_000, new Set()).filter((d) => d.job.file === 'summary.yml').length, 0); // 3시간 늦음
+  // 자정 넘어 늦게 울린 03:20 은 같은 날 칸으로 본다
+  due = dueSlots(kst('2026-12-01T04:00:00'), new Set());
+  assert.ok(due.some((d) => d.key === '2026-12-01 03:20 kaggle-draw.yml'));
+});

@@ -81,8 +81,8 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
         {waiting > 0 && (
           <a className="box wh linkrow" {...linkTo('/image-review')}>
             <span>
-              그림 확인
-              <small className="sub">AI 검사가 막혀 기다리는 그림을 직접 골라요</small>
+              그림 고르기
+              <small className="sub">1년 안에 배울 단어 중 판정이 떨어뜨린 그림을 직접 골라요</small>
             </span>
             <span className="row-g">
               <ContentBadge size="small" variant="solid" color="accent" accentColor="semantic.foreground.brand.primary">{waiting}</ContentBadge>

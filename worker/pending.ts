@@ -23,29 +23,32 @@ interface Ctx {
 interface Meta {
   at: string;
   bytes: number;
+  /** v14 G9: Kaggle 판정이 떨어뜨린 이유(그림 고르기 화면에 보임) */
+  why?: string;
 }
 
 /** 대기 그림 맡기기. 같은 단어를 또 맡기면 덮어쓴다 */
-export async function putPending({ req, env, params: [id] }: Ctx): Promise<Response> {
+export async function putPending({ req, env, url, params: [id] }: Ctx): Promise<Response> {
   const word = await env.DB.prepare('SELECT id FROM words WHERE id = ?').bind(id).first();
   if (!word) throw new HttpError(404, 'not_found');
   if (!(req.headers.get('content-type') ?? '').startsWith('image/webp')) throw new HttpError(415, 'image/webp only');
   const bytes = await req.arrayBuffer();
   if (bytes.byteLength === 0) throw bad('empty_body');
   if (bytes.byteLength > MAX_IMAGE_BYTES) throw new HttpError(413, 'too_large');
-  const meta: Meta = { at: new Date().toISOString(), bytes: bytes.byteLength };
+  const why = url?.searchParams.get('why')?.slice(0, 120);
+  const meta: Meta = { at: new Date().toISOString(), bytes: bytes.byteLength, ...(why ? { why } : {}) };
   await env.IMG.put(key(id), bytes, { metadata: meta });
   return Response.json({ ok: true, id, ...meta });
 }
 
 /** 대기 목록(오래된 것 먼저). KV list 는 한 번에 1,000개라 끝까지 넘겨 읽는다 */
 export async function listPending({ env }: Ctx): Promise<Response> {
-  const items: Array<{ id: string; at: string | null; bytes: number | null }> = [];
+  const items: Array<{ id: string; at: string | null; bytes: number | null; why: string | null }> = [];
   let cursor: string | undefined;
   for (;;) {
     const page = await env.IMG.list<Meta>({ prefix: PREFIX, cursor });
     for (const k of page.keys) {
-      items.push({ id: k.name.slice(PREFIX.length).replace(/\.webp$/, ''), at: k.metadata?.at ?? null, bytes: k.metadata?.bytes ?? null });
+      items.push({ id: k.name.slice(PREFIX.length).replace(/\.webp$/, ''), at: k.metadata?.at ?? null, bytes: k.metadata?.bytes ?? null, why: k.metadata?.why ?? null });
     }
     if (page.list_complete) break;
     cursor = page.cursor;
@@ -69,16 +72,16 @@ export async function deletePending({ env, params: [id] }: Ctx): Promise<Respons
 
 /** 그림 확인 화면용 목록: 대기 그림 + 단어 정보(오래된 것 먼저 — 판정을 오래 못 받은 것이 맨 앞). 단어 행이 없는 대기분은 뺀다 */
 export async function reviewPending(ctx: Ctx): Promise<Response> {
-  const { items } = (await (await listPending(ctx)).json()) as { items: Array<{ id: string; at: string | null }> };
-  const info = new Map<string, { lemma: string; gender: string | null; gloss_ko: string | null }>();
+  const { items } = (await (await listPending(ctx)).json()) as { items: Array<{ id: string; at: string | null; why: string | null }> };
+  const info = new Map<string, { lemma: string; gender: string | null; gloss_ko: string | null; example_de: string | null; example_ko: string | null }>();
   // D1 은 한 질의에 묶음 값 100개까지 → 50개씩
   for (let i = 0; i < items.length; i += 50) {
     const ids = items.slice(i, i + 50).map((it) => it.id);
     const { results } = await ctx.env.DB.prepare(
-      `SELECT id, lemma, gender, gloss_ko FROM words WHERE id IN (${ids.map(() => '?').join(',')})`,
+      `SELECT id, lemma, gender, gloss_ko, example_de, example_ko FROM words WHERE id IN (${ids.map(() => '?').join(',')})`,
     )
       .bind(...ids)
-      .all<{ id: string; lemma: string; gender: string | null; gloss_ko: string | null }>();
+      .all<{ id: string; lemma: string; gender: string | null; gloss_ko: string | null; example_de: string | null; example_ko: string | null }>();
     for (const r of results) info.set(r.id, r);
   }
   const now = Date.now();
@@ -86,7 +89,7 @@ export async function reviewPending(ctx: Ctx): Promise<Response> {
     const w = info.get(it.id);
     if (!w) return [];
     const days = it.at ? Math.max(0, Math.floor((now - Date.parse(it.at)) / 86_400_000)) : 0;
-    return [{ id: it.id, at: it.at, days, lemma: w.lemma, gender: w.gender, gloss_ko: w.gloss_ko }];
+    return [{ id: it.id, at: it.at, days, lemma: w.lemma, gender: w.gender, gloss_ko: w.gloss_ko, why: it.why, example_de: w.example_de, example_ko: w.example_ko }];
   });
   return Response.json({ items: out });
 }

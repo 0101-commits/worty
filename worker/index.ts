@@ -682,6 +682,8 @@ const runway: Handler = async ({ env, url }) => {
   const ahead = clamp(intParam(url.searchParams.get('ahead'), 150), 0, 2000);
   // status=failed(v13 G3): 그림이 검사에서 거듭 떨어져 글 카드로 남은 단어 — 서버의 큰 모델이 배우는 카드부터 다시 그림
   const failed = url.searchParams.get('status') === 'failed';
+  // status=redo(v14 G6): 그림 없는 단어 전부(none · failed) — Kaggle 이 1년 치 단어를 다시 그릴 때
+  const redo = url.searchParams.get('status') === 'redo';
   const inScope = learning
     ? `AND w.id IN (SELECT word_id FROM cards WHERE NOT (state = 0 AND introduced_at IS NULL)
          UNION ALL SELECT x.id FROM (SELECT w2.id FROM words w2 JOIN cards c2 ON c2.word_id = w2.id
@@ -694,7 +696,7 @@ const runway: Handler = async ({ env, url }) => {
     ).bind(text),
     env.DB.prepare(
       `SELECT w.id, w.lemma, w.pos, w.gender, w.level, w.scene_en FROM words w LEFT JOIN cards c ON c.word_id = w.id
-       WHERE w.image_status = ${failed ? "'failed'" : "'none'"} AND w.scene_en IS NOT NULL ${inScope} ${order}`,
+       WHERE ${redo ? "w.image_status IN ('none', 'failed')" : `w.image_status = ${failed ? "'failed'" : "'none'"}`} AND w.scene_en IS NOT NULL ${inScope} ${order}`,
     ).bind(image),
   ]);
   return json({ need_text: t.results, need_image: i.results } as RunwayResponse);
@@ -871,6 +873,12 @@ const adminOnly = (method: string, path: string) =>
   path.startsWith('/api/admin/') && !APP_ADMIN.some(([m, re]) => m === method && re.test(path));
 
 export { Scheduler } from './alarm.ts';
+export { Dispatcher } from './dispatch.ts';
+
+/** 자동 작업 깨우기 시계 하나(v14 S1) */
+function dispatcher(env: Env) {
+  return env.DISPATCH.get(env.DISPATCH.idFromName('main'));
+}
 
 /** 알림 시계 하나(이름 고정). 알람이 비어 있으면 다시 채운다 */
 function scheduler(env: Env) {
@@ -884,7 +892,11 @@ const app = {
     const ok = role !== null;
     // 앱을 열 때마다 알림 시계가 살아 있는지 확인(비어 있을 때만 예약, 이미 있으면 그대로).
     // 토큰 맞을 때만 — 모르는 사람이 /api/today 를 두드려 DO 몫을 쓰지 못하게
-    if (url.pathname === '/api/today' && ok) ctx.waitUntil(scheduler(env).ensure().then(() => undefined));
+    if (url.pathname === '/api/today' && ok) {
+      ctx.waitUntil(scheduler(env).ensure().then(() => undefined));
+      // 깨우기 시계는 따로 — 실패해도 공부 알림 쪽에 번지지 않게 삼킨다(시험 env 에는 없을 수 있음)
+      if (env.DISPATCH) ctx.waitUntil(dispatcher(env).ensure().then(() => undefined, (e) => console.error('dispatch ensure', String(e))));
+    }
     try {
       if (url.pathname === '/api/admin/schedule' && req.method === 'POST') {
         if (role !== 'admin') throw new HttpError(ok ? 403 : 401, ok ? 'admin_only' : 'unauthorized');
@@ -893,6 +905,13 @@ const app = {
         const probe = url.searchParams.get('probe');
         if (probe === 'morning' || probe === 'evening') return json(await scheduler(env).probe(probe));
         return json(t > 0 ? await scheduler(env).testIn(Math.min(t, 600)) : await scheduler(env).ensure());
+      }
+      // v14 S1: 깨우기 상태 · 다시 맞추기(POST) · ?run=파일 이면 그 작업을 지금 한 번
+      if (url.pathname === '/api/admin/dispatch' && (req.method === 'GET' || req.method === 'POST')) {
+        if (role !== 'admin') throw new HttpError(ok ? 403 : 401, ok ? 'admin_only' : 'unauthorized');
+        const run = url.searchParams.get('run');
+        if (req.method === 'POST' && run) return json({ result: await dispatcher(env).runNow(run) });
+        return json(await dispatcher(env).ensure());
       }
       let pathMatched = false;
       for (const [method, re, handler, isPublic] of routes) {

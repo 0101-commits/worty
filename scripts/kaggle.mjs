@@ -34,6 +34,13 @@ const ID_RE = /^w\d{4,6}$/;
 // 앱 runway 가 한 번에 주는 그림 후보 상한(worker/index.ts 와 같게). 검사 두 번 떨어진 단어가 쌓이면 이 창을 차지해
 // 맡길 단어가 줄어든다(11-06 250 → 11-15 98) — 그래서 500 에서 늘림
 const RUNWAY_MAX = 2000;
+// v14 G6 · G9(2026-12-01): 1년 안에 배울 단어(배우는 카드 + 다음 1,800개 = 하루 5개 × 1년) 중 그림 없는 것(none · failed)을 먼저 그린다.
+// 두 번 탈락해도 건너뛰지 않고 세 번째까지. 세 번 탈락하면 글 카드로 확정. 「물체는 있는데 낱말 맞히기만 실패」한 그림은 앱 그림 고르기로(하루 20건까지)
+const YEAR_AHEAD = 1800;
+const MAX_FAILS = Number(process.env.KAGGLE_MAX_FAILS || 3);
+const PENDING_MAX = 20;
+const yearWords = async () =>
+  (await api(`/api/admin/runway?text=0&image=${RUNWAY_MAX}&scope=learning&ahead=${YEAR_AHEAD}&status=redo`)).need_image;
 
 async function api(p, { method = 'GET', body, raw, headers = {} } = {}) {
   const res = await fetch(APP_URL + p, {
@@ -56,7 +63,7 @@ const readJson = (f, d) => {
 const setOutput = (k, v) => process.env.GITHUB_OUTPUT && appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`);
 
 /** 상태 변경 목록(ops) — 이번 실행이 장부·맡김·다시그리기에 할 일. apply 가 최신 파일에 적용한다 */
-const emptyOps = () => ({ queueAdd: [], queueRemove: [], draws: 0, autoPass: 0, judges: [], drawnBy: [], restyleAdd: [] });
+const emptyOps = () => ({ queueAdd: [], queueRemove: [], draws: 0, autoPass: 0, judges: [], drawnBy: [], restyleAdd: [], reasons: [], textCards: [], pendingAdd: [] });
 function saveOps(ops) {
   mkdirSync(path.dirname(OPS_FILE), { recursive: true });
   writeFileSync(OPS_FILE, JSON.stringify(ops));
@@ -71,6 +78,10 @@ function applyOps() {
   for (let i = 0; i < Number(ops.autoPass) || 0; i++) recordAuto(ledger, MODEL, true);
   for (const [id, ok] of Array.isArray(ops.judges) ? ops.judges : []) if (ID_RE.test(id)) recordJudge(ledger, id, MODEL, ok === true);
   for (const id of clean(ops.drawnBy)) ledger.drawn_by[id] = MODEL;
+  // v14 G9: 탈락 갈래(object · guess · body · nojudge) — 다음 그리기의 장면 글에 쓴다. 통과하면 지운다(recordJudge 가 fails 를 지울 때 함께)
+  ledger.why ??= {};
+  for (const [id, kind] of Array.isArray(ops.reasons) ? ops.reasons : []) if (ID_RE.test(id) && typeof kind === 'string') ledger.why[id] = kind.slice(0, 12);
+  for (const id of Object.keys(ledger.why)) if (!(id in ledger.fails)) delete ledger.why[id];
   mkdirSync(path.dirname(LEDGER_FILE), { recursive: true });
   saveLedger(LEDGER_FILE, ledger);
   const queue = readJson(QUEUE_FILE, {});
@@ -84,7 +95,7 @@ function applyOps() {
     writeFileSync(RESTYLE_FILE, JSON.stringify([...add, ...rs.filter((x) => !add.includes(x))])); // 맨 앞(daily.mjs recheck 와 같은 규칙)
   }
   if (existsSync(OPS_FILE)) unlinkSync(OPS_FILE);
-  console.log(`상태 적용: 그림 ${ops.draws} · 자동통과 ${ops.autoPass} · 판정 ${ops.judges.length} · 맡김 +${ops.queueAdd.length}/-${ops.queueRemove.length} · 다시그리기 +${add.length}`);
+  console.log(`상태 적용: 그림 ${ops.draws} · 자동통과 ${ops.autoPass} · 판정 ${ops.judges.length} · 맡김 +${ops.queueAdd.length}/-${ops.queueRemove.length} · 다시그리기 +${add.length} · 그림 고르기 +${clean(ops.pendingAdd).length} · 글 카드 +${clean(ops.textCards).length}`);
 }
 
 /** 폴더 안(하위 포함)에서 파일 이름으로 찾기 */
@@ -165,12 +176,17 @@ async function pick(n, dir) {
   // daily.mjs 와 같은 규칙: runway(공부 중인 카드 먼저 → 학습 순서) 중 장면이 있는 그림 없는 단어
   const want = n + pending.size + Object.keys(queue).length + Object.keys(ledger.fails).length + 20;
   const asked = Math.min(RUNWAY_MAX, want);
-  const { need_image } = await api(`/api/admin/runway?text=0&image=${asked}`);
-  console.log(`그림 없고 장면 있는 단어 ${need_image.length}(요청 ${asked}) · 대기 ${pending.size} · 맡김 ${Object.keys(queue).length}`);
+  const { need_image: far } = await api(`/api/admin/runway?text=0&image=${asked}`);
+  // v14 G6: 1년 치(실패 표시 · 두 번 탈락 포함, 세 번 탈락 전까지) 먼저 → 남는 몫만 먼 단어(예전 규칙: 두 번 탈락이면 건너뜀)
+  const year = await yearWords();
+  const yearIds = new Set(year.map((w) => w.id));
+  const yearSkip = (id) => pending.has(id) || id in queue || (ledger.fails[id] ?? 0) >= MAX_FAILS;
+  const need_image = [...year.filter((w) => !yearSkip(w.id)), ...far.filter((w) => !yearIds.has(w.id) && !skip(w.id))];
+  console.log(`1년 치 그림 없는 단어 ${year.length}(이번에 그릴 수 있는 것 ${year.filter((w) => !yearSkip(w.id)).length}) · 먼 단어 ${far.length}(요청 ${asked}) · 대기 ${pending.size} · 맡김 ${Object.keys(queue).length}`);
   const jobs = [];
   for (const w of need_image) {
     if (jobs.length >= n) break;
-    if (!ID_RE.test(w.id) || skip(w.id)) continue;
+    if (!ID_RE.test(w.id)) continue;
     let info;
     try {
       info = await wordInfo(w.id);
@@ -179,7 +195,9 @@ async function pick(n, dir) {
       throw e;
     }
     if (info.word.image || !w.scene_en) continue;
-    jobs.push({ id: w.id, word: info.label, meaning_ko: info.word.gloss_ko, prompt: imagePrompt(w.scene_en, true), ...strictPrompts(info.label, info.word.gloss_ko, w.scene_en) });
+    // v14 G6: 지난번 「핵심 물체 없음」으로 떨어졌으면 장면 글에 그 물체를 크게 그리라는 줄을 붙여 다시 그린다
+    const scene = ledger.why?.[w.id] === 'object' ? `${w.scene_en} The ${info.word.gloss_en || info.word.lemma} itself must be the large, central, unmistakable subject.` : w.scene_en;
+    jobs.push({ id: w.id, word: info.label, meaning_ko: info.word.gloss_ko, prompt: imagePrompt(scene, true), ...strictPrompts(info.label, info.word.gloss_ko, w.scene_en) });
   }
   setOutput('count', jobs.length);
   console.log(`이번에 맡길 단어 ${jobs.length}/${n}`);
@@ -268,6 +286,10 @@ async function collect(dir) {
     if (!r.why.length) sum.auto_ok++;
   }
   mkdirSync(REJECT_DIR, { recursive: true });
+  // v14 G9: 1년 치 단어 · 그림 고르기 남은 자리(대기 합계 20건까지) · 지금까지 탈락 수
+  const yearIds = new Set((await yearWords().catch(() => [])).map((w) => w.id));
+  let room = Math.max(0, PENDING_MAX - (await api('/api/admin/pending').catch(() => ({ items: [] }))).items.length);
+  const ledger = loadLedger(LEDGER_FILE);
   for (const r of rows) {
     const { j, it } = r;
     ops.draws += Array.isArray(it.cands) ? it.cands.length : 0;
@@ -287,6 +309,30 @@ async function collect(dir) {
     if (judged) ops.judges.push([j.id, judgeOk]);
     if (!(judgeOk && autoOk)) {
       const why = [!judgeOk ? judgeWhy(it.verdict) : null, ...r.why].filter(Boolean).join(' / ');
+      const v = it.verdict ?? {};
+      // 탈락 갈래: 핵심 물체 없음(그림이 틀림 → 버리고 장면 글을 고쳐 다시) · 몸/글자 · 맞히기만 실패(그림은 맞음 → 사람이 고름)
+      const kind = !judged ? 'nojudge' : !autoOk || v.body_ok === false || v.text_ok === false ? 'body' : v.key_visible === false ? 'object' : 'guess';
+      if (kind === 'guess' && yearIds.has(j.id) && room > 0) {
+        try {
+          await api(`/api/admin/pending/${encodeURIComponent(j.id)}?why=${encodeURIComponent(judgeWhy(v).slice(0, 120))}`, { method: 'PUT', raw: await toWebp(r.buf), headers: { 'content-type': 'image/webp' } });
+          room--;
+          ops.pendingAdd.push(j.id);
+          sum.failed.push({ id: j.id, why: `그림 고르기로: ${why}` });
+          continue;
+        } catch (e) {
+          console.error(`그림 고르기 못 보냄 ${j.id}: ${String(e.message).slice(0, 120)}`);
+        }
+      }
+      if (judged) ops.reasons.push([j.id, kind]);
+      // 세 번째 탈락이면 글 카드로 확정(예문이 주인공인 카드). 판정을 못 받은 그림은 세지 않는다
+      if (judged && !judgeOk && (ledger.fails[j.id] ?? 0) + 1 >= MAX_FAILS) {
+        try {
+          await api(`/api/admin/image/${encodeURIComponent(j.id)}?status=text`, { method: 'PUT' });
+          ops.textCards.push(j.id);
+        } catch (e) {
+          console.error(`글 카드 못 바꿈 ${j.id}: ${String(e.message).slice(0, 120)}`);
+        }
+      }
       sum.failed.push({ id: j.id, why });
       writeFileSync(path.join(REJECT_DIR, `${j.id}_kaggle_${judgeOk ? 'check' : 'meaning'}.webp`), await toWebp(r.buf));
       continue;

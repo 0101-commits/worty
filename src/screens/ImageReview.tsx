@@ -1,4 +1,5 @@
-// 그림 확인: AI 검사가 못 정한 그림을 한 장씩 보고 「좋아요」(공개 그림으로) · 「다시 그리기」(버림 → 매일 작업이 다시 그림)
+// 그림 고르기(v14 G7): 판정이 못 정했거나 「물체는 있는데 낱말 맞히기만 실패」한 1년 치 단어의 그림을 한 장씩 보고
+// 「이 그림 쓰기」(바로 카드에) · 「버림」(다시 그림 → 세 번 떨어지면 글 카드)
 import { useEffect, useRef, useState } from 'react'
 import { Button, Skeleton } from '../k/index.tsx'
 import type { PendingReviewItem } from '../../shared/api.ts'
@@ -11,7 +12,7 @@ export default function ImageReview() {
   const r = useAsync(() => api.pendingReview(), [])
   return (
     <>
-      <Top title="그림 확인" back="/settings" />
+      <Top title="그림 고르기" back="/settings" />
       <main className="page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
@@ -23,6 +24,16 @@ export default function ImageReview() {
       </main>
     </>
   )
+}
+
+/** 판정 꼬리표(scripts/judge-why.mjs) → 읽는 말 */
+function whyText(why: string): string {
+  const out: string[] = []
+  if (/알아맞히기✗|객관식/.test(why)) out.push('그림만 보고는 낱말을 못 맞힘')
+  if (/핵심 물체✗/.test(why)) out.push('핵심 물체가 안 보임')
+  if (/몸✗/.test(why)) out.push('몸 모양이 이상함')
+  if (/글자·틀✗/.test(why)) out.push('글자나 틀이 섞임')
+  return out.length ? out.join(', ') : '판정이 정하지 못함'
 }
 
 function Reviewer({ first }: { first: PendingReviewItem[] }) {
@@ -71,7 +82,7 @@ function Reviewer({ first }: { first: PendingReviewItem[] }) {
     setBusy(true)
     try {
       await (ok ? api.approvePending(id) : api.rejectPending(id))
-      toast(ok ? `${cur.lemma} 그림을 올렸어요` : `${cur.lemma} 그림은 다시 그릴게요`, 'positive')
+      toast(ok ? `${cur.lemma} 카드에 이 그림을 써요` : `${cur.lemma} 그림은 다시 그릴게요. 세 번 떨어지면 글 카드가 돼요`, 'positive')
       setItems((l) => l.filter((x) => x.id !== id))
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) setItems((l) => l.filter((x) => x.id !== id)) // 그사이 매일 작업이 처리함
@@ -102,16 +113,32 @@ function Reviewer({ first }: { first: PendingReviewItem[] }) {
         {cur.gloss_ko && <small lang="ko">{cur.gloss_ko}</small>}
       </div>
       <div className="box wh rv-chk">
-        <b>보면서 확인할 것</b>
-        <span>뜻이 보이나요? · 몸이 이상하거나 글자가 섞이지 않았나요?</span>
-        {cur.days >= 3 && <span className="muted">AI 검사: {cur.days}일째 판정 못 함</span>}
+        {cur.why ? (
+          <>
+            <b>판정이 떨어뜨린 이유</b>
+            <span>{whyText(cur.why)}</span>
+          </>
+        ) : (
+          <>
+            <b>보면서 확인할 것</b>
+            <span>뜻이 보이나요? 몸이 이상하거나 글자가 섞이지 않았나요?</span>
+          </>
+        )}
+        {cur.days >= 3 && <span className="muted">{cur.days}일째 기다리는 중</span>}
       </div>
+      {cur.example_de && (
+        <div className="box wh rv-chk">
+          <b>예문</b>
+          <span lang="de">{cur.example_de}</span>
+          {cur.example_ko && <span className="muted">{cur.example_ko}</span>}
+        </div>
+      )}
       <div className="rv-btns">
         <Button fullWidth size="large" variant="outlined" color="assistive" disabled={busy} onClick={() => decide(false)}>
-          다시 그리기
+          버림
         </Button>
         <Button fullWidth size="large" color="primary" loading={busy} disabled={!shown?.src} onClick={() => decide(true)}>
-          좋아요
+          이 그림 쓰기
         </Button>
       </div>
     </>
