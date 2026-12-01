@@ -3,7 +3,7 @@
 B1~C1 단어 8,347개를 틴더처럼 밀어서 채점(ts-fsrs)하고, 아침 07:30 · 저녁 21:00 에 디스코드 웹훅으로 카드 한 통씩 받는다.
 그림은 마스코트 「보르티」(닥스훈트) 손그림체를 Cloudflare Workers AI(FLUX.2 klein 4b)로 **매일 무료 몫(하루 10,000 뉴런 ≈ 120장)만큼 자동 생성**한다.
 
-- 앱: https://worty.pages.dev — Pages 프로젝트 `worty`(`pages/`)가 모든 요청을 Worker `wortling` 으로 넘긴다(서비스 바인딩). 예전 주소 wortling.e-hcg.workers.dev 도 같은 Worker 라 그대로 열린다.
+- 앱: https://worty.pages.dev — Pages 프로젝트 `worty`(`pages/`)가 모든 요청을 Worker `worty` 로 넘긴다(서비스 바인딩). Worker 주소 worty.e-hcg.workers.dev 도 열린다. 옛 주소 wortling.e-hcg.workers.dev 는 새 주소로 넘기기만 하는 Worker(`scripts/legacy-redirect`, 2026-12-01 v14 D2 · D3).
   Pages 쪽은 Worker 를 고쳐도 다시 올릴 필요 없음. 고칠 때만 `cd pages && npx wrangler pages deploy --project-name worty --branch main --force`(새 wrangler 는 Pages 를 Workers 로 넘기려 해서 `--force` 필요).
 - **입장은 앱키 하나**(v14): `WORTY-XXXX-XXXX-XXXX`. 처음 뜨는 화면에 넣거나, 들어와 있는 기기의 설정 › 접속과 알림 › 「QR 띄우기」(5분짜리 한 번용 번호)를 찍는다. 앱키는 PC 에서 `node scripts/appkey.mjs --new` 로 새로 만들 수 있고 `.env` 의 `APP_KEY` 에 적힌다. 관리 열쇠(`API_TOKEN`)는 자동 작업 전용 — 앱 화면 · QR 에 싣지 않는다. 바탕화면 `Worty 설정.html` 은 `npm run shortcut`.
 - 화면: 라이트 모드 고정, 390px 우선, montage-web(브랜드 cyan 30 #006F82)
@@ -28,8 +28,8 @@ B1~C1 단어 8,347개를 틴더처럼 밀어서 채점(ts-fsrs)하고, 아침 07
 ```sh
 npm ci
 npx wrangler login
-npx wrangler d1 create wortling --location apac      # id 를 wrangler.jsonc 에
-npx wrangler kv namespace create wortling-img        # id 를 wrangler.jsonc 에
+npx wrangler d1 create worty --location apac      # id 를 wrangler.jsonc 에
+npx wrangler kv namespace create worty-img          # id 를 wrangler.jsonc 에
 npm run db:migrate:remote
 npm run seed:build && npm run seed:remote            # 빈 DB 에만(id 가 자리 번호)
 npm run deploy

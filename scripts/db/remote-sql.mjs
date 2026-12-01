@@ -99,7 +99,7 @@ async function main() {
     }
     if (o.dry) return;
     // 셸을 거치지 않고 wrangler 를 직접 불러 SQL 안의 따옴표·공백이 깨지지 않게 한다
-    const args = [join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), 'd1', 'execute', 'wortling', '--remote', '--file', sent];
+    const args = [join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), 'd1', 'execute', 'worty', '--remote', '--file', sent];
     const r = spawnSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit' });
     process.exitCode = r.status ?? 1;
   } finally {

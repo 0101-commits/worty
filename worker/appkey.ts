@@ -53,8 +53,8 @@ let cache: { hash: string | null; at: number } | null = null;
 const CACHE_MS = 30_000;
 export const clearKeyCache = () => void (cache = null);
 
-async function storedHash(env: Env): Promise<string | null> {
-  if (cache && Date.now() - cache.at < CACHE_MS) return cache.hash;
+async function storedHash(env: Env, fresh = false): Promise<string | null> {
+  if (!fresh && cache && Date.now() - cache.at < CACHE_MS) return cache.hash;
   const row = await env.DB.prepare("SELECT hash FROM app_keys WHERE name = 'app'").first<{ hash: string }>();
   cache = { hash: row?.hash ?? null, at: Date.now() };
   return cache.hash;
@@ -69,7 +69,8 @@ export async function roleOf(req: Request, env: Env): Promise<Role> {
   if (await same(got, env.API_TOKEN)) return 'admin';
   const key = normalizeKey(got);
   if (!key) return null;
-  const want = await storedHash(env);
+  // 쓰기 요청(앱키 새로 만들기 · QR 번호 · 설정 · 채점)은 기억값 없이 DB 를 다시 본다 — 새로 만든 뒤 다른 격리에서 옛 앱키가 30초 동안 쓰기를 못 하게
+  const want = await storedHash(env, req.method !== 'GET' && req.method !== 'HEAD');
   if (!want) return null;
   return (await same(await keyHash(env, key), want)) ? 'app' : null;
 }

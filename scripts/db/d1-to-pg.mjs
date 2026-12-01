@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // D1 덤프 → Postgres(Supabase 스키마 worty) 이관. AI_CLI/worker/scripts/d1-to-pg.mjs 를 worty 표에 맞춘 것.
 //
-//   npx wrangler d1 export wortling --remote --output=worty-d1.sql   (D1 읽기 한도가 넘쳐도 된다 — 10-30 실측)
+//   npx wrangler d1 export worty --remote --output=worty-d1.sql   (D1 읽기 한도가 넘쳐도 된다 — 10-30 실측)
 //   node scripts/db/d1-to-pg.mjs --schema                 스키마만(scripts/db/schema.pg.sql, 몇 번 돌려도 안전)
 //   node scripts/db/d1-to-pg.mjs --schema worty-d1.sql    스키마 + 행 옮기기 + 표마다 행 수 대조
 //

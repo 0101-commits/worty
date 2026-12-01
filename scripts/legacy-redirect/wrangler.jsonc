@@ -1,0 +1,12 @@
+// 옛 이름 Worker(wortling) 자리에 올리는 넘김 전용 Worker(v14 D3). 배포: cd scripts/legacy-redirect && npx wrangler deploy
+// 옛 알림 시계(Scheduler)는 지운다(deleted_classes) — 새 Worker worty 의 알림 시계 하나만 울리게.
+{
+  "name": "wortling",
+  "main": "index.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Scheduler"] },
+    { "tag": "v2", "deleted_classes": ["Scheduler"] }
+  ]
+}

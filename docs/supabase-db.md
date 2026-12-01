@@ -25,7 +25,7 @@ worty 는 Supabase Postgres, 이 계정의 D1 몫은 ai-cli 혼자 쓴다. Worke
 
 ## 되돌리기
 
-1. `wrangler.jsonc` 의 `"DB_BACKEND": "d1"` → `npm run deploy`. D1 `wortling` 은 지우지 않았다.
+1. `wrangler.jsonc` 의 `"DB_BACKEND": "d1"` → `npm run deploy`. D1 `wortling`(10-30 자료)은 지우지 않았다. 12-01 앱 서버 이름을 worty 로 바꾸며 바인딩은 빈 D1 `worty` 로 옮김 — 되돌리려면 먼저 pg 자료를 D1 `worty` 로 옮겨야 한다.
 2. D1 은 10-30 17:19 KST 내보내기 이후 기록이 없다. 그 뒤 Postgres 에만 쌓인 기록(채점·연습·알림·단어 작업)은 따라오지 않으니,
    필요하면 최신 PC 백업(`backup/*.sql.gz`, `scripts/db/pg.mjs` dumpPg — SQLite 꼴)에서 바뀐 표만 골라 `remote-sql.mjs`(d1 모드)로 옮긴다.
 3. D1 으로 돌아가면 0010·0011 색인을 먼저 적용한다(`npm run db:migrate:remote`) — 이전 때 D1 에는 0009 까지만 적용돼 있었다.

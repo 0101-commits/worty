@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TMP = '.wrangler/seed-test';
-const base = `npx wrangler d1 ${'%s'} wortling --local --persist-to ${TMP}`;
+const base = `npx wrangler d1 ${'%s'} worty --local --persist-to ${TMP}`;
 const run = (sub, extra) => execSync(base.replace('%s', sub) + ' ' + extra, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 const query = (sql) => JSON.parse(run('execute', `--json --command "${sql}"`))[0].results;
 

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { notify } from './admin.mjs'; // .env 를 읽는다(APP_URL · API_TOKEN)
 
-export const BASES = ['https://worty.pages.dev', 'https://wortling.e-hcg.workers.dev'];
+export const BASES = ['https://worty.pages.dev', 'https://worty.e-hcg.workers.dev']; // v14 D2: 앱 서버 이름 worty. 옛 wortling 주소는 넘김 전용(scripts/legacy-redirect)
 // [경로, 내용 종류에 들어 있어야 할 글]
 export const CHECKS = [
   ['/', 'text/html'],

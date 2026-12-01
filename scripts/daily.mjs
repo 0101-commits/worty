@@ -620,7 +620,7 @@ try {
         const { TABLES } = await import('./db/d1-to-pg.mjs');
         log.backup_rows = await pgdb.dumpPg(sql, Object.keys(TABLES));
       }
-      const args = [path.join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), 'd1', 'export', 'wortling', '--remote', `--output=${sql}`];
+      const args = [path.join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), 'd1', 'export', 'worty', '--remote', `--output=${sql}`];
       // 로그인 토큰이 만료돼 이 실행 안에서 갱신되면 갓 받은 토큰이 바로 안 먹혀 「Authentication error [code: 10000]」 (10-15 12:00, 3분 뒤 같은 명령은 됨) → 15초 뒤 1번 더
       for (let i = 0; be === 'd1'; i++) {
         try {

@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "wortling",
+  "name": "worty",
   "main": "worker/index.ts",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -12,8 +12,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "wortling",
-      "database_id": "33f5428a-341d-4aa0-b98b-d4b77ae44f94",
+      "database_name": "worty",
+      "database_id": "52c64872-b4e9-4244-893d-7add10ab2539",
       "migrations_dir": "migrations"
     }
   ],
