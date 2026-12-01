@@ -42,8 +42,9 @@
 .wd-th { flex: none; width: 56px; height: 42px; border-radius: var(--r-md); object-fit: cover; background: var(--g5); }
 .wd-mid { flex: 1; min-width: 0; display: grid; gap: 2px; }
 /* 묶음 머리 · 그림 없는 줄 머리글자(v13 U5) */
-.wd-group h3 { margin: 0; padding: var(--sp-4) 0 var(--sp-1); font-size: var(--fs-sm); font-weight: 700; color: var(--g60); border-bottom: 1px solid var(--g10); }
-.wd-list li:first-child.wd-group h3 { padding-top: 0; }
+.wd-group { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-4) 0 var(--sp-1); border-bottom: 1px solid var(--g10); }
+.wd-group h3 { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--g60); }
+.wd-list li:first-child.wd-group { padding-top: 0; }
 .wd-ini { flex: none; width: 56px; height: 42px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--g5); color: var(--g50); font-size: 20px; font-weight: 800; }
 .wd-ini.der { color: var(--der); }
 .wd-ini.die { color: var(--die); }
@@ -51,14 +52,6 @@
 .wd-w { font-size: var(--fs-body); line-height: 1.3; }
 .wd-w .art { font-size: 0.8em; }
 .wd-m { font-size: var(--fs-sm); color: var(--g60); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* 아래 「N개 연습」: 탭바 위에 붙는다 */
-.wd-cta {
-  position: sticky;
-  bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom, 0px));
-  z-index: 5;
-  padding-top: 8px;
-}
 
 /* 거르기 시트의 고르기 줄 */
 .wd-opts { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -79,3 +72,4 @@
 .wd-opts li:last-child .wd-opt { border-bottom: 0; }
 .wd-opt.on { color: var(--m70); font-weight: 700; }
 .wd-opt.on::after { content: '✓'; color: var(--m50); }
+.wd-bar > .k-btn { margin-left: auto; margin-right: var(--sp-2); }

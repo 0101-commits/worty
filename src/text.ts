@@ -48,6 +48,7 @@ export const T = {
   undo: '되돌리기',
   next: '다음',
   showBack: '뜻 보기',
+  recallHint: '뜻을 떠올린 뒤 넘겨 보세요',
   hint: '힌트',
   check: '확인',
   o: 'O',
@@ -107,6 +108,7 @@ export const MODE_NAME = {
   match: '짝',
   meaning: '뜻',
   write: '쓰기',
+  listen: '듣기',
   artikel: '관사',
   swipe: '넘겨 보기',
 } as const

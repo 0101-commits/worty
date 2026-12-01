@@ -177,3 +177,69 @@
   gap: 8px;
   width: 100%;
 }
+
+/* v14 U13: 이번 주 줄 · 한 줄 기사 */
+.td-week {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--g0);
+  border: 1px solid var(--g10);
+  border-radius: var(--r-lg);
+}
+.td-week-t {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--g70);
+}
+.td-dots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--sp-1);
+  text-align: center;
+}
+.td-dots li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--g50);
+}
+.td-dots i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--g20);
+  box-sizing: border-box;
+}
+.td-dots li.on i {
+  background: var(--m50);
+  border-color: var(--m50);
+}
+.td-dots li.future i {
+  border-style: dashed;
+  border-color: var(--g10);
+}
+.td-dots li.now {
+  color: var(--g90);
+  font-weight: 700;
+}
+.td-art-t {
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--g90);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.td-article > span {
+  min-width: 0;
+}
+.td-article {
+  min-height: 56px;
+  padding-block: var(--sp-2);
+}

@@ -82,6 +82,7 @@ const words: Word[] = SEED.map(([lemma, pos, gender, plural, ipa, ko, en, de, de
   example_hit: null,
   image: i >= 1 && i <= 4, // public/mascot 에 있는 4장만(api.ts imgSrc). 없는 그림은 404 콘솔 오류
   seq: i + 1,
+  ...(lemma === 'allerdings' ? { parts: [{ p: 'all', ko: '모든' }, { p: 'er' }, { p: 'dings', ko: '것' }] } : {}),
 }))
 
 // 상태 섞기: 앞 8개 복습(오늘 만기), 다음 4개 학습 중, 나머지 새 단어

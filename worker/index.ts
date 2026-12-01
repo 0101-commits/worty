@@ -19,7 +19,7 @@ import type {
   WordDetailResponse,
   WordsResponse,
 } from '../shared/api.ts';
-import { ITEM_SELECT, addExtra, buildToday, dropPlan, loadSettings, rowToItem, secPerCard } from './deck.ts';
+import { ITEM_SELECT, addExtra, buildToday, dropPlan, loadSettings, replaceFresh, rowToItem, secPerCard } from './deck.ts';
 import { practiceItems, savePractice } from './practice.ts';
 import { applyRating } from './fsrs.ts';
 import { DAY_START_H, addDays, studyDay, studyDayStartUtc } from './time.ts';
@@ -583,6 +583,25 @@ const deletePushDevice: Handler = async ({ env, params }) => {
   return json({ ok: true, count: kept.length });
 };
 
+// ---------- 이미 아는 낱말(v14 L6) ----------
+/** 새 단어를 바로 일주일 뒤 복습으로(독독독 「원래 알던 단어」). 오늘 새 단어 몫은 다음 후보 하나로 채운다 */
+const knownWord: Handler = async ({ env, params: [id] }) => {
+  const now = new Date();
+  const at = now.toISOString();
+  const due = new Date(now.getTime() + 7 * 86_400_000).toISOString();
+  const r = await env.DB.prepare(
+    `UPDATE cards SET state = 2, due = ?, stability = 7, difficulty = CASE WHEN difficulty > 0 THEN difficulty ELSE 3 END,
+       scheduled_days = 7, elapsed_days = 0, learning_steps = 0, reps = reps + 1, last_review = ?, introduced_at = coalesce(introduced_at, ?)
+     WHERE word_id = ? AND state = 0`,
+  )
+    .bind(due, at, at, id)
+    .run();
+  if (!r.meta.changes) throw new HttpError(409, 'not_new');
+  const { added } = await replaceFresh(env.DB, await loadSettings(env.DB), id, now);
+  clearMemo(env.DB);
+  return json({ ok: true, due, added });
+};
+
 // ---------- 처음 뜨는 화면 미리 보기(v14 E2, 공개) ----------
 /** 열쇠 없이 보는 카드 한 장: 그림 있는 쉬운 낱말 300개 중 날마다 하나. 단어장 내용(배운 것 · 기록)은 안 실린다 */
 const preview: Handler = async ({ env }) => {
@@ -833,6 +852,7 @@ const routes: Route[] = [
   ['POST', /^\/api\/pair$/, postPair],
   ['POST', /^\/api\/join$/, postJoin, true],
   ['GET', /^\/api\/preview$/, preview, true],
+  ['POST', /^\/api\/word\/([\w-]+)\/known$/, knownWord],
   ['GET', /^\/api\/admin\/runway$/, runway],
   ['POST', /^\/api\/admin\/words$/, adminWords],
   ['PUT', /^\/api\/admin\/image\/([\w-]+)$/, putImage],

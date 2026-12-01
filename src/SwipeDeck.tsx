@@ -110,27 +110,11 @@ export function PartsLine({ parts, className = 'fc-parts' }: { parts: WordPart[]
   )
 }
 
-/** 그림 칸(4:3, object-fit contain — 두 칸 그림도 잘리지 않게). 그림이 없거나 못 받으면 예문을 크게 */
-export function CardPicture({ word, showKo = false }: { word: Word; showKo?: boolean }) {
-  const [broken, setBroken] = useState(false)
-  if (word.image && !broken)
-    return (
-      <div className="fc-pic">
-        <img src={imgSrc(word.id)} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} />
-      </div>
-    )
+/** 그림 칸(4:3, object-fit contain — 두 칸 그림도 잘리지 않게). 못 받으면 onBroken 으로 알려 글 카드로 바꾼다 */
+export function CardPicture({ word, onBroken }: { word: Word; onBroken: () => void }) {
   return (
-    <div className="fc-pic fc-pic-ex">
-      {word.example_de ? (
-        <p className="fc-ex-big">
-          <span lang="de">
-            <Example de={word.example_de} lemma={word.lemma} hit={word.example_hit} />
-          </span>
-          {showKo && word.example_ko && <span className="ko">{word.example_ko}</span>}
-        </p>
-      ) : (
-        <CardWord word={word} className="fc-word-big" />
-      )}
+    <div className="fc-pic">
+      <img src={imgSrc(word.id)} alt="" loading="lazy" draggable={false} onError={onBroken} />
     </div>
   )
 }
@@ -152,34 +136,59 @@ export function SpeakButton({ text }: { text: string }) {
 
 export function CardFace({ item: { word, card }, back }: { item: DeckItem; back: boolean }) {
   const s = sinceLabel(card)
+  const [broken, setBroken] = useState(false)
+  const pic = word.image && !broken
+  const art = article(word)
+  const meta = (
+    <div className="fc-meta">
+      <SpeakButton text={(art ? art + ' ' : '') + word.lemma} />
+      <span className={'fc-since ' + s.tone}>{s.text}</span>
+      {pic && <span>{POS_LABEL[word.pos] ?? word.pos}</span>}
+      <LevelBadge level={word.level} />
+      {isWeak(card) && <WeakBadge />}
+      {word.plural && <span lang="de">{T.plural(word.plural)}</span>}
+    </div>
+  )
+  const mean = back && <p className="fc-mean">{word.gloss_ko ?? T.meaningPending}</p>
+  if (!pic) {
+    // 글 카드(v14 U8): 품사 색 꼬리표 · 낱말 · 예문이 주인공 · 합성어 풀이
+    return (
+      <>
+        <div className="fc-txt">
+          <span className={'fc-pos pos-' + word.pos}>{POS_LABEL[word.pos] ?? word.pos}</span>
+          <CardWord word={word} fit />
+          {word.example_de && (
+            <p className="fc-txt-ex" lang="de">
+              <Example de={word.example_de} lemma={word.lemma} hit={word.example_hit} />
+            </p>
+          )}
+          {back && word.example_ko && <p className="fc-txt-ko">{word.example_ko}</p>}
+          {!back && <p className="fc-txt-hint">{T.recallHint}</p>}
+        </div>
+        <div className="fc-body">
+          <PartsLine parts={word.parts} />
+          {meta}
+          {mean}
+        </div>
+      </>
+    )
+  }
   return (
     <>
-      <CardPicture word={word} showKo={back} />
+      <CardPicture word={word} onBroken={() => setBroken(true)} />
       <div className="fc-body">
         {/* 낱말은 한 줄 전체(v13 U1: ▶·칩이 같은 줄에 있어 글자 칸이 2/3뿐이었다) */}
         <CardWord word={word} className={back ? 'sm' : ''} fit />
         {back && <PartsLine parts={word.parts} />}
-        <div className="fc-meta">
-          <SpeakButton text={(article(word) ? article(word) + ' ' : '') + word.lemma} />
-          <span className={'fc-since ' + s.tone}>{s.text}</span>
-          <span>{POS_LABEL[word.pos] ?? word.pos}</span>
-          <LevelBadge level={word.level} />
-          {isWeak(card) && <WeakBadge />}
-          {word.plural && <span lang="de">{T.plural(word.plural)}</span>}
-        </div>
-        {back && (
-          <>
-            <p className="fc-mean">{word.gloss_ko ?? T.meaningPending}</p>
-            {/* 그림이 있을 때만 — 그림이 없으면 위 칸에 예문 · 번역이 이미 크게 있다 */}
-            {word.image && word.example_de && (
-              <p className="fc-ex">
-                <span lang="de">
-                  <Example de={word.example_de} lemma={word.lemma} hit={word.example_hit} />
-                </span>
-                {word.example_ko && <span className="ko">{word.example_ko}</span>}
-              </p>
-            )}
-          </>
+        {meta}
+        {mean}
+        {back && word.example_de && (
+          <p className="fc-ex">
+            <span lang="de">
+              <Example de={word.example_de} lemma={word.lemma} hit={word.example_hit} />
+            </span>
+            {word.example_ko && <span className="ko">{word.example_ko}</span>}
+          </p>
         )}
       </div>
     </>
@@ -314,7 +323,7 @@ function TopCard(props: {
       }}
       role="button"
       tabIndex={0}
-      aria-label={back ? '앞면 보기' : T.showBack}
+      aria-label={`${article(item.word) ? article(item.word) + ' ' : ''}${item.word.lemma}, ${back ? '앞면 보기' : T.showBack}`}
     >
       <Stamps x={x} />
       <CardFace item={item} back={back} />

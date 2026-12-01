@@ -179,3 +179,33 @@ test('깨우기: 지난 칸은 2시간 안이면 한 번만, 넘으면 건너뜀
   due = dueSlots(kst('2026-12-01T04:00:00'), new Set());
   assert.ok(due.some((d) => d.key === '2026-12-01 03:20 kaggle-draw.yml'));
 });
+
+// ---------- v14 L6: 이미 아는 낱말 ----------
+for (const [name, make] of [['d1', async () => fakeD1()], ['pg', pgDb]]) {
+  test(`${name}: 이미 아는 낱말 → 7일 뒤 복습 · 오늘 목록은 다음 후보로 · 새 카드 아니면 409`, async () => {
+    clearKeyCache();
+    const env = mkEnv(await make());
+    for (const [i, lemma] of ['Behörde', 'Prüfung', 'Ergebnis', 'Zeitung'].entries()) {
+      await env.DB.prepare(`INSERT INTO words(id, lemma, pos, level, level_src, gloss_ko, gloss_status, seq, created_at) VALUES (?, ?, 'noun', 'B1', 'goethe', '뜻', 'checked', ?, '2026-11-01 00:00:00')`).bind(`w000${i + 1}`, lemma, i + 1).run();
+      await env.DB.prepare(`INSERT INTO cards(word_id, state, due) VALUES (?, 0, '2026-11-01T00:00:00.000Z')`).bind(`w000${i + 1}`).run();
+    }
+    await env.DB.prepare("INSERT INTO settings(key, value) VALUES ('new_per_day', '2') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
+    const t = await call(env, 'GET', '/api/today');
+    assert.equal(t.status, 200);
+    const fresh0 = JSON.parse((await env.DB.prepare('SELECT fresh FROM day_plans').first()).fresh);
+    assert.equal(fresh0.length, 2);
+    const id = fresh0[0];
+    const r = await call(env, 'POST', `/api/word/${id}/known`);
+    assert.equal(r.status, 200);
+    const c = await env.DB.prepare('SELECT state, due, scheduled_days FROM cards WHERE word_id = ?').bind(id).first();
+    assert.equal(c.state, 2);
+    assert.equal(c.scheduled_days, 7);
+    const days = (Date.parse(c.due) - Date.now()) / 86_400_000;
+    assert.ok(days > 6.9 && days < 7.1);
+    const fresh1 = JSON.parse((await env.DB.prepare('SELECT fresh FROM day_plans').first()).fresh);
+    assert.equal(fresh1.length, 2);
+    assert.ok(!fresh1.includes(id));
+    assert.equal(r.body.added, fresh1[1]);
+    assert.equal((await call(env, 'POST', `/api/word/${id}/known`)).status, 409);
+  });
+}

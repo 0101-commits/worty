@@ -265,6 +265,8 @@ export const api = {
   revertChange: (id: number) => request<{ ok: boolean }>('POST', `/api/changes/${id}/revert`),
   /** 그림 확인: AI 검사가 못 정한 그림(오래된 것 먼저) · 좋아요(공개 그림으로) · 다시 그리기(버림) */
   pendingReview: () => request<PendingReviewResponse>('GET', '/api/admin/pending-review'),
+  /** v14 L6 이미 아는 낱말: 새 단어를 일주일 뒤 복습으로 · 오늘 새 단어 몫은 다음 후보로 채움 */
+  knownWord: (id: string) => request<{ ok: boolean; due: string; added: string | null }>('POST', `/api/word/${encodeURIComponent(id)}/known`),
   /** v14 E1 앱키: 상태(값 없음) · 새로 만들기(값은 이 응답에만) · QR 한 번용 번호 */
   appKey: () => request<AppKeyState>('GET', '/api/appkey'),
   rotateAppKey: () => request<{ key: string; hint: string; created_at: string }>('POST', '/api/appkey'),

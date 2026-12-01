@@ -87,6 +87,14 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
   const fresh = list?.key === key ? list : null // 거르기를 바꾼 직후엔 옛 목록을 감춘다
   const filtered = JSON.stringify(toQuery(q)) !== '{}'
   const n = fresh ? Math.min(fresh.total, PRACTICE_MAX) : 0
+  // v14 U7: 연습 단추는 목록 머리 줄 안에(묶음이 있으면 첫 묶음 머리, 거르는 중이면 「N개」 줄)
+  const grouped = !filtered
+  const practice = (small = true) =>
+    n > 0 && (
+      <Button size={small ? 'small' : 'medium'} onClick={() => navigate('/drill?' + practiceParams(q, n))}>
+        {num(n)}개 연습
+      </Button>
+    )
   const tagLabel = (t: (typeof TAGS)[number]) => {
     const v = f[t.key] as string
     return v === 'all' ? t.name : (t.opts.find(([o]) => o === v)?.[1] ?? t.name)
@@ -140,6 +148,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
         {fresh && (
           <div className="wd-bar">
             <span className="small muted">{num(fresh.total)}개</span>
+            {!grouped && practice()}
             <button type="button" className="wd-sort" onClick={() => setSheet('sort')}>
               {SORT_OPTS.find(([o]) => o === f.sort)?.[1]} <IconChevronDown size={16} />
             </button>
@@ -184,11 +193,12 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
         ) : (
           <>
             <ul className="wd-list">
-              {withGroups(fresh.items, !filtered, counts).map(({ it, head }) => (
+              {withGroups(fresh.items, grouped, counts).map(({ it, head }, idx) => (
                 <Fragment key={it.word.id}>
                   {head && (
                     <li className="wd-group">
                       <h3>{head}</h3>
+                      {idx === 0 && practice()}
                     </li>
                   )}
                   <li>
@@ -212,13 +222,6 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
           </>
         )}
 
-        {n > 0 && (
-          <div className="wd-cta">
-            <Button fullWidth onClick={() => navigate('/drill?' + practiceParams(q, n))}>
-              {num(n)}개 연습
-            </Button>
-          </div>
-        )}
       </main>
 
       <BottomSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet ? SHEET_TITLE[sheet] : ''}>

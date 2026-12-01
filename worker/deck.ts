@@ -256,6 +256,27 @@ export async function addExtra(db: D1Database, settings: Settings, now: Date = n
   return { added: 0 };
 }
 
+/**
+ * v14 L6 「이미 아는 낱말」: 오늘 새 단어 목록에서 그 단어를 빼고 새 후보 하나로 채운다(오늘 새 단어 몫 그대로).
+ * 두 기기가 동시에 눌러도 한 번만(비교 후 쓰기). 목록에 없던 단어면 아무것도 안 함
+ */
+export async function replaceFresh(db: D1Database, settings: Settings, id: string, now: Date = new Date()): Promise<{ added: string | null }> {
+  const date = studyDay(now);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const plan = await ensurePlan(db, settings, date);
+    if (!plan.fresh.includes(id)) return { added: null };
+    const rest = plan.fresh.filter((x) => x !== id);
+    const [pick] = await freshCandidates(db, settings, 1, plan.fresh, await lemmasOf(db, plan.fresh, studyDayStartUtc(date)));
+    const next = pick ? [...rest, pick.id] : rest;
+    const r = await db
+      .prepare('UPDATE day_plans SET fresh = ? WHERE day = ? AND fresh = ?')
+      .bind(JSON.stringify(next), date, JSON.stringify(plan.fresh))
+      .run();
+    if (r.meta.changes) return { added: pick?.id ?? null };
+  }
+  return { added: null };
+}
+
 /** 설정(하루 새 단어 수 · 레벨)이 바뀌면 오늘 목록을 비운다 → 다음에 열 때 새 설정으로 다시 정함(더 받은 수는 그대로) */
 export function dropPlan(db: D1Database, now: Date = new Date()) {
   return db.prepare("UPDATE day_plans SET fresh = '' WHERE day = ?").bind(studyDay(now));

@@ -120,33 +120,90 @@
   object-fit: contain;
   -webkit-user-drag: none;
 }
-/* 그림이 없으면 예문을 크게 */
-.fc-pic-ex {
-  background: var(--m5);
-  padding: var(--sp-5);
+/* 글 카드(v14 U8): 그림이 없는 낱말. 예문이 주인공 */
+.fc-txt {
+  flex: 1 1 auto;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end; /* U6: 낱말 · 예문을 엄지 닿는 아래쪽으로 */
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-6) var(--sp-5) var(--sp-3);
 }
-.fc-ex-big {
-  margin: 0;
+.fc-pos {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  background: var(--g5);
+  color: var(--g70);
+}
+.fc-pos.pos-noun { background: var(--m5); color: var(--m70); }
+.fc-pos.pos-verb { background: var(--p5); color: var(--p60); }
+.fc-pos.pos-adj { background: var(--warn-5); color: var(--warn-50); }
+.fc-pos.pos-adv { background: var(--lv-c1-bg); color: var(--lv-c1); }
+.fc-txt .fc-word { align-self: stretch; }
+.fc-txt-ex {
+  margin: var(--sp-2) 0 0;
   font-size: var(--fs-h2);
-  line-height: 1.45;
+  line-height: 1.5;
   font-weight: 500;
   color: var(--g90);
-  text-align: center;
-  display: grid;
-  gap: var(--sp-2);
 }
-.fc-ex-big b {
-  color: var(--m70);
+.fc-txt-ex b {
   font-weight: 800;
+  color: var(--p60);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
-.fc-ex-big .ko {
+.fc-txt-ko {
+  margin: 0;
   font-size: var(--fs-sm);
   line-height: 1.5;
-  font-weight: 400;
   color: var(--g60);
 }
-.fc-word-big {
-  font-size: 34px;
+.fc-txt-hint {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--g50);
+}
+
+/* U6: 세션 카드는 머리 막대와 아래 고정 막대 사이를 꽉 채운다. 낱말은 아래쪽(엄지 닿는 곳) */
+.ss-page.ss-flip.page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 56px);
+  padding-top: var(--sp-2);
+  box-sizing: border-box;
+}
+.ss-flip .sd-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.ss-flip .sd-stage > .fc {
+  min-height: 0;
+}
+.ss-flip .fc-pic {
+  position: relative;
+  aspect-ratio: auto;
+  flex: 1 1 0;
+  min-height: 140px;
+  background: #fff; /* 그림은 흰 바탕이라 칸이 길어져도 위아래 회색 띠가 안 보이게 */
+}
+.ss-flip .fc-pic img {
+  position: absolute;
+  inset: 0;
+}
+.ss-flip .fc-txt {
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .fc-body {
@@ -617,3 +674,26 @@ mark.hit {
 .ss-expr .sent { margin: 0; color: var(--g60); font-size: var(--fs-sm); line-height: 1.55; }
 /* 연습 빈 화면: 범위 넓혀 시작(v13 U4) */
 .practice-wider { display: grid; gap: var(--sp-2); width: 100%; max-width: 320px; margin: 0 auto; }
+
+/* v14 L3 듣기 카드: 소리 다시 듣기 단추 */
+.listen-btn {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 22px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--accent-bg);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* v14 L6: 소개 카드 아래 단추 두 개(이미 아는 낱말 · 다음) */
+.ss-bar-in:has(> :nth-child(2)) {
+  display: grid;
+  gap: var(--sp-2);
+}

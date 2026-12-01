@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button, Skeleton } from '../k/index.tsx'
 import type { ChangeItem } from '../../shared/api.ts'
 import { api, errorText } from '../api.ts'
-import { fmtDate } from '../format.ts'
+import { fmtDate, fmtDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { linkTo } from '../router.ts'
 import { Emoji, ErrorBox, Top, useToaster } from '../ui.tsx'
@@ -80,6 +80,9 @@ export default function Changes() {
   }
   const flagged = items.filter((c) => !c.applied)
   const applied = items.filter((c) => c.applied)
+  // v14 U10: 고친 것은 날짜별로 접는다(가장 최근 날짜가 위)
+  const byDay = new Map<string, ChangeItem[]>()
+  for (const c of applied) byDay.set(fmtDay(c.at), [...(byDay.get(fmtDay(c.at)) ?? []), c])
   return (
     <>
       <Top title="고친 카드" back="/settings" />
@@ -105,9 +108,16 @@ export default function Changes() {
               </>
             )}
             <h3 className="sec-t">고친 것 · {applied.length}</h3>
-            <ul className="box wh chg">
-              {applied.map((c) => <Row key={c.id} c={c} busy={busy === c.id} onRevert={() => revert(c)} />)}
-            </ul>
+            {[...byDay].map(([day, list]) => (
+              <details className="fold" key={day}>
+                <summary>
+                  {day} · {list.length}건
+                </summary>
+                <ul className="box wh chg">
+                  {list.map((c) => <Row key={c.id} c={c} busy={busy === c.id} onRevert={() => revert(c)} />)}
+                </ul>
+              </details>
+            ))}
             {canMore && (
               <Button variant="outlined" color="assistive" fullWidth loading={loadingMore} onClick={loadMore}>
                 더 보기

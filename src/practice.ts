@@ -18,6 +18,8 @@ export const MODES: Record<PracticeMode, ModeInfo> = {
   meaning: { title: MODE_NAME.meaning, desc: '독일어를 보고 뜻 고르기', short: '뜻' },
   meaning_rev: { title: MODE_NAME.meaning, desc: '뜻을 보고 독일어 고르기', short: '뜻' },
   write: { title: MODE_NAME.write, desc: '뜻을 보고 독일어 쓰기', short: '쓰기' },
+  // v14 L3: 소리만 듣고 뜻 고르기(기기 내장 독일어 음성, src/tts.ts). 답한 뒤에 글자가 보인다
+  listen: { title: MODE_NAME.listen, desc: '소리를 듣고 뜻 고르기', short: '듣기' },
 }
 
 /** 보기 하나. id = 단어 id(정답 판정), text = 보이는 글, word = 그 보기 단어(답한 뒤 뜻·독일어를 보여 준다) */
@@ -28,7 +30,7 @@ export interface Choice {
 }
 /** 4지선다(예문 빈칸 · 뜻 고르기 · 독일어 고르기) */
 export interface ChoiceQ {
-  mode: 'cloze' | 'meaning' | 'meaning_rev'
+  mode: 'cloze' | 'meaning' | 'meaning_rev' | 'listen'
   item: DeckItem
   choices: Choice[]
   /** 예문 빈칸: 빈칸 앞 · 예문 속 실제 꼴 · 빈칸 뒤 */
@@ -124,7 +126,7 @@ export function makeQuestion(mode: ChoiceQ['mode'], item: DeckItem, pool: PoolWo
     return wrong ? { mode, item, cloze, choices: shuffle([{ id: w.id, text: w.lemma, word: poolOf(w) }, ...wrong], rand) } : null
   }
   if (!w.gloss_ko) return null
-  const text = mode === 'meaning' ? (p: PoolWord) => p.gloss_ko : (p: PoolWord) => withArticle(p)
+  const text = mode === 'meaning' || mode === 'listen' ? (p: PoolWord) => p.gloss_ko : (p: PoolWord) => withArticle(p)
   const wrong = distractors(item, pool, text, rand)
   const right = text(w)
   return wrong && right ? { mode, item, choices: shuffle([{ id: w.id, text: right, word: poolOf(w) }, ...wrong], rand) } : null

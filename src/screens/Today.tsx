@@ -5,7 +5,7 @@ import { BottomSheet, Button, Card, Chip, ProgressBar, SegmentedControl, Segment
 import { IconChevronLeft, IconChevronRight } from '../k/icons.tsx'
 import type { PracticeMode, Settings, TodayResponse } from '../../shared/api.ts'
 import { api, errorText } from '../api.ts'
-import { fmtDay } from '../format.ts'
+import { fmtDay, studyDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { MODES } from '../practice.ts'
 import { navigate, useRoute } from '../router.ts'
@@ -41,6 +41,7 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
         ) : (
           <Skeleton variant="rectangle" width="100%" height={184} radius={12} />
         )}
+        <WeekRow doneToday={(d?.plan.done ?? 0) > 0} />
         <ArticleSlot />
         <div className="td-more">
           <Button size="large" variant="outlined" color="primary" onClick={() => navigate('/session?more=1')}>
@@ -53,6 +54,35 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
       </main>
       <PracticeSheet open={sheet} studiedToday={(d?.plan.done ?? 0) > 0} onClose={closeSheet} />
     </>
+  )
+}
+
+const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일']
+const addDay = (day: string, n: number) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10)
+
+/** 이번 주 줄(v14 U13): 월~일 점 7개, 공부한 날은 채움. 기록은 /api/stats 의 heat(학습일별 채점 수) */
+function WeekRow({ doneToday }: { doneToday: boolean }) {
+  const st = useAsync(() => api.stats(), [])
+  const today = studyDay()
+  const monday = addDay(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7))
+  const heat = new Map((st.data?.heat ?? []).map((h) => [h.day, h.count]))
+  const studied = (day: string) => (heat.get(day) ?? 0) > 0 || (day === today && doneToday)
+  const days = WEEKDAYS.map((w, i) => ({ w, day: addDay(monday, i) }))
+  const thisWeek = days.filter((x) => studied(x.day)).length
+  const lastWeek = Array.from({ length: 7 }, (_, i) => addDay(monday, i - 7)).filter(studied).length
+  const label = thisWeek > 0 ? `이번 주 ${thisWeek}일 공부` : `지난주 ${lastWeek}일 공부, 이번 주는 오늘부터`
+  return (
+    <section className="td-week" aria-label="이번 주">
+      <p className="td-week-t">{st.data || doneToday ? label : '이번 주'}</p>
+      <ol className="td-dots">
+        {days.map(({ w, day }) => (
+          <li key={day} className={(studied(day) ? 'on ' : '') + (day === today ? 'now ' : '') + (day > today ? 'future' : '')}>
+            <i aria-hidden />
+            <span>{w}<span className="sr-only">{studied(day) ? ' 공부함' : day > today ? '' : ' 안 함'}</span></span>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 
@@ -72,14 +102,13 @@ function ArticleSlot() {
   return (
     <>
       {a ? (
-        <Card className="td-article">
-          <p className="rd-cap">{t?.is_today ? '오늘의 기사' : '지난 평일 기사'}{a.category ? ` · ${a.category}` : ''}</p>
-          <p className="rd-title" lang="de">{a.title}</p>
-          <p className="rd-sub">{a.words}단어 · 약 {Math.max(2, Math.round(a.words / 35))}분 · {statusText(a)}</p>
-          <Button fullWidth size="large" variant={a.status === 'done' ? 'outlined' : 'solid'} color="primary" onClick={() => navigate(`/article/${a.id}`)}>
-            {a.status === 'done' ? '다시 보기' : a.status === 'opened' ? '이어 읽기' : '읽기'}
-          </Button>
-        </Card>
+        <button type="button" className="rd-row td-article" onClick={() => navigate(`/article/${a.id}`)}>
+          <span>
+            <small>{t?.is_today ? '오늘의 기사' : '지난 평일 기사'} · 약 {Math.max(2, Math.round(a.words / 35))}분 · {statusText(a)}</small>
+            <b className="td-art-t" lang="de">{a.title}</b>
+          </span>
+          <IconChevronRight />
+        </button>
       ) : null}
       {due ? (
         <button type="button" className="rd-row" onClick={() => navigate('/expressions')}>
@@ -251,6 +280,7 @@ const ENTRIES: Entry[] = [
   { key: 'match', desc: MODES.match.desc, mode: 'match' },
   { key: 'meaning', desc: '독일어 → 뜻, 뜻 → 독일어', mode: 'meaning' },
   { key: 'write', desc: MODES.write.desc, mode: 'write' },
+  { key: 'listen', desc: MODES.listen.desc, mode: 'listen' },
   { key: 'artikel', desc: 'der · die · das 1분' },
   { key: 'swipe', desc: '배운 카드를 넘기며 뜻 확인' },
 ]

@@ -249,6 +249,19 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
     dispatch({ type: 'introduce' })
     setUndoable(false)
   }
+  // v14 L6 이미 아는 낱말: 서버가 일주일 뒤 복습으로 보내고 오늘 새 단어 몫을 다음 후보로 채운다 → 이 판에서는 뺀다
+  const known = async (id: string) => {
+    try {
+      await api.knownWord(id)
+      answered.current = null
+      setAns(false)
+      dispatch({ type: 'skip' })
+      setUndoable(false)
+      toast('일주일 뒤 복습으로 보냈어요', 'positive')
+    } catch (e) {
+      toast(errorText(e), 'negative')
+    }
+  }
   const skip = () => {
     answered.current = null
     setAns(false)
@@ -350,7 +363,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
         {step.kind === 'flip' ? (
           <SwipeDeck key={stepKey} cards={[{ key: stepKey, item }]} onGrade={gradeFlip} onUndo={undoable ? undo : undefined} />
         ) : (
-          <StepView key={stepKey} step={step} onAnswer={onAnswer(step.kind)} onNext={advance} onIntro={introduce} />
+          <StepView key={stepKey} step={step} onAnswer={onAnswer(step.kind)} onNext={advance} onIntro={introduce} onKnown={known} />
         )}
       </main>
       <MoreMenu open={menu} item={item} onClose={closeMenu} onSkip={skip} />
@@ -392,8 +405,8 @@ function ExprStep({ x, onGrade }: { x: SavedExpr; onGrade: (rating: 1 | 3) => vo
 }
 
 /** 소개 카드(새 단어 · 잊은 단어)는 채점하지 않고 몇 장 뒤로 보낸다(onIntro) — 그 카드가 다시 오면 퀴즈 */
-function StepView({ step, onAnswer, onNext, onIntro }: { step: Step; onAnswer: (correct: boolean, id: string, meta: AnswerMeta) => void; onNext: () => void; onIntro: () => void }) {
-  if (step.intro) return <Intro item={step.items[0]} onDone={onIntro} />
+function StepView({ step, onAnswer, onNext, onIntro, onKnown }: { step: Step; onAnswer: (correct: boolean, id: string, meta: AnswerMeta) => void; onNext: () => void; onIntro: () => void; onKnown: (id: string) => Promise<void> }) {
+  if (step.intro) return <Intro item={step.items[0]} onDone={onIntro} onKnown={onKnown} />
   const q = step.q
   if (step.kind === 'artikel') return <ArtikelView item={step.items[0]} onAnswer={onAnswer} onNext={onNext} />
   if (q?.mode === 'match') return <MatchView q={q} onAnswer={onAnswer} onNext={onNext} />
@@ -403,7 +416,9 @@ function StepView({ step, onAnswer, onNext, onIntro }: { step: Step; onAnswer: (
 }
 
 /** 소개 카드: 그림 · 단어 · 뜻 · 예문(단어 강조) · 번역 → 「다음」(Enter) */
-function Intro({ item, onDone }: { item: DeckItem; onDone: () => void }) {
+function Intro({ item, onDone, onKnown }: { item: DeckItem; onDone: () => void; onKnown: (id: string) => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  const fresh = item.card.state === 0 // 새 단어에만(잊은 단어 다시 소개에는 안 붙임)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && !document.querySelector('[aria-modal="true"]')) {
@@ -421,6 +436,22 @@ function Intro({ item, onDone }: { item: DeckItem; onDone: () => void }) {
       </div>
       <div className="ss-bar">
         <div className="ss-bar-in">
+          {fresh && (
+            <Button
+              fullWidth
+              size="large"
+              variant="outlined"
+              color="assistive"
+              loading={busy}
+              onClick={async () => {
+                setBusy(true)
+                await onKnown(item.word.id)
+                setBusy(false)
+              }}
+            >
+              이미 아는 낱말이에요
+            </Button>
+          )}
           <Button fullWidth size="large" onClick={onDone} autoFocus>
             {T.next}
           </Button>

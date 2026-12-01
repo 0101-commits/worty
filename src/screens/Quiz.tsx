@@ -3,10 +3,12 @@
 // 세션은 걸린 시간 · 힌트로 FSRS 채점을 정하고(session.ts autoGrade), 연습은 맞힘 여부만 적는다.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../k/index.tsx'
+import { IconPlay } from '../k/icons.tsx'
 import type { DeckItem, PoolWord } from '../../shared/api.ts'
 import { checkWrite, withArticle, type Choice, type ChoiceQ, type MatchQ, type WriteQ } from '../practice.ts'
 import { T } from '../text.ts'
 import { Example, Lemma, LevelBadge, POS_LABEL } from '../ui.tsx'
+import { speak } from '../tts.ts'
 import './session.css'
 
 export interface AnswerMeta {
@@ -106,14 +108,23 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
     return () => window.removeEventListener('keydown', onKey)
   })
   const state = (id: string) => (!picked ? (cut.has(id) ? ' cut' : '') : id === w.id ? ' ok' : id === picked ? ' ng' : ' off')
+  // v14 L3 듣기: 보기는 뜻(뜻 고르기와 같음), 문제는 소리만. 문제가 바뀌면 바로 한 번 읽는다. 독일어 음성이 없으면 글자로 보여 준다
+  const listen = q.mode === 'listen'
+  const toKo = q.mode === 'meaning' || listen
+  const [voice, setVoice] = useState<boolean | null>(null)
+  const say = () => setVoice(speak(withArticle(w), 0.85))
+  useEffect(() => {
+    if (listen) say()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listen, w.id])
   // 답한 뒤 보기마다 아래에 작게: 뜻 고르기 = 그 뜻의 독일어, 나머지 = 그 단어의 뜻
-  const sub = (c: Choice) => (q.mode === 'meaning' ? withArticle(c.word) : c.word.gloss_ko)
+  const sub = (c: Choice) => (toKo ? withArticle(c.word) : c.word.gloss_ko)
   const wrongPick = picked && picked !== w.id ? q.choices.find((c) => c.id === picked) : undefined
   return (
     <>
       <div className="pcard">
         <div className="q-head">
-          <QuizTag>{q.mode === 'cloze' ? T.blank : '뜻'}</QuizTag>
+          <QuizTag>{q.mode === 'cloze' ? T.blank : listen ? '듣기' : '뜻'}</QuizTag>
           <HintButton used={hint} disabled={!!picked} onUse={() => setHint(true)} />
         </div>
         {q.mode === 'cloze' && q.cloze ? (
@@ -124,6 +135,18 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
               {q.cloze.after}
             </p>
             {picked || hint ? <p className="small muted">{w.example_ko}</p> : null}
+          </>
+        ) : listen ? (
+          <>
+            <button type="button" className="listen-btn" onClick={say} aria-label={`다시 듣기${picked ? ` · ${withArticle(w)}` : ''}`}>
+              <IconPlay size={20} aria-hidden /> 다시 듣기
+            </button>
+            {picked || voice === false ? (
+              <p className="pword">
+                <Lemma word={w} />
+              </p>
+            ) : null}
+            {voice === false && !picked && <p className="small muted center">이 기기에 독일어 음성이 없어서 글자로 보여 드려요</p>}
           </>
         ) : q.mode === 'meaning' ? (
           <>
@@ -147,7 +170,7 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
             key={c.id}
             type="button"
             className={'popt' + state(c.id)}
-            lang={q.mode === 'meaning' ? undefined : 'de'}
+            lang={toKo ? undefined : 'de'}
             aria-keyshortcuts={String(k + 1)}
             disabled={!!picked || cut.has(c.id)}
             onClick={() => pick(c.id)}
@@ -156,7 +179,7 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
             {picked && c.id === w.id && <span className="sr-only"> · 정답</span>}
             {picked && c.id === picked && c.id !== w.id && <span className="sr-only"> · 고른 답, 오답</span>}
             {picked && sub(c) && (
-              <small className="popt-sub" lang={q.mode === 'meaning' ? 'de' : 'ko'}>
+              <small className="popt-sub" lang={toKo ? 'de' : 'ko'}>
                 {sub(c)}
               </small>
             )}

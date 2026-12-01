@@ -6,7 +6,7 @@ import { WEAK_LAPSES, applyRating } from './fsrs.ts';
 import { bad } from './http.ts';
 import { addDays, studyDay, studyDayStartUtc } from './time.ts';
 
-export const PRACTICE_MODES: readonly PracticeMode[] = ['cloze', 'match', 'meaning', 'meaning_rev', 'write'];
+export const PRACTICE_MODES: readonly PracticeMode[] = ['cloze', 'match', 'meaning', 'meaning_rev', 'write', 'listen']; // listen = v14 L3 듣기
 /** 예전 방식(예문 속 단어 짚기 → 짝 맞추기로 바뀜). 옛 화면이 기기에 남아 보내는 결과도 받는다 */
 // pick = 옛 「짚기」 · flip = 넘겨 보기(기록만 — 문제를 만들지 않는다)
 const LEGACY_MODES: readonly string[] = ['pick', 'flip'];
