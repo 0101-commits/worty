@@ -6,8 +6,8 @@
 name: words
 
 on:
-  schedule:
-    - cron: '17 20 * * *' # 한국 05:17
+  # v14 S1(2026-12-01): 예약은 앱 서버 작업 깨우기 시계(worker/dispatch.ts JOBS)가 정시에 workflow_dispatch 로 시작한다.
+  # 깃허브 cron 은 4~10시간 늦어 뺐다. 감시는 summary.yml cron(깨우기 시계가 멈추면 다시 맞춤)
   workflow_dispatch:
     inputs:
       dry:
