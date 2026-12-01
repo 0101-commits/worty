@@ -248,9 +248,30 @@ export interface InboxItem {
   body: string;
   image: string | null;
   link: string | null;
+  /** v14 N1: 푸시 서비스가 받아 간 기기 수 / 등록된 기기 수(0015 전 알림은 null) */
+  push_sent?: number | null;
+  push_total?: number | null;
 }
 export interface InboxResponse {
   items: InboxItem[];
+}
+
+/** v14 E1 앱키 상태(값은 안 실림) */
+export interface AppKeyState {
+  set: boolean;
+  hint: string | null;
+  created_at: string | null;
+  role: 'admin' | 'app' | null;
+}
+/** v14 N1 알림 받는 기기 */
+export interface PushDevice {
+  id: string;
+  label: string | null;
+  origin: string | null;
+  added: string;
+  seen: string | null;
+  last_ok: string | null;
+  last_err: string | null;
 }
 
 /** 관리(매일 스크립트) */

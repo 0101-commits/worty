@@ -1,4 +1,4 @@
-# worty (Wortling) — AI 작업 규칙
+# worty (Worty) — AI 작업 규칙
 
 ## 배포
 - 배포는 항상 `npm run deploy` 하나로 한다(빌드 → Worker → Pages 전달기 → 점검, `scripts/deploy.mjs`).

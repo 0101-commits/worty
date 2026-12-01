@@ -11,7 +11,7 @@ self.addEventListener('push', (e) => {
   }
   if (!m || typeof m !== 'object') m = {}
   e.waitUntil(
-    self.registration.showNotification(m.title || 'Wortling', {
+    self.registration.showNotification(m.title || 'Worty', {
       body: m.body || '',
       icon: '/icons/icon-192.png', // 앱 아이콘과 같은 보르티(카드 그림체). 예전 3D 그림 /mascot/_default.webp 는 쓰지 않는다
       image: m.image || undefined,

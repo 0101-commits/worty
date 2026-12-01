@@ -191,6 +191,6 @@ jobs:
           MODE: ${{ inputs.mode || (github.event.schedule == '23 18 * * *' && 'auto' || 'collect') }}
         run: |
           [ -n "$HOOK" ] || { echo "웹후크 없음 — 못 보냄"; exit 0; }
-          body=$(node -e "console.log(JSON.stringify({content: '**Wortling Kaggle 그림 실패** (' + process.env.MODE + ')\n' + process.env.RUN, allowed_mentions: {parse: []}}))")
+          body=$(node -e "console.log(JSON.stringify({content: '**Worty Kaggle 그림 실패** (' + process.env.MODE + ')\n' + process.env.RUN, allowed_mentions: {parse: []}}))")
           code=$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d "$body" "$HOOK" || echo 000)
           echo "디스코드 알림 $code"

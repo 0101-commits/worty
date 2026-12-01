@@ -1,11 +1,11 @@
-# Wortling — 독일어 단어장 + 디스코드 알림(개인용)
+# Worty — 독일어 단어장 + 디스코드 알림(개인용)
 
 B1~C1 단어 8,347개를 틴더처럼 밀어서 채점(ts-fsrs)하고, 아침 07:30 · 저녁 21:00 에 디스코드 웹훅으로 카드 한 통씩 받는다.
 그림은 마스코트 「보르티」(닥스훈트) 손그림체를 Cloudflare Workers AI(FLUX.2 klein 4b)로 **매일 무료 몫(하루 10,000 뉴런 ≈ 120장)만큼 자동 생성**한다.
 
 - 앱: https://worty.pages.dev — Pages 프로젝트 `worty`(`pages/`)가 모든 요청을 Worker `wortling` 으로 넘긴다(서비스 바인딩). 예전 주소 wortling.e-hcg.workers.dev 도 같은 Worker 라 그대로 열린다.
   Pages 쪽은 Worker 를 고쳐도 다시 올릴 필요 없음. 고칠 때만 `cd pages && npx wrangler pages deploy --project-name worty --branch main --force`(새 wrangler 는 Pages 를 Workers 로 넘기려 해서 `--force` 필요).
-- **연결은 클릭만**: 바탕화면 `Wortling 설정.html` 더블클릭 → 설정 화면에서 ① 폰 카메라로 QR 찍기 ② 디스코드 웹후크 URL 붙여넣고 「저장하고 시험 통 보내기」. 파일이 없으면 `npm run shortcut`.
+- **입장은 앱키 하나**(v14): `WORTY-XXXX-XXXX-XXXX`. 처음 뜨는 화면에 넣거나, 들어와 있는 기기의 설정 › 접속과 알림 › 「QR 띄우기」(5분짜리 한 번용 번호)를 찍는다. 앱키는 PC 에서 `node scripts/appkey.mjs --new` 로 새로 만들 수 있고 `.env` 의 `APP_KEY` 에 적힌다. 관리 열쇠(`API_TOKEN`)는 자동 작업 전용 — 앱 화면 · QR 에 싣지 않는다. 바탕화면 `Worty 설정.html` 은 `npm run shortcut`.
 - 화면: 라이트 모드 고정, 390px 우선, montage-web(브랜드 cyan 30 #006F82)
 
 ## 구성(저장소 하나 · Worker 하나 · 전부 Cloudflare 무료)
@@ -40,7 +40,7 @@ curl -X POST -H "Authorization: Bearer $API_TOKEN" https://worty.pages.dev/api/a
 ## 매일 자동 그림(무료 플랜)
 
 1. 깃허브 서버가 매일 12:17 에 돈다(`.github/workflows/daily.yml`, PC 가 꺼져 있어도). 저장소 비밀값 4개: `APP_URL` · `API_TOKEN`(`.env` 와 같음) · `GEMINI_API_KEY`(글·장면·뜻 검사·카드 검토용, aistudio.google.com/apikey 무료 몫 — 2026-10-19 claude 구독 토큰에서 바꿈) · `DISCORD_WEBHOOK_URL`. 그림은 Worker 의 `POST /api/admin/draw`(Workers AI 바인딩 `AI`)가 그린다. 손으로 돌리기: Actions → daily → Run workflow.
-2. DB 백업은 공개 저장소라 PC 에서만(Supabase 연결 정보 `~/.secrets/worty-supabase.env` 필요): `.env` 에 `APP_URL` · `API_TOKEN`(`.env.example` 참고) → `powershell -ExecutionPolicy Bypass -File scripts\register-task.ps1` → 평일 12:00 「Wortling Backup」(놓치면 PC 켜질 때 바로). 지우기는 `-Remove`.
+2. DB 백업은 공개 저장소라 PC 에서만(Supabase 연결 정보 `~/.secrets/worty-supabase.env` 필요): `.env` 에 `APP_URL` · `API_TOKEN`(`.env.example` 참고) → `powershell -ExecutionPolicy Bypass -File scripts\register-task.ps1` → 평일 12:00 「Worty Backup」(놓치면 PC 켜질 때 바로). 지우기는 `-Remove`.
 3. 그림 상태(`.data/restyle.json` 예전 그림체 목록 · `.data/images-done.json` 전부 완료 표시)는 깃허브 작업이 저장소에 되올린다.
 4. 손으로: `npm run daily` (`-- --dry` 미리보기, `-- --no-image` 글만, `-- --no-text` 그림만).
 

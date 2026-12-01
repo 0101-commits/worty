@@ -1,4 +1,4 @@
-/* Wortling 화면 문법(기획안 v6.2 목업의 라이트 값). montage 부품 밖의 것만 여기서 그린다.
+/* Worty 화면 문법(기획안 v6.2 목업의 라이트 값). montage 부품 밖의 것만 여기서 그린다.
    다크 모드 없음: prefers-color-scheme 를 읽지 않고, 바탕은 언제나 흰색. */
 *,
 *::before,
@@ -957,4 +957,123 @@ code {
 }
 .rv-btns > * {
   width: 100%;
+}
+
+/* ── 처음 뜨는 화면(v14 E1 · E2) ── */
+.landing {
+  gap: 14px;
+  padding-top: max(20px, env(safe-area-inset-top));
+}
+.landing-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.landing-head .brand {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.landing-t {
+  font-size: 20px;
+  line-height: 1.35;
+  text-align: center;
+  margin: 0;
+  text-wrap: balance;
+}
+.preview {
+  margin: 0;
+  border: 1px solid var(--line2);
+  border-radius: 16px;
+  padding: 12px 14px 14px;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+}
+.preview figcaption {
+  justify-self: start;
+}
+.preview img {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+.preview .lemma {
+  font-size: 24px;
+  margin: 0;
+}
+.preview p {
+  margin: 0;
+}
+.textbtn {
+  justify-self: center;
+  background: none;
+  border: 0;
+  padding: 8px 12px;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── 설정 접속과 알림(v14 E1 · N1) ── */
+.keyval {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}
+.row-g.wrap {
+  flex-wrap: wrap;
+}
+.confirm {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--accent-bg);
+}
+.devices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.devices li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+}
+.devices li > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.devices b {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* 접는 묶음(받은편지함 지난 알림 · 고친 카드 날짜별, v14 U9 · U10) */
+.fold {
+  display: grid;
+  gap: 12px;
+}
+.fold > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 2px;
+  color: var(--accent-ink);
+}
+.fold[open] > summary {
+  margin-bottom: 4px;
 }

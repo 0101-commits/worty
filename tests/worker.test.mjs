@@ -106,7 +106,7 @@ test('eveningPayload·minutesFor·testPayload', () => {
   assert.equal(body, '약 2분이면 끝나요. 내일로 넘기면 복습이 쌓여요.');
   assert.equal(link, 'https://x/#/today');
   assert.equal(countComponents(p), 5);
-  assert.equal(summarize(testPayload()).title, 'Wortling 연결됐어요');
+  assert.equal(summarize(testPayload()).title, 'Worty 연결됐어요');
 });
 
 test('assertNoStats 는 통계 표현을 막는다', () => {

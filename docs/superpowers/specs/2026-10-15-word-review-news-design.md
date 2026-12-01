@@ -1,11 +1,11 @@
-# Wortling 카드 정기 검토 · 뉴스 단어 추가 — 설계 (2026-10-15)
+# Worty 카드 정기 검토 · 뉴스 단어 추가 — 설계 (2026-10-15)
 
 ## 왜
 사용자 지시(2026-10-15): 「정기적으로 각 단어의 예문·레벨·번역이 맞는지 검토하고, 신규 단어를 정기적으로 추가. PC 없이. KBS·DW 같은 데서 가져오거나 더 좋은 방향을 다각도로.」 계기 = 「둘 다, 미리 대비」(틀린 카드를 본 건 아님).
 
 현황(10-15 실측):
 - 단어 8,347개(B1 1,800 · B2 2,220 · C1 4,327) **전부** `gloss_status='generated'` · `example_src='gen'` — Claude 가 쓴 채로 검토 0. `checked` 상태는 표에 있지만 안 쓴다.
-- 새 단어 길 `scripts/words/update.mjs` 는 PC 전용(.data 1GB · DWDS 표제어 CSV 는 받을 주소 없음)이고 후보가 바닥났다(WordHoard·DWDS C1 4,327 을 10-14 에 다 넣음). PC 작업 「Wortling Words」 는 한 번도 안 돌았다(결과 267011).
+- 새 단어 길 `scripts/words/update.mjs` 는 PC 전용(.data 1GB · DWDS 표제어 CSV 는 받을 주소 없음)이고 후보가 바닥났다(WordHoard·DWDS C1 4,327 을 10-14 에 다 넣음). PC 작업 「Worty Words」 는 한 번도 안 돌았다(결과 267011).
 - 학습 21장. 하루 새 단어 5개면 덱 소진에 4년 반 → 양보다 **곧 볼 카드가 맞는가 · 뉴스에서 실제 만나는 단어가 먼저 나오는가**가 중요.
 - 2025 독일 뉴스(Leipzig 100K) 상위 단어형 1만 개를 kaikki 로 기본형으로 바꿔 덱과 대조 → 덱에 없는 B1 이상 단어 어림 수백~1,000개(예: Ermittlung · ermitteln · Landkreis · Bundesregierung · Vorfall · Vorjahr · Soldat · Verfahren · hingegen · dennoch). 덱 C1 은 영화 자막 빈도라 뉴스와 거리가 있다.
 
@@ -88,7 +88,7 @@
 ### 6. 스크립트 배치
 - `scripts/words/lib.mjs` — 순수 함수: 토막 내기 · 기본형 바꾸기 · `decide` · 후보 고르기 · 점수. `writeContent` 를 update.mjs 에서 옮겨 둘이 함께 쓴다.
 - `scripts/words/sources.mjs` · `news.mjs`(2~5단계) · `review.mjs`(6단계). 둘 다 `--dry`(쓰기 없이 수만 출력)와 `--max=N`.
-- PC 작업 「Wortling Words」 는 지운다(register-task.ps1 에서도). update.mjs 는 손으로 돌릴 수 있게 남긴다.
+- PC 작업 「Worty Words」 는 지운다(register-task.ps1 에서도). update.mjs 는 손으로 돌릴 수 있게 남긴다.
 - README 에 출처·라이선스 표기(Leipzig CC BY · kaikki/Wiktionary CC BY-SA · DAFlex CC BY-NC-SA · tagesschau/NDR 링크만).
 
 ## 오류 처리

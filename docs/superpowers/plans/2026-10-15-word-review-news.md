@@ -182,7 +182,7 @@ Expected: FAIL — `no such column: checked_at`(0004 없음)
 - [ ] **Step 4: 마이그레이션** — `migrations/0004_review_news.sql`
 
 ```sql
--- Wortling 0004: 카드 정기 검토 · 뉴스 단어 · 신고 · 내가 넣은 단어
+-- Worty 0004: 카드 정기 검토 · 뉴스 단어 · 신고 · 내가 넣은 단어
 -- 설계 docs/superpowers/specs/2026-10-15-word-review-news-design.md
 ALTER TABLE words ADD COLUMN checked_at TEXT;                         -- 마지막 검토 시각(ISO)
 ALTER TABLE words ADD COLUMN news_rank INTEGER;                       -- Leipzig 뉴스 말뭉치 기본형 순위(1 = 가장 자주)
@@ -1429,7 +1429,7 @@ const RULES = [
 
 /** 카드 글 쓰기(keep 판정 포함). update.mjs 의 예전 writeContent 프롬프트와 같은 규칙 */
 export function contentPrompt(list, source = 'a subtitle-frequency source') {
-  return `You write Korean learning content for German vocabulary (personal flashcard app "Wortling"; learner = Korean speaker moving from B1 to B2 and C1). Each item has its CEFR level. The list comes from ${source}, so some entries are not useful.
+  return `You write Korean learning content for German vocabulary (personal flashcard app "Worty"; learner = Korean speaker moving from B1 to B2 and C1). Each item has its CEFR level. The list comes from ${source}, so some entries are not useful.
 Return exactly one object per input item, same order, key copied unchanged.
 - Useful word → {"key", "keep": true, "gloss_ko", "example_de", "example_ko", "scene_en"}
 ${RULES}
@@ -1456,7 +1456,7 @@ export function acceptContent(arr, list) {
 
 /** 내가 넣은 단어(활용형·오타 가능) → 기본형·품사 + 카드 글 */
 export function requestPrompt(list) {
-  return `You turn words that a Korean learner of German (B1 → C1) met while reading news into flashcards (personal app "Wortling"). Each item is exactly what the learner typed: it may be inflected ("ermittelte"), part of a separable verb, or misspelled.
+  return `You turn words that a Korean learner of German (B1 → C1) met while reading news into flashcards (personal app "Worty"). Each item is exactly what the learner typed: it may be inflected ("ermittelte"), part of a separable verb, or misspelled.
 Return exactly one object per input item, same order, id copied unchanged.
 - A real German word or fixed expression → {"id", "keep": true, "lemma", "pos", "gender", "plural", "level", "gloss_ko", "example_de", "example_ko", "scene_en"}
   · lemma: dictionary form (nouns capitalized without article, verbs infinitive, adjectives base form).
@@ -1529,7 +1529,7 @@ export function reviewPrompt(items, factsOf) {
       ...(w.report ? { learner_report: w.report } : {}),
     };
   });
-  return `You review Korean learning content on German flashcards (personal app "Wortling"; learner = Korean speaker moving from B1 to B2 and C1). For each item check:
+  return `You review Korean learning content on German flashcards (personal app "Worty"; learner = Korean speaker moving from B1 to B2 and C1). For each item check:
 1. gloss_ko — the main, common Korean meaning(s) of the headword for its part of speech; 1~3 meanings, 쉼표 구분, 40자 이내 (명사 명사형 · 동사 ~하다/되다 · 형용사 ~한/~적인 · 부사 ~게/~히).
 2. example_de — natural, grammatical German, ≤70 chars, uses the headword (inflected or separated forms fine) in the meaning of gloss_ko.
 3. example_ko — faithful, natural Korean translation of example_de in ~해요체, ≤80자.
@@ -1741,7 +1741,7 @@ import { wordKey } from './lib.mjs';
 export const KAIKKI_URL = 'https://kaikki.org/dictionary/German/kaikki.org-dictionary-German.jsonl.gz';
 export const DAFLEX_URL = 'https://cental.uclouvain.be/cefrlex/static/resources/de/DAFlex.tsv';
 export const leipzigUrl = (year) => `https://downloads.wortschatz-leipzig.de/corpora/deu_news_${year}_300K.tar.gz`;
-const UA = 'wortling-words (personal vocabulary app; github.com/0101-commits/wortling)';
+const UA = 'worty-words (personal vocabulary app; github.com/0101-commits/worty)';
 const POS = new Set(['noun', 'verb', 'adj', 'adv']);
 const LETTERS = /^[A-Za-zÄÖÜäöüß]+(?:-[A-Za-zÄÖÜäöüß]+)*$/;
 const GENDER = { masculine: 'der', feminine: 'die', neuter: 'das' };
@@ -1998,7 +1998,7 @@ import {
 const DRY = process.argv.includes('--dry');
 const MAX = Number((process.argv.find((a) => a.startsWith('--max=')) || '').slice(6)) || 30;
 const FEEDS = process.env.NEWS_FEEDS !== '0';
-const UA = 'wortling-words (personal vocabulary app; github.com/0101-commits/wortling)';
+const UA = 'worty-words (personal vocabulary app; github.com/0101-commits/worty)';
 const FEED_URLS = [
   ['tagesschau', 'https://www.tagesschau.de/api2u/news'],
   ['ndr', 'https://www.ndr.de/fernsehen/barrierefreie_angebote/leichte_sprache/nachrichtenleichtesprache100~rss2.xml'],
@@ -2031,7 +2031,7 @@ try {
 }
 console.log(JSON.stringify(log));
 if (log.errors.length) {
-  if (!DRY) await notify('error', 'Wortling 단어 작업 오류', log.errors.slice(0, 5).join('\n'));
+  if (!DRY) await notify('error', 'Worty 단어 작업 오류', log.errors.slice(0, 5).join('\n'));
   process.exitCode = 1;
 }
 
@@ -2253,7 +2253,7 @@ try {
   }
   // 일요일(KST)엔 주간 요약
   if (!DRY && new Date(Date.now() + 9 * 3600 * 1000).getUTCDay() === 0) {
-    await notify('done', 'Wortling 단어 주간 요약', summaryText(await api('/api/admin/review-stats')));
+    await notify('done', 'Worty 단어 주간 요약', summaryText(await api('/api/admin/review-stats')));
   }
 } catch (e) {
   log.errors.push(String(e.message || e).slice(0, 300));
@@ -2261,7 +2261,7 @@ try {
 console.log(JSON.stringify(log));
 if (DRY) for (const x of sample) console.log(`· ${x.lemma}: ${x.changes.map((c) => `${c.field} ${c.applied ? '바꿈' : '확인 필요'} ${c.old ?? ''} → ${c.new ?? ''} (${c.why})`).join(' | ')}`);
 if (log.errors.length) {
-  if (!DRY) await notify('error', 'Wortling 카드 검토 오류', log.errors.slice(0, 5).join('\n'));
+  if (!DRY) await notify('error', 'Worty 카드 검토 오류', log.errors.slice(0, 5).join('\n'));
   process.exitCode = 1;
 }
 ```
@@ -2828,15 +2828,15 @@ jobs:
 
 ```powershell
 # Windows 작업 스케줄러에 작업 하나를 등록한다(놓치면 켜질 때 바로).
-#   「Wortling Backup」 평일 12:00  node scripts\daily.mjs --no-text --no-image — D1 백업만(공개 저장소라 서버에서 안 함)
+#   「Worty Backup」 평일 12:00  node scripts\daily.mjs --no-text --no-image — D1 백업만(공개 저장소라 서버에서 안 함)
 #   글 채우기·그림은 .github/workflows/daily.yml(매일 12:17), 단어 검토·새 단어는 .github/workflows/words.yml(매일 05:17) — PC 가 꺼져 있어도 돈다
 # 실행: powershell -ExecutionPolicy Bypass -File scripts\register-task.ps1   (지우기: -Remove)
 param([switch]$Remove, [string]$At = "12:00")
 
-$daily = "Wortling Backup"
+$daily = "Worty Backup"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $node = (Get-Command node).Source
-$old = @("Wortling Daily", "Wortling Words")   # 서버로 옮긴 옛 작업
+$old = @("Worty Daily", "Worty Words")   # 서버로 옮긴 옛 작업
 
 if ($Remove) {
   foreach ($name in @($daily) + $old) {
@@ -2854,8 +2854,8 @@ Register-ScheduledTask -TaskName $daily -Action $action -Trigger $trigger -Setti
 Write-Output "registered: $daily weekdays at $At ($root)"
 ```
 
-Run: `powershell -ExecutionPolicy Bypass -File scripts\register-task.ps1` 그리고 `Get-ScheduledTask | Where-Object TaskName -like 'Wortling*'`
-Expected: `Wortling Backup` 하나만 남음.
+Run: `powershell -ExecutionPolicy Bypass -File scripts\register-task.ps1` 그리고 `Get-ScheduledTask | Where-Object TaskName -like 'Worty*'`
+Expected: `Worty Backup` 하나만 남음.
 
 - [ ] **Step 3: README** — 「구성」 표에서 `scripts/daily.mjs` 줄 아래에 두 줄을 더하고, 문서 끝에 출처 절을 더한다.
 
@@ -2884,7 +2884,7 @@ Expected: 모두 PASS
 
 ```bash
 git add .github/workflows/words.yml scripts/register-task.ps1 README.md
-git commit -m "feat(ops): 매일 단어 작업 words.yml(05:17) · PC 「Wortling Words」 정리 · 자료 출처
+git commit -m "feat(ops): 매일 단어 작업 words.yml(05:17) · PC 「Worty Words」 정리 · 자료 출처
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push
@@ -2910,7 +2910,7 @@ Expected: 성공. 로그의 news.mjs JSON 에서 `index.rebuilt: true`, `news.ta
 Run: `gh workflow run words.yml && sleep 10 && gh run watch "$(gh run list --workflow=words.yml -L 1 --json databaseId -q '.[0].databaseId')" --exit-status`
 Expected: 성공, `added` ≤ 30, `reseq.moved` > 0, review `checked` ≈ 250.
 
-- [ ] **Step 8: 앱에서 확인** — 폰(또는 PC 브라우저)으로 앱을 열어 ① 설정 → 고친 카드에 목록이 보이고 되돌리기 1건이 되는지 ② 오늘 덱 「이상해요」 → 보내기 토스트 ③ 단어 → 「단어 넣기」에 `ermittelte` 넣기 → 「내일 아침 전」. (선택) 안드로이드에서 기사 공유 → Wortling.
+- [ ] **Step 8: 앱에서 확인** — 폰(또는 PC 브라우저)으로 앱을 열어 ① 설정 → 고친 카드에 목록이 보이고 되돌리기 1건이 되는지 ② 오늘 덱 「이상해요」 → 보내기 토스트 ③ 단어 → 「단어 넣기」에 `ermittelte` 넣기 → 「내일 아침 전」. (선택) 안드로이드에서 기사 공유 → Worty.
 
 ---
 

@@ -16,6 +16,7 @@ import { articleApi } from '../articles.ts'
 import { statusText } from './Read.tsx'
 import './read.css'
 import './today.css'
+import PushAsk from './PushAsk.tsx'
 
 export default function Today({ onSettings }: { onSettings: (p: Partial<Settings>) => Promise<void> }) {
   // 알림의 빈칸 문제 링크(?first=)는 세션으로 바로
@@ -32,6 +33,7 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
     <>
       <Top title={T.today} actions />
       <main className="page td">
+        <PushAsk />
         {d ? (
           <PlanCard key={d.date} d={d} onSettings={onSettings} onChanged={today.reload} />
         ) : today.error ? (

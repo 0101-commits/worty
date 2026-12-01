@@ -138,7 +138,7 @@ export function opsPayload(title: string, desc: string): Payload {
 }
 
 export function testPayload(): Payload {
-  return wrap([text('**Wortling 연결됐어요**\n내일 아침 7:30 에 첫 카드가 와요.')]);
+  return wrap([text('**Worty 연결됐어요**\n내일 아침 7:30 에 첫 카드가 와요.')]);
 }
 
 /** 보관함(/api/inbox) 표시용: 제목 = 첫 굵은 줄, 본문 = 나머지, 그림 = 갤러리, 링크 = 버튼 */

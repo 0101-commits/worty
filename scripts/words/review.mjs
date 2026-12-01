@@ -35,6 +35,12 @@ try {
       verdicts = acceptVerdicts(await askJson(reviewPrompt(batch, (w) => facts.get(w.id))), batch.map((w) => w.id));
       fails = 0;
     } catch (e) {
+      // AI 가 붐빔(503 · overloaded)은 실패로 치지 않는다(v14 W1, 11-29) — 답이 없으면 checked 가 안 되어 다음에 다시 온다
+      if (/\b503\b|overload|UNAVAILABLE|high demand/i.test(String(e.message))) {
+        log.busy = (log.busy ?? 0) + 1;
+        if (log.busy >= 3) break;
+        continue;
+      }
       log.failedBatches++;
       log.errors.push(`묶음 ${i / BATCH + 1}: ${String(e.message || e).slice(0, 150)}`);
       if (++fails >= 3) {
@@ -66,7 +72,7 @@ try {
   }
   // 일요일(KST)엔 주간 요약
   if (!DRY && new Date(Date.now() + 9 * 3600 * 1000).getUTCDay() === 0) {
-    await notify('done', 'Wortling 단어 주간 요약', summaryText(await api('/api/admin/review-stats')));
+    await notify('done', 'Worty 단어 주간 요약', summaryText(await api('/api/admin/review-stats')));
   }
 } catch (e) {
   log.errors.push(String(e.message || e).slice(0, 300));
@@ -74,6 +80,6 @@ try {
 console.log(JSON.stringify(log));
 if (DRY) for (const x of sample) console.log(`· ${x.lemma}: ${x.changes.map((c) => `${c.field} ${c.applied ? '바꿈' : '확인 필요'} ${c.old ?? ''} → ${c.new ?? ''} (${c.why})`).join(' | ')}`);
 if (log.errors.length) {
-  if (!DRY) await notify('error', 'Wortling 카드 검토 오류', log.errors.slice(0, 5).join('\n'));
+  if (!DRY) await notify('error', 'Worty 카드 검토 오류', log.errors.slice(0, 5).join('\n'));
   process.exitCode = 1;
 }

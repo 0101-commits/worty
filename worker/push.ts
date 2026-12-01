@@ -10,6 +10,21 @@ export interface Sub {
   endpoint: string;
   keys: { p256dh: string; auth: string };
   added: string;
+  /** v14 N1: 화면이 보낸 기기 이름(아이폰 홈 화면 앱 · PC 크롬 …) */
+  label?: string;
+  /** 등록한 주소(worty.pages.dev · 옛 wortling.e-hcg.workers.dev) */
+  origin?: string;
+  /** 마지막으로 앱을 열어 다시 올린 때 */
+  seen?: string;
+  /** 마지막으로 푸시 서비스가 받아 간 때 · 마지막 실패(상태 코드) */
+  last_ok?: string;
+  last_err?: string;
+}
+
+/** 기기 id = 구독 주소 SHA-256 앞 16자(화면도 같은 방법으로 「이 기기」를 찾는다) */
+export async function subId(endpoint: string): Promise<string> {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint));
+  return [...new Uint8Array(d)].slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 /** sw.js 가 받는 모양(type 이라야 라이브러리의 JSON 형에 맞는다) */
 export type PushMsg = {
@@ -26,6 +41,7 @@ export type PushMsg = {
 };
 export interface PushResult {
   ok: boolean;
+  /** 푸시 서비스가 받아 간 기기 수(폰 화면에 떴는지까지는 모름) */
   sent: number;
   failed: number;
   /** 404·410 이라 목록에서 지운 수 */
@@ -69,6 +85,8 @@ export async function pushAll(env: Env, msg: PushMsg): Promise<PushResult> {
   const vapid = { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY };
   const errors: string[] = [];
   const gone = new Set<string>();
+  const okAt = new Map<string, string>();
+  const errAt = new Map<string, string>();
   let sent = 0;
   await Promise.all(
     subs.map(async (s) => {
@@ -79,16 +97,27 @@ export async function pushAll(env: Env, msg: PushMsg): Promise<PushResult> {
           vapid,
         );
         const res = await fetch(s.endpoint, { ...p, signal: AbortSignal.timeout(10_000) }); // 멈춘 푸시 서비스가 기록을 붙잡지 않게
-        if (res.ok) return void sent++;
+        if (res.ok) {
+          okAt.set(s.endpoint, new Date().toISOString());
+          return void sent++;
+        }
         if (res.status === 404 || res.status === 410) gone.add(s.endpoint);
+        errAt.set(s.endpoint, `${new Date().toISOString()} ${res.status}`);
         errors.push(`${res.status} ${(await res.text()).slice(0, 200)}`.trim());
       } catch (e) {
+        errAt.set(s.endpoint, `${new Date().toISOString()} ${String(e).slice(0, 60)}`);
         errors.push(String(e));
       }
     }),
   );
-  // 보내는 사이 새로 붙은 기기를 지우지 않게 다시 읽고 거른다
-  if (gone.size) await writeSubs(env, (await readSubs(env)).filter((s) => !gone.has(s.endpoint)));
+  // 보내는 사이 새로 붙은 기기를 지우지 않게 다시 읽고 거른다 + 기기마다 마지막 성공 · 실패(v14 N1). KV 쓰기는 알림 한 통에 한 번
+  const now = await readSubs(env);
+  await writeSubs(
+    env,
+    now
+      .filter((s) => !gone.has(s.endpoint))
+      .map((s) => ({ ...s, ...(okAt.has(s.endpoint) ? { last_ok: okAt.get(s.endpoint) } : {}), ...(errAt.has(s.endpoint) ? { last_err: errAt.get(s.endpoint) } : {}) })),
+  );
   const failed = subs.length - sent;
   return { ok: sent > 0, sent, failed, gone: gone.size, ...(failed ? { error: errors.join('; ').slice(0, 300) } : {}) };
 }

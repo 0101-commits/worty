@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react'
 import { Button, ContentBadge, SegmentedControl, SegmentedControlItem, Switch } from '../k/index.tsx'
 import { IconChevronRight, IconSend } from '../k/icons.tsx'
 import type { Settings } from '../../shared/api.ts'
-import { MOCK, api, errorText, getToken, setToken, type TestNotificationResponse } from '../api.ts'
+import { MOCK, api, errorText, type TestNotificationResponse } from '../api.ts'
 import { fmtDay, num, studyDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { disablePush, enablePush, pushSupported, pushSync } from '../push.ts'
 import { linkTo } from '../router.ts'
 import { LEVELS, LEVEL_HINT, Stepper, Top, useToaster } from '../ui.tsx'
+import { AppKeyBox, DeviceList } from './Access.tsx'
 
 /** 시험 통 결과를 채널별로: 「디스코드 ○ · 기기 1대 ○」 */
 function channelsText({ discord, push }: Required<Pick<TestNotificationResponse, 'discord' | 'push'>>) {
@@ -45,7 +46,7 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
   const test = useTestNotification()
   const today = studyDay()
   const away = settings.vacation_until !== '' && settings.vacation_until >= today
-  const token = getToken()
+  const [devTick, setDevTick] = useState(0) // 이 기기로 받기를 켜고 끄면 기기 목록을 다시 받는다
   // 그림 확인 대기 수(못 읽어도 설정 화면은 그대로 — 없는 것처럼)
   const pending = useAsync(() => api.pendingReview().then((r) => r.items.length, () => 0), [])
   const waiting = pending.data ?? 0
@@ -56,10 +57,17 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
     <>
       <Top title="설정" back="/today" />
       <main className="page">
+        {/* v14 U11: 접속과 알림을 맨 위로 — 알림 받기가 꺼져 있는 것을 바로 보게 */}
+        <h3 className="sec-t">접속과 알림</h3>
+        <div className="box wh">
+          {!MOCK && <PushRow discordOn={settings.discord_on} onDiscordOff={() => onChange({ discord_on: false })} onToggle={() => setDevTick((n) => n + 1)} />}
+          <DeviceList refresh={devTick} />
+          <AppKeyBox />
+        </div>
         <a className="box wh linkrow" {...linkTo('/setup')}>
           <span>
-            연결 설정(폰 · 디스코드)
-            <small className="sub">QR 로 폰에서 열기 · 디스코드 웹후크 넣기</small>
+            디스코드 연결
+            <small className="sub">디스코드 웹후크 넣기 · 시험 통</small>
           </span>
           <IconChevronRight aria-hidden />
         </a>
@@ -150,7 +158,6 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
               />
             </div>
           )}
-          {!MOCK && <PushRow discordOn={settings.discord_on} onDiscordOff={() => onChange({ discord_on: false })} />}
           <div className="kv">
             <span>
               디스코드로도 받기
@@ -176,27 +183,8 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
           </div>
         </div>
 
-        <h3 className="sec-t">접속</h3>
+        <h3 className="sec-t">앱 정보</h3>
         <div className="box wh">
-          <div className="kv">
-            <span>접속 키</span>
-            <span className="row-g">
-              <b className="num">{MOCK ? '목업' : token ? '••••' + token.slice(-4) : '없음'}</b>
-              {!MOCK && (
-                <Button
-                  variant="outlined"
-                  color="assistive"
-                  size="small"
-                  onClick={() => {
-                    setToken('')
-                    location.reload()
-                  }}
-                >
-                  바꾸기
-                </Button>
-              )}
-            </span>
-          </div>
           <div className="kv"><span>앱 주소</span><b className="url">{location.host}</b></div>
           <div className="kv"><span>버전</span><b className="num">{__APP_VERSION__}</b></div>
         </div>
@@ -209,7 +197,7 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
  * 이 기기로 받기(웹 푸시). 못 받는 브라우저면 그 한 줄, 권한이 막혔으면 그 사실을 한 줄로.
  * 켜면 디스코드 알림을 끈다(같은 알림이 두 번 오지 않게, 2026-10-27 사용자 지시) — 기기로 못 받으면 서버가 디스코드로 보낸다.
  */
-function PushRow({ discordOn, onDiscordOff }: { discordOn: boolean; onDiscordOff: () => void }) {
+function PushRow({ discordOn, onDiscordOff, onToggle }: { discordOn: boolean; onDiscordOff: () => void; onToggle?: () => void }) {
   const toast = useToaster()
   const supported = pushSupported()
   const [on, setOn] = useState<boolean | null>(null) // null = 확인 중
@@ -233,6 +221,7 @@ function PushRow({ discordOn, onDiscordOff }: { discordOn: boolean; onDiscordOff
     try {
       await (next ? enablePush() : disablePush())
       setOn(next)
+      onToggle?.()
       if (next && discordOn) onDiscordOff()
       toast(next ? (discordOn ? '이 기기로 알림이 와요 · 디스코드 알림은 껐어요' : '이 기기로 알림이 와요') : '이 기기 알림을 껐어요', 'positive')
     } catch (e) {

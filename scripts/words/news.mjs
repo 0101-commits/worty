@@ -18,7 +18,7 @@ const BACKLOG_MAX = Number((process.argv.find((a) => a.startsWith('--backlog='))
 /** 보강 목록 한 번에 AI 에 묻는 수(답이 길면 JSON 이 잘린다) */
 const BACKLOG_CHUNK = 25;
 const FEEDS = process.env.NEWS_FEEDS !== '0';
-const UA = 'wortling-words (personal vocabulary app; github.com/0101-commits/worty)';
+const UA = 'worty-words (personal vocabulary app; github.com/0101-commits/worty)';
 const FEED_URLS = [
   ['tagesschau', 'https://www.tagesschau.de/api2u/news'],
   ['ndr', 'https://www.ndr.de/fernsehen/barrierefreie_angebote/leichte_sprache/nachrichtenleichtesprache100~rss2.xml'],
@@ -54,7 +54,7 @@ try {
 }
 console.log(JSON.stringify(log));
 if (log.errors.length) {
-  if (!DRY) await notify('error', 'Wortling 단어 작업 오류', log.errors.slice(0, 5).join('\n'));
+  if (!DRY) await notify('error', 'Worty 단어 작업 오류', log.errors.slice(0, 5).join('\n'));
   process.exitCode = 1;
 }
 

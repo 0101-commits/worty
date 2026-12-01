@@ -8,9 +8,9 @@ import { acceptParts, partsPrompt } from './lib.mjs';
 
 const DRY = process.argv.includes('--dry');
 const MAX = Number((process.argv.find((a) => a.startsWith('--max=')) || '').slice(6)) || 250;
-const BATCH = 25;
+const BATCH = 20; // v14 W1: 저장 한 번에 20개(11-23 · 11-26 저장 500)
 
-const log = { day: kstDay(), dry: DRY, waiting: 0, asked: 0, compound: 0, none: 0, rejected: 0, skipped: 0, failedBatches: 0, quotaOut: false, errors: [] };
+const log = { day: kstDay(), dry: DRY, waiting: 0, asked: 0, compound: 0, none: 0, rejected: 0, skipped: 0, failedBatches: 0, busyBatches: 0, quotaOut: false, errors: [] };
 const sample = [];
 
 try {
@@ -33,6 +33,12 @@ try {
       if (/PerDay|quota/i.test(String(e.message))) {
         log.quotaOut = true;
         break;
+      }
+      // AI 가 붐빔(503 · 429 · overloaded · UNAVAILABLE)은 실패로 치지 않는다(v14 W1, 11-29) — 그 묶음은 NULL 로 남아 내일 다시 온다
+      if (/\b(503|429)\b|overload|UNAVAILABLE|high demand/i.test(String(e.message))) {
+        log.busyBatches++;
+        if (log.busyBatches >= 3) break;
+        continue;
       }
       log.failedBatches++;
       log.errors.push(String(e.message || e).slice(0, 150));
@@ -68,6 +74,6 @@ try {
 console.log(JSON.stringify(log));
 if (DRY) for (const x of sample) console.log(`· ${x}`);
 if (log.errors.length) {
-  if (!DRY) await notify('error', 'Wortling 합성어 풀이 작업 오류', log.errors.slice(0, 5).join('\n'));
+  if (!DRY) await notify('error', 'Worty 합성어 풀이 작업 오류', log.errors.slice(0, 5).join('\n'));
   process.exitCode = 1;
 }

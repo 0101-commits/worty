@@ -14,8 +14,12 @@ export function requireEnv() {
   if (!APP_URL || !TOKEN) throw new Error('APP_URL · API_TOKEN 이 없다(.env 또는 Actions 비밀값)');
 }
 
-/** 관리 API. AI 를 기다리는 사이 묵은 연결이 끊기면 한 번 다시 */
-export async function api(p, { method = 'GET', body } = {}) {
+/** 앱 서버까지 못 간 오류인가: DB 연결 실패(JSON 503 db_connect) · 클라우드플레어 오류 쪽지(HTML 500/502/503/504).
+ *  처리기가 낸 JSON 500(internal)은 다시 보내지 않는다(같은 오류가 또 난다) */
+const platformError = (status, text) => status === 503 || status === 502 || status === 504 || (status >= 500 && /^\s*</.test(text));
+
+/** 관리 API. AI 를 기다리는 사이 묵은 연결이 끊기면 한 번 다시 · 앱 서버까지 못 간 5xx 는 3초 · 10초 뒤 두 번 더(v14 W1) */
+export async function api(p, { method = 'GET', body } = {}, retries = 2) {
   const init = {
     method,
     headers: { authorization: `Bearer ${TOKEN}`, ...(body ? { 'content-type': 'application/json' } : {}) },
@@ -30,7 +34,12 @@ export async function api(p, { method = 'GET', body } = {}) {
     res = await fetch(APP_URL + p, init);
   }
   const text = await res.text();
-  if (!res.ok) throw new Error(`${method} ${p} → ${res.status} ${text.slice(0, 300)}`);
+  if (!res.ok && retries > 0 && platformError(res.status, text)) {
+    console.error(`재시도 ${method} ${p}: ${res.status}`);
+    await new Promise((r) => setTimeout(r, retries === 2 ? 3000 : 10000));
+    return api(p, { method, body }, retries - 1);
+  }
+  if (!res.ok) throw new Error(`${method} ${p} → ${res.status} ${/^\s*</.test(text) ? '(HTML 오류 쪽지)' : text.slice(0, 300)}`);
   return text ? JSON.parse(text) : null;
 }
 

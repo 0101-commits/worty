@@ -1,9 +1,9 @@
 // 연결 설정: 폰에서 열기(QR) · 디스코드 웹후크. 사용자가 할 일은 찍기·붙여넣기·누르기뿐.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { create } from 'qrcode'
 import { Button, ContentBadge, Skeleton, TextField } from '../k/index.tsx'
-import { IconLink, IconSend } from '../k/icons.tsx'
-import { ApiError, MOCK, api, errorText, getToken, type WebhookSaveResponse } from '../api.ts'
+import { IconSend } from '../k/icons.tsx'
+import { ApiError, MOCK, api, errorText, hasAppKey, type WebhookSaveResponse } from '../api.ts'
 import { useAsync } from '../hooks.ts'
 import { navigate } from '../router.ts'
 import { Emoji, Top, useToaster } from '../ui.tsx'
@@ -27,33 +27,57 @@ export default function Setup() {
   )
 }
 
-/** 폰에서 열기: 접속 키가 든 주소를 QR 로. 찍으면 키가 저장되고 주소에서는 지워진다(api.ts takeTokenFromUrl). */
+/** 폰에서 열기(v14 E1): 앱키 대신 5분짜리 한 번용 번호만 QR 에 싣는다. 찍으면 그 기기가 번호를 앱키로 바꿔 저장한다(api.ts joinWithCode). */
 function PhoneCard() {
-  const toast = useToaster()
-  const [manual, setManual] = useState(false)
-  const token = getToken() || (MOCK ? 'mock-key' : '')
-  const link = `${location.origin}/#/today?k=${encodeURIComponent(token)}`
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link)
-      toast('링크를 복사했어요', 'positive')
-    } catch {
-      setManual(true) // http 주소 등에서는 클립보드가 막힌다 → 직접 복사
-      toast('자동 복사가 막혀 있어요. 아래 칸을 길게 눌러 복사해 주세요.', 'cautionary')
-    }
-  }
-
   return (
     <section className="box wh pad phone">
       <h2>폰에서 열기</h2>
-      <QR text={link} />
-      <p className="small center">폰 카메라로 찍으면 바로 열려요. 홈 화면에 추가하면 앱처럼 써요.</p>
-      <Button variant="outlined" color="assistive" fullWidth leadingContent={<IconLink />} onClick={copy}>
-        링크 복사
-      </Button>
-      {manual && <TextField readOnly value={link} aria-label="폰에서 열 링크" onFocus={(e) => e.currentTarget.select()} />}
+      <PairQR />
     </section>
+  )
+}
+
+/** QR 띄우기 → 남은 시간 → 지나면 다시 띄우기. 설정 「접속과 알림」 과 같이 쓴다 */
+export function PairQR() {
+  const toast = useToaster()
+  const [pair, setPair] = useState<{ code: string; expires_at: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [left, setLeft] = useState(0)
+  useEffect(() => {
+    if (!pair) return
+    const tick = () => {
+      const s = Math.max(0, Math.round((Date.parse(pair.expires_at) - Date.now()) / 1000))
+      setLeft(s)
+      if (!s) setPair(null)
+    }
+    tick()
+    const t = setInterval(tick, 1000)
+    return () => clearInterval(t)
+  }, [pair])
+  if (!MOCK && !hasAppKey()) return <p className="small sub">앱키로 들어온 기기에서만 QR 을 띄울 수 있어요. 설정 › 접속과 알림에서 앱키를 먼저 만들거나 넣어 주세요.</p>
+  const show = async () => {
+    setBusy(true)
+    try {
+      setPair(MOCK ? { code: 'MOCKMOCKMOCKMOCK', expires_at: new Date(Date.now() + 300_000).toISOString() } : await api.pairCode())
+    } catch (e) {
+      toast(errorText(e), 'negative')
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (!pair)
+    return (
+      <Button variant="outlined" color="assistive" fullWidth loading={busy} onClick={show}>
+        QR 띄우기
+      </Button>
+    )
+  return (
+    <>
+      <QR text={`${location.origin}/#/today?c=${pair.code}`} />
+      <p className="small center">
+        다른 기기 카메라로 찍으면 바로 들어와요. {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} 안에 한 번만 쓸 수 있어요.
+      </p>
+    </>
   )
 }
 

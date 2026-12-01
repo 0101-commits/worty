@@ -5,6 +5,8 @@ import type {
   DrillScope,
   InboxResponse,
   PendingReviewResponse,
+  AppKeyState,
+  PushDevice,
   PracticeResponse,
   PracticeResultsRequest,
   PracticeSaveResponse,
@@ -28,8 +30,9 @@ import { splitReviews } from './deck.ts'
 import { serverErrorText } from './errors.ts'
 
 export const MOCK = import.meta.env.VITE_MOCK === '1'
-const TOKEN_KEY = 'wortling.token'
-const UNSENT_KEY = 'wortling.unsent'
+const TOKEN_KEY = 'worty.token'
+const UNSENT_KEY = 'worty.unsent'
+const PRACTICE_KEY = 'worty.unsentPractice'
 
 export class ApiError extends Error {
   status: number
@@ -59,8 +62,28 @@ function save(key: string, v: string | null) {
   }
 }
 
+// v14 E3: 옛 이름(wortling.*)으로 저장한 열쇠 · 못 보낸 채점 · 못 보낸 연습 결과를 새 이름으로 옮긴다(그냥 바꾸면 로그인이 풀리고 기록이 사라짐)
+for (const k of [TOKEN_KEY, UNSENT_KEY, PRACTICE_KEY]) {
+  const old = 'wortling.' + k.slice('worty.'.length)
+  const v = load(old)
+  if (v !== null) {
+    if (load(k) === null) save(k, v)
+    save(old, null)
+  }
+}
+
 export const getToken = () => load(TOKEN_KEY) ?? ''
 export const setToken = (t: string) => save(TOKEN_KEY, t.trim() || null)
+
+const APPKEY_RE = /^WORTY-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/
+/** 손으로 친 앱키를 바른 꼴로(worker/appkey.ts normalizeKey 와 같은 규칙). 아니면 null */
+export function normalizeAppKey(raw: string): string | null {
+  const s = raw.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1')
+  const m = s.match(/^W0RTY([0-9A-HJKMNP-TV-Z]{12})$/)
+  return m ? `WORTY-${m[1].slice(0, 4)}-${m[1].slice(4, 8)}-${m[1].slice(8)}` : null
+}
+/** 이 기기가 앱키로 들어와 있나(아니면 예전 32자 관리 열쇠) */
+export const hasAppKey = () => APPKEY_RE.test(getToken())
 
 /** 주소의 ?k=… 또는 #/today?k=… 를 저장하고 주소에서 지운다 */
 export function takeTokenFromUrl() {
@@ -68,13 +91,23 @@ export function takeTokenFromUrl() {
   const [hashPath, hashQuery = ''] = location.hash.replace(/^#/, '').split('?')
   const hq = new URLSearchParams(hashQuery)
   const k = search.get('k') ?? hq.get('k')
-  if (!k) return
-  setToken(k)
+  const c = search.get('c') ?? hq.get('c')
+  if (!k && !c) return null
+  if (k) setToken(k)
   search.delete('k')
   hq.delete('k')
+  search.delete('c')
+  hq.delete('c')
   const s = search.toString()
   const h = hashPath ? '#' + hashPath + (hq.toString() ? '?' + hq.toString() : '') : ''
   history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + h)
+  return c
+}
+
+/** QR 한 번용 번호 → 앱키를 받아 저장(v14 E1). 번호가 지났으면 ApiError(404 code_expired) */
+export async function joinWithCode(code: string): Promise<void> {
+  const r = await request<{ key: string }>('POST', '/api/join', { code })
+  setToken(r.key)
 }
 
 let onUnauthorized: (() => void) | null = null
@@ -82,7 +115,7 @@ export function setUnauthorizedHandler(fn: (() => void) | null) {
   onUnauthorized = fn
 }
 
-export async function request<T>(method: string, path: string, body?: unknown, keepalive = false): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown, keepalive = false, retry = 1): Promise<T> {
   if (MOCK) return (await import('./mock.ts')).mockHandle(method, path, body) as Promise<T>
   const res = await fetch(path, {
     method,
@@ -99,6 +132,12 @@ export async function request<T>(method: string, path: string, body?: unknown, k
   }
   if (!res.ok) {
     const j = (await res.json().catch(() => null)) as { error?: string } | null
+    // DB 연결이 안 된 503 은 처리기에 닿기 전이라 어떤 요청이든 한 번 더 보내도 안전(v14 W1)
+    // 클라우드플레어 오류 쪽지(HTML 5xx, 앱 서버가 중간에 멈춤)는 읽기만 한 번 더 — 11-30 단어 탭 「서버 오류 500」 다시 하면 정상
+    if (retry > 0 && ((res.status === 503 && j?.error === 'db_connect') || (res.status >= 500 && j === null && method === 'GET'))) {
+      await new Promise((r) => setTimeout(r, 1500))
+      return request<T>(method, path, body, keepalive, retry - 1)
+    }
     throw new ApiError(res.status, serverErrorText(res.status, j?.error), j?.error)
   }
   return res.json() as Promise<T>
@@ -206,7 +245,8 @@ export const api = {
   webhook: () => request<WebhookStatus>('GET', '/api/webhook'),
   saveWebhook: (url: string) => request<WebhookSaveResponse>('PUT', '/api/webhook', { url }),
   pushKey: () => request<{ publicKey: string }>('GET', '/api/push/key'),
-  pushSubscribe: (sub: PushSubscriptionJSON) => request<{ ok: boolean; count: number }>('POST', '/api/push/subscribe', sub),
+  pushSubscribe: (sub: PushSubscriptionJSON, label?: string) =>
+    request<{ ok: boolean; count: number }>('POST', '/api/push/subscribe', { ...sub, ...(label ? { label } : {}) }),
   pushUnsubscribe: (endpoint: string) => request<{ ok: boolean; count: number }>('DELETE', '/api/push/subscribe', { endpoint }),
   /** 「이상해요」 → 다음 검토 때 먼저 */
   report: (id: string, body: ReportRequest) => request<{ ok: boolean }>('POST', `/api/words/${encodeURIComponent(id)}/report`, body),
@@ -225,6 +265,13 @@ export const api = {
   revertChange: (id: number) => request<{ ok: boolean }>('POST', `/api/changes/${id}/revert`),
   /** 그림 확인: AI 검사가 못 정한 그림(오래된 것 먼저) · 좋아요(공개 그림으로) · 다시 그리기(버림) */
   pendingReview: () => request<PendingReviewResponse>('GET', '/api/admin/pending-review'),
+  /** v14 E1 앱키: 상태(값 없음) · 새로 만들기(값은 이 응답에만) · QR 한 번용 번호 */
+  appKey: () => request<AppKeyState>('GET', '/api/appkey'),
+  rotateAppKey: () => request<{ key: string; hint: string; created_at: string }>('POST', '/api/appkey'),
+  pairCode: () => request<{ code: string; expires_at: string }>('POST', '/api/pair'),
+  /** v14 N1 알림 받는 기기 */
+  pushDevices: () => request<{ items: PushDevice[] }>('GET', '/api/push/devices'),
+  deletePushDevice: (id: string) => request<{ ok: boolean }>('DELETE', `/api/push/devices/${id}`),
   approvePending: (id: string) => request<{ ok: boolean }>('POST', `/api/admin/pending/${encodeURIComponent(id)}/approve`),
   rejectPending: (id: string) => request<{ ok: boolean }>('POST', `/api/admin/pending/${encodeURIComponent(id)}/reject`),
 }
@@ -252,7 +299,6 @@ const readUnsent = (): Unsent[] => {
 const writeUnsent = (list: Unsent[]) => save(UNSENT_KEY, list.length ? JSON.stringify(list) : null)
 
 // 연습 결과(+10개 · 연습) — 채점과 같은 방식으로 기기에 남긴다
-const PRACTICE_KEY = 'wortling.unsentPractice'
 type UnsentPractice = { id: string; body: PracticeResultsRequest }
 const readPractice = (): UnsentPractice[] => {
   try {

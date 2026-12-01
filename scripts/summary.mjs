@@ -107,7 +107,7 @@ async function main() {
   lines.push('', '**작업(24시간)**', ...(runs ? jobLines(runs) : ['? 깃허브 기록을 못 읽음']));
   lines.push('', '**공부 알림**', ...alarmLines(sched, sum.notifications));
   const bad = lines.some((l) => l.startsWith('✗'));
-  const title = `${bad ? '⚠️ ' : ''}Wortling 아침 요약 ${sum.day ?? ''}`;
+  const title = `${bad ? '⚠️ ' : ''}Worty 아침 요약 ${sum.day ?? ''}`;
   const content = `**${title}**\n${lines.join('\n')}`.slice(0, 1900);
 
   if (DRY) {

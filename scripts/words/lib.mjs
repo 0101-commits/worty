@@ -216,7 +216,7 @@ const RULES = [
 
 /** 카드 글 쓰기(keep 판정 포함). update.mjs 의 예전 writeContent 프롬프트와 같은 규칙 */
 export function contentPrompt(list, source = 'a subtitle-frequency source') {
-  return `You write Korean learning content for German vocabulary (personal flashcard app "Wortling"; learner = Korean speaker moving from B1 to B2 and C1). Each item has its CEFR level. The list comes from ${source}, so some entries are not useful.
+  return `You write Korean learning content for German vocabulary (personal flashcard app "Worty"; learner = Korean speaker moving from B1 to B2 and C1). Each item has its CEFR level. The list comes from ${source}, so some entries are not useful.
 Return exactly one object per input item, same order, key copied unchanged.
 - Useful word → {"key", "keep": true, "cefr", "gloss_ko", "example_de", "example_ko", "scene_en"}
   · cefr: your own CEFR estimate of the word for a German learner: A1|A2|B1|B2|C1|C2 (be honest — everyday basic words are A1/A2, rare literary words C2).
@@ -255,7 +255,7 @@ export function acceptContent(arr, list) {
 
 /** 내가 넣은 단어(활용형·오타 가능) → 기본형·품사 + 카드 글 */
 export function requestPrompt(list) {
-  return `You turn words that a Korean learner of German (B1 → C1) met while reading news into flashcards (personal app "Wortling"). Each item is exactly what the learner typed: it may be inflected ("ermittelte"), part of a separable verb, or misspelled.
+  return `You turn words that a Korean learner of German (B1 → C1) met while reading news into flashcards (personal app "Worty"). Each item is exactly what the learner typed: it may be inflected ("ermittelte"), part of a separable verb, or misspelled.
 Return exactly one object per input item, same order, id copied unchanged.
 - A real German word or fixed expression → {"id", "keep": true, "lemma", "pos", "gender", "plural", "level", "gloss_ko", "example_de", "example_ko", "scene_en"}
   · lemma: dictionary form (nouns capitalized without article, verbs infinitive, adjectives base form).
@@ -328,7 +328,7 @@ export function reviewPrompt(items, factsOf) {
       ...(w.report ? { learner_report: w.report } : {}),
     };
   });
-  return `You review Korean learning content on German flashcards (personal app "Wortling"; learner = Korean speaker moving from B1 to B2 and C1). For each item check:
+  return `You review Korean learning content on German flashcards (personal app "Worty"; learner = Korean speaker moving from B1 to B2 and C1). For each item check:
 1. gloss_ko — the main, common Korean meaning(s) of the headword for its part of speech; 1~3 meanings, 쉼표 구분, 40자 이내 (명사 명사형 · 동사 ~하다/되다 · 형용사 ~한/~적인 · 부사 ~게/~히).
 2. example_de — natural, grammatical German, ≤70 chars, uses the headword (inflected or separated forms fine) in the meaning of gloss_ko.
 3. example_ko — faithful, natural Korean translation of example_de in ~해요체, ≤80자.

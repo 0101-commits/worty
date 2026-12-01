@@ -20,7 +20,7 @@ worty 는 Supabase Postgres, 이 계정의 D1 몫은 ai-cli 혼자 쓴다. Worke
 - 표·칸을 바꾸면 `migrations/`(D1, 되돌리기 길)와 `scripts/db/schema.pg.sql` 을 같이 고치고 `node scripts/db/d1-to-pg.mjs --schema` 로 적용(몇 번 돌려도 안전 — 새 칸은 `ALTER TABLE … ADD COLUMN IF NOT EXISTS` 를 스키마 끝에 더한다).
 - 새 SQL 은 두 방언에서 같이 도는 꼴로 쓴다. `npm test` 의 `tests/pg-backend.test.mjs` 가 같은 경로를 node:sqlite 와 PGlite 에 돌려 응답·표를 비교한다.
 - 원격 일괄 SQL: `node scripts/db/remote-sql.mjs <파일.sql | --command "…">` — `DB_BACKEND=pg` 면 Postgres 에 한 거래로 보낸다(Postgres 방언).
-- 백업: PC 작업 「Wortling Backup」(`scripts/daily.mjs --no-text --no-image`)이 `backup/YYYY-MM-DD.sql.gz` 로 받는다(D1 내보내기와 같은 꼴 — `scripts/db/local-copy.mjs` 가 그대로 푼다). Supabase 무료 플랜은 자동 백업이 없다.
+- 백업: PC 작업 「Worty Backup」(`scripts/daily.mjs --no-text --no-image`)이 `backup/YYYY-MM-DD.sql.gz` 로 받는다(D1 내보내기와 같은 꼴 — `scripts/db/local-copy.mjs` 가 그대로 푼다). Supabase 무료 플랜은 자동 백업이 없다.
 - 무료 플랜은 1주일 접속이 없으면 프로젝트가 멈춘다(앱·알림이 매일 닿으니 보통은 괜찮다). 멈추면 대시보드에서 Restore.
 
 ## 되돌리기

@@ -31,6 +31,12 @@ try {
         log.quotaOut = true;
         break;
       }
+      // AI 가 붐빔(503 · overloaded)은 실패로 치지 않는다(v14 W1) — 그 묶음은 내일 다시
+      if (/\b503\b|overload|UNAVAILABLE|high demand/i.test(String(e.message))) {
+        log.busy = (log.busy ?? 0) + 1;
+        if (log.busy >= 3) break;
+        continue;
+      }
       log.failedBatches++;
       log.errors.push(String(e.message || e).slice(0, 150));
       if (++fails >= 3) break;
@@ -67,7 +73,7 @@ try {
 console.log(JSON.stringify(log));
 if (DRY) for (const x of sample) console.log(`· ${x}`);
 if (log.errors.length) {
-  if (!DRY) await notify('error', 'Wortling 예문 낱말 작업 오류', log.errors.slice(0, 5).join('\n'));
+  if (!DRY) await notify('error', 'Worty 예문 낱말 작업 오류', log.errors.slice(0, 5).join('\n'));
   process.exitCode = 1;
 }
 

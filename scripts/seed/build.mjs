@@ -1,4 +1,4 @@
-// Wortling 단어장 씨앗 빌더: B1(괴테 목록) + B2·C1(WordHoard → DWDS 대조) → kaikki 보강 + 한국어 내용 파일 → seed/seed.sql + seed/words.json + seed/report.md
+// Worty 단어장 씨앗 빌더: B1(괴테 목록) + B2·C1(WordHoard → DWDS 대조) → kaikki 보강 + 한국어 내용 파일 → seed/seed.sql + seed/words.json + seed/report.md
 // 실행: npm run seed:build   (node 24 표준 라이브러리만 사용)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -281,7 +281,7 @@ const onlyRef = keepRef ? [...keepRef].filter((x) => !mine.has(x)) : [];
 const q = (v) => (v == null ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
 const COLS = ['id', 'lemma', 'pos', 'gender', 'plural', 'ipa', 'level', 'level_src', 'gloss_en', 'gloss_ko',
   'gloss_status', 'example_de', 'example_ko', 'example_src', 'scene_en', 'image_id', 'image_status', 'freq_rank', 'seq'];
-const sql = [`-- Wortling 씨앗 · ${new Date().toISOString()} · words ${all.length}건 (B1 ${b1Words.length} / B2 ${b2Words.length} / C1 ${c1Words.length})`];
+const sql = [`-- Worty 씨앗 · ${new Date().toISOString()} · words ${all.length}건 (B1 ${b1Words.length} / B2 ${b2Words.length} / C1 ${c1Words.length})`];
 for (let i = 0; i < all.length; i += BATCH) {
   const rows = all.slice(i, i + BATCH).map((w) =>
     `(${COLS.map((c) => q(c === 'image_status' ? 'none' : c === 'image_id' ? null : w[c])).join(',')})`);
@@ -349,7 +349,7 @@ ${table(['탈락 사유', '건수', '예(앞 15개)'], Object.entries(dr).sort((
 
 품사 고침 ${rt.length}건(그중 고친 뒤 빈도·중복으로 빠진 것 ${rt.filter((r) => r.lost).length}건): ${rt.map((r) => `${r.lemma} ${r.from}→${r.to}${r.lost ? `(빠짐: ${r.lost})` : ''}`).join(', ')}`;
 }
-const report = `# Wortling 씨앗 보고 (${new Date().toISOString().slice(0, 10)})
+const report = `# Worty 씨앗 보고 (${new Date().toISOString().slice(0, 10)})
 
 > **빈 DB 에만 넣는다.** id(w0001…)는 정렬 순서대로 매기는 자리 번호다. 단어가 하나만 늘거나 빠져도 그 뒤 id 가 전부 밀린다.
 > 이미 씨앗이 든 DB 에 새 seed.sql 을 넣으면 다른 단어가 같은 id 를 받아, 쌓인 학습 기록(cards)이 엉뚱한 단어에 붙는다.

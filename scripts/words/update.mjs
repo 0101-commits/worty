@@ -1,4 +1,4 @@
-// 정기 단어 업데이트(매주 일요일 05:30, 작업 스케줄러 「Wortling Words」 → scripts/register-task.ps1).
+// 정기 단어 업데이트(매주 일요일 05:30, 작업 스케줄러 「Worty Words」 → scripts/register-task.ps1).
 // 하는 일:
 //   1) 원본 새로 받기 — 30일이 지났거나 --refresh 일 때. kaikki 4파일 · WordHoard csv zip · Goethe B1.
 //      받은 파일이 이전의 50% 미만이면 버리고 이전 파일을 쓴다. DWDS 표제어 목록은 주소가 없어 그대로 둔다.
@@ -126,12 +126,12 @@ try {
       ...log.refresh.filter((s) => s.error).map((s) => `원본 받기 실패 ${s.name}: ${s.error.slice(0, 120)}`),
       ...log.errors.slice(0, 3),
     ].join('\n');
-    notify('done', 'Wortling 단어 업데이트', `새 단어 ${log.inserted}개(C1 ${log.byLevel.C1 || 0})\n${extra}`);
+    notify('done', 'Worty 단어 업데이트', `새 단어 ${log.inserted}개(C1 ${log.byLevel.C1 || 0})\n${extra}`);
   }
 } catch (e) {
   log.error = String(e.stack || e);
   console.error(log.error);
-  if (!DRY) notify('error', 'Wortling 단어 업데이트 실패', String(e.message || e).slice(0, 500));
+  if (!DRY) notify('error', 'Worty 단어 업데이트 실패', String(e.message || e).slice(0, 500));
   process.exitCode = 1;
 } finally {
   log.finished = new Date().toISOString();
@@ -151,7 +151,7 @@ async function refreshSources() {
     name: 'WordHoard',
     file: path.join(DOT, 'wordhoard_csv.zip'),
     url: async () => {
-      const rel = await (await fetch('https://api.github.com/repos/natema/wordhoard/releases/latest', { headers: { 'user-agent': 'wortling-update' } })).json();
+      const rel = await (await fetch('https://api.github.com/repos/natema/wordhoard/releases/latest', { headers: { 'user-agent': 'worty-update' } })).json();
       const a = (rel.assets || []).find((x) => /csv.*\.zip$/i.test(x.name));
       if (!a) throw new Error(`릴리스 ${rel.tag_name ?? '?'} 에 csv zip 이 없다`);
       return a.browser_download_url;
@@ -181,7 +181,7 @@ async function refreshSources() {
 async function download(url, file) {
   mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp`;
-  const res = await fetch(url, { headers: { 'user-agent': 'wortling-update' }, signal: AbortSignal.timeout(60 * 60 * 1000) });
+  const res = await fetch(url, { headers: { 'user-agent': 'worty-update' }, signal: AbortSignal.timeout(60 * 60 * 1000) });
   if (!res.ok) throw new Error(`${res.status} ${url}`);
   await pipeline(Readable.fromWeb(res.body), createWriteStream(tmp));
   return keepIfSane(tmp, file);

@@ -21,7 +21,7 @@ export const BATCH = 50;
 const GAP_MS = process.env.LEVEL_GAP_MS ? Number(process.env.LEVEL_GAP_MS) : 5_500; // 분당 11번(≤12)
 const LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const CONF = ['high', 'mid', 'low'];
-const UA = 'wortling-level-audit (personal vocabulary app; github.com/0101-commits/worty)';
+const UA = 'worty-level-audit (personal vocabulary app; github.com/0101-commits/worty)';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const key = (w) => `${w.lemma}|${w.pos}`;

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { BottomNavigation, BottomNavigationItem, Button, Skeleton, TextField } from './k/index.tsx'
 import { IconBook, IconBookFill, IconCalendar, IconCalendarFill, IconHome, IconHomeFill, IconRead, IconReadFill } from './k/icons.tsx'
 import type { Settings } from '../shared/api.ts'
-import { ApiError, MOCK, api, errorText, getToken, prefetchToday, retryUnsent, setToken, setUnauthorizedHandler } from './api.ts'
+import { ApiError, MOCK, api, errorText, getToken, joinWithCode, normalizeAppKey, prefetchToday, retryUnsent, setToken, setUnauthorizedHandler } from './api.ts'
 import { navigate, useRoute } from './router.ts'
 import Article from './screens/Article.tsx'
 import Artikel from './screens/Artikel.tsx'
@@ -32,11 +32,30 @@ const TABS = [
   { value: 'stats', label: '기록', icon: IconCalendar, on: IconCalendarFill },
 ]
 
-export default function App() {
+export default function App({ joinCode }: { joinCode?: string | null }) {
   const route = useRoute()
   const toast = useToaster()
-  const [needKey, setNeedKey] = useState(() => !MOCK && !getToken())
+  const [joining, setJoining] = useState(() => !MOCK && Boolean(joinCode))
+  const [joinError, setJoinError] = useState<string>()
+  const [needKey, setNeedKey] = useState(() => !MOCK && !joinCode && !getToken())
   const [wrongKey, setWrongKey] = useState(false)
+
+  // QR 로 들어오기(v14 E1): 주소의 한 번용 번호를 앱키로 바꿔 저장
+  useEffect(() => {
+    if (!joining || !joinCode) return
+    joinWithCode(joinCode).then(
+      () => {
+        setJoining(false)
+        toast('들어왔어요', 'positive')
+        setBoot((b) => b + 1)
+      },
+      (e) => {
+        setJoining(false)
+        setJoinError(e instanceof ApiError && e.code === 'code_expired' ? 'QR 번호가 지났거나 이미 썼어요. 다른 기기에서 QR 을 다시 띄워 주세요.' : errorText(e))
+        if (!getToken()) setNeedKey(true)
+      },
+    )
+  }, [joining, joinCode, toast])
   const [settings, setSettings] = useState<Settings | null>(null)
   const [bootError, setBootError] = useState<string>()
   const [boot, setBoot] = useState(0)
@@ -50,7 +69,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (needKey) return
+    if (needKey || joining) return
     let live = true
     setBootError(undefined)
     // 못 보낸 채점을 먼저 보내고(오늘 덱 요청이 그 전송을 기다림) 오늘 화면이면 덱을 설정과 동시에 받는다
@@ -67,7 +86,7 @@ export default function App() {
     return () => {
       live = false
     }
-  }, [needKey, boot, toast])
+  }, [needKey, joining, boot, toast])
 
   const page = route.parts[0] ?? 'today'
   // 처음 온 사람은 시작하기로
@@ -103,7 +122,9 @@ export default function App() {
       <div className="app">
         <KeyEntry
           wrong={wrongKey}
+          joinError={joinError}
           onDone={() => {
+            setJoinError(undefined)
             setNeedKey(false)
             setBoot((b) => b + 1)
           }}
@@ -114,7 +135,7 @@ export default function App() {
   if (!settings)
     return (
       <div className="app">
-        <Top title="Wortling" />
+        <Top title="Worty" />
         <main className="page">
           {bootError ? (
             <ErrorBox error={bootError} onRetry={() => setBoot((b) => b + 1)} />
@@ -208,47 +229,85 @@ export default function App() {
   )
 }
 
-/** 401 이거나 키가 없을 때. 주소에 ?k= 를 붙여 열어도 된다. */
-function KeyEntry({ wrong, onDone }: { wrong: boolean; onDone: () => void }) {
+type Preview = { id: string; lemma: string; gender: string | null; pos: string; gloss_ko: string; image: string } | null
+
+/**
+ * 처음 뜨는 화면(v14 E1 · E2). 401 이거나 키가 없을 때.
+ * 보르티 · 한 줄 소개 · 오늘 카드 한 장(열쇠 없이 보는 공개 미리 보기) · 앱키 칸. 앱키 칸은 앱키 꼴만 받는다.
+ * 예전 32자 관리 열쇠도 받되(잃어버렸을 때 PC 에서 되찾는 길) 안내하지 않는다.
+ */
+function KeyEntry({ wrong, joinError, onDone }: { wrong: boolean; joinError?: string; onDone: () => void }) {
   const [key, setKey] = useState('')
+  const [touched, setTouched] = useState(false)
+  const [qrHelp, setQrHelp] = useState(false)
+  const [card, setCard] = useState<Preview>(null)
+  useEffect(() => {
+    fetch('/api/preview')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setCard, () => setCard(null))
+  }, [])
+  const appKey = normalizeAppKey(key)
+  const legacy = /^[A-Za-z0-9_-]{24,}$/.test(key.trim()) && !appKey
+  const shapeBad = touched && key.trim() !== '' && !appKey && !legacy
+  const art = card && card.pos === 'noun' && card.gender ? card.gender : ''
   return (
-    <>
-      <Top title="접속 키" />
-      <main className="page bare">
-        <Emoji name="hello" size={96} className="hero" />
-        <h1>Wortling</h1>
-        <p className="lead">
-          혼자 쓰는 앱이라 열쇠가 있어야 열려요. 키를 외울 필요는 없어요.
+    <main className="page bare landing">
+      <header className="landing-head">
+        <b className="brand">Worty</b>
+        <span className="sub">독일어 낱말</span>
+      </header>
+      <Emoji name="hello" size={88} className="hero" />
+      <h1 className="landing-t">하루 7분, 그림으로 외우는 독일어</h1>
+      {card && (
+        <figure className="preview">
+          <figcaption className="small sub">오늘 카드 미리 보기</figcaption>
+          <img src={card.image} alt="" width={320} height={240} />
+          <p className="lemma">
+            {art && <span className={'art ' + art}>{art} </span>}
+            {card.lemma}
+          </p>
+          <p className="sub">{card.gloss_ko}</p>
+        </figure>
+      )}
+      <form
+        className="keyform"
+        onSubmit={(e) => {
+          e.preventDefault()
+          setTouched(true)
+          if (!appKey && !legacy) return
+          setToken(appKey ?? key.trim())
+          onDone()
+        }}
+      >
+        {joinError && <p className="small bad" role="alert">{joinError}</p>}
+        {wrong && !key && <p className="small bad" role="alert">저장된 앱키가 맞지 않아요. 다시 넣어 주세요.</p>}
+        <TextField
+          status={shapeBad || (wrong && !key) ? 'negative' : 'normal'}
+          autoComplete="current-password"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="WORTY-XXXX-XXXX-XXXX"
+          aria-label="앱키"
+          aria-describedby="key-help"
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          onBlur={() => setTouched(true)}
+        />
+        {shapeBad && <p className="small bad">앱키는 WORTY 로 시작하는 16자예요</p>}
+        <Button type="submit" fullWidth size="large" disabled={!key.trim()}>
+          들어가기
+        </Button>
+        <p id="key-help" className="small sub">앱키는 다른 기기의 설정 › 접속과 알림에서 볼 수 있어요</p>
+      </form>
+      <button type="button" className="textbtn" aria-expanded={qrHelp} onClick={() => setQrHelp((v) => !v)}>
+        QR 로 들어오기
+      </button>
+      {qrHelp && (
+        <p className="small sub">
+          들어와 있는 기기에서 설정 › 접속과 알림 › 「QR 띄우기」를 누르고, 이 기기 카메라로 찍으면 바로 들어와요. 5분 안에 한 번만 쓸 수 있어요.
+          홈 화면에 추가한 앱은 카메라 주소가 사파리로 열려서, 앱키를 직접 넣어 주세요.
         </p>
-        <ul className="lead">
-          <li>PC: 바탕화면의 「Wortling 설정.html」 을 더블클릭하면 바로 들어가요.</li>
-          <li>폰: 그 설정 화면에 나오는 QR 을 폰 카메라로 찍으면 바로 들어가요.</li>
-        </ul>
-        <p className="small">키를 직접 넣으려면 아래 칸에 붙여 넣으세요(PC 의 wortling 폴더 .env 파일, API_TOKEN= 뒤 값).</p>
-        <form
-          className="keyform"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!key.trim()) return
-            setToken(key)
-            onDone()
-          }}
-        >
-          {wrong && !key && <p className="small bad">저장된 키가 맞지 않아요. 다시 넣어 주세요.</p>}
-          <TextField
-            status={wrong && !key ? 'negative' : 'normal'}
-            type="password"
-            autoComplete="current-password"
-            placeholder="접속 키"
-            aria-label="접속 키"
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-          />
-          <Button type="submit" fullWidth size="large" disabled={!key.trim()}>
-            들어가기
-          </Button>
-        </form>
-      </main>
-    </>
+      )}
+    </main>
   )
 }

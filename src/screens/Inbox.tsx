@@ -16,6 +16,45 @@ function open(link: string) {
   else window.open(u.href, '_blank', 'noopener')
 }
 
+/** v14 N1: 푸시 서비스가 받아 간 기기 수(0015 전 알림은 모름) */
+const devText = (it: InboxItem) =>
+  it.push_total == null ? '' : it.push_total === 0 ? ' · 알림 받는 기기 없음' : ` · 기기 ${it.push_sent ?? 0}대에 보냄`
+
+function Item({ it }: { it: InboxItem }) {
+  return (
+    <article className={'inbox' + (it.status === 'failed' ? ' failed' : '')}>
+      {it.image && <img className="im" src={it.image} alt="" loading="lazy" />}
+      <div className="tx">
+        <div className="tt">
+          <b>{it.title || '(제목 없음)'}</b>
+          {it.status === 'failed' && <ContentBadge size="xsmall" variant="solid" color="accent" accentColor="semantic.foreground.negative.primary">실패</ContentBadge>}
+          {it.status === 'queued' && <ContentBadge size="xsmall" variant="outlined" color="neutral">대기</ContentBadge>}
+        </div>
+        {it.body && <p className="bd">{it.body}</p>}
+        <time className="small muted" dateTime={it.sent_at ?? it.day}>
+          {KIND[it.kind]} · {it.sent_at ? fmtDate(it.sent_at) : it.day}
+          {devText(it)}
+        </time>
+        {/* 「안 열림」은 기기로 실제 보낸 통에만(U9) — 기기가 없던 날은 열 수도 없었다 */}
+        {it.kind !== 'test' && it.status === 'sent' && (it.opened_at || (it.push_sent ?? 0) > 0) && (
+          <ContentBadge size="xsmall" variant="outlined" color={it.opened_at ? 'accent' : 'neutral'} className="opened">
+            {it.opened_at ? `열어 봄 ${fmtDate(it.opened_at).split(' ')[1]}` : '안 열림'}
+          </ContentBadge>
+        )}
+      </div>
+      {it.link && (
+        <div className="go">
+          <Button variant="outlined" color="assistive" size="small" fullWidth onClick={() => open(it.link!)}>
+            카드 열기
+          </Button>
+        </div>
+      )}
+    </article>
+  )
+}
+
+const RECENT = 7
+
 export default function Inbox() {
   const r = useAsync(() => api.inbox(), [])
   return (
@@ -34,34 +73,17 @@ export default function Inbox() {
           </div>
         ) : (
           <>
-            {r.data.items.map((it) => (
-              <article key={it.id} className={'inbox' + (it.status === 'failed' ? ' failed' : '')}>
-                {it.image && <img className="im" src={it.image} alt="" loading="lazy" />}
-                <div className="tx">
-                  <div className="tt">
-                    <b>{it.title || '(제목 없음)'}</b>
-                    {it.status === 'failed' && <ContentBadge size="xsmall" variant="solid" color="accent" accentColor="semantic.foreground.negative.primary">실패</ContentBadge>}
-                    {it.status === 'queued' && <ContentBadge size="xsmall" variant="outlined" color="neutral">대기</ContentBadge>}
-                  </div>
-                  {it.body && <p className="bd">{it.body}</p>}
-                  <time className="small muted" dateTime={it.sent_at ?? it.day}>
-                    {KIND[it.kind]} · {it.sent_at ? fmtDate(it.sent_at) : it.day}
-                  </time>
-                  {it.kind !== 'test' && it.status === 'sent' && (
-                    <ContentBadge size="xsmall" variant="outlined" color={it.opened_at ? 'accent' : 'neutral'} className="opened">
-                      {it.opened_at ? `열어 봄 ${fmtDate(it.opened_at).split(' ')[1]}` : '안 열림'}
-                    </ContentBadge>
-                  )}
-                </div>
-                {it.link && (
-                  <div className="go">
-                    <Button variant="outlined" color="assistive" size="small" fullWidth onClick={() => open(it.link!)}>
-                      카드 열기
-                    </Button>
-                  </div>
-                )}
-              </article>
+            {r.data.items.slice(0, RECENT).map((it) => (
+              <Item key={it.id} it={it} />
             ))}
+            {r.data.items.length > RECENT && (
+              <details className="fold">
+                <summary>지난 알림 {r.data.items.length - RECENT}통 보기</summary>
+                {r.data.items.slice(RECENT).map((it) => (
+                  <Item key={it.id} it={it} />
+                ))}
+              </details>
+            )}
             <p className="small muted center">디스코드로 보낸 통의 사본 · 최근 30통</p>
           </>
         )}

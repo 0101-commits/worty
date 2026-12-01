@@ -94,10 +94,11 @@ async function dispatch(env: Env, kind: string, day: string, build: (n: number) 
       : [!discord.ok && !unset(discord.error) && `discord: ${discord.error}`, !push.ok && !unset(push.error) && `push: ${push.error}`]
           .filter(Boolean)
           .join('; ') || undefined;
+  // v14 N1: 받아 간 기기 수 / 등록된 기기 수(받은편지함 「기기 1대에 보냄」)
   await env.DB.prepare(
-    'UPDATE notifications SET status = ?, sent_at = ?, discord_message_id = ?, error = ?, payload_json = ? WHERE id = ?',
+    'UPDATE notifications SET status = ?, sent_at = ?, discord_message_id = ?, error = ?, payload_json = ?, push_sent = ?, push_total = ? WHERE id = ?',
   )
-    .bind(ok ? 'sent' : 'failed', ok ? new Date().toISOString() : null, d?.messageId ?? null, error ?? null, JSON.stringify(payload), id)
+    .bind(ok ? 'sent' : 'failed', ok ? new Date().toISOString() : null, d?.messageId ?? null, error ?? null, JSON.stringify(payload), push.sent, push.sent + push.failed, id)
     .run();
   return { ok, id, status: ok ? 'sent' : 'failed', error, discord, push };
 }

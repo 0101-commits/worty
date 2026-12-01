@@ -143,3 +143,37 @@
 .td-act .k-btn:last-child {
   flex: 1;
 }
+
+/* v14 N1 · U13: 알림이 꺼진 기기에만 뜨는 한 줄 */
+.push-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-light);
+}
+.push-banner p {
+  margin: 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+.push-ask {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+  padding-bottom: 8px;
+}
+.push-ask p {
+  margin: 0;
+}
+.push-ask-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}

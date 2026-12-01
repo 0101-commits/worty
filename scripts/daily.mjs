@@ -97,7 +97,7 @@ try {
       } catch (e) {
         log.text_error = String(e.message || e).slice(0, 300);
         console.error(`글 채우기 실패 — 그림은 계속: ${log.text_error}`);
-        await notify('error', 'Wortling 글 채우기 실패', log.text_error);
+        await notify('error', 'Worty 글 채우기 실패', log.text_error);
       }
     } else console.log('글 채울 단어 없음');
   }
@@ -586,7 +586,7 @@ try {
         log.progress = { images: st.images, words: st.total_words, left_any: left > 0 };
         console.log(`그림 진행 ${st.images}/${st.total_words}`);
         if (left === 0 && !existsSync(DONE_FILE)) {
-          const sent = await notify('done', 'Wortling 카드 그림 전부 완료', `그림 ${st.images}/${st.total_words}장(나머지는 검사 탈락 표시). 새 단어가 들어오면 매일 작업이 이어서 그린다.`);
+          const sent = await notify('done', 'Worty 카드 그림 전부 완료', `그림 ${st.images}/${st.total_words}장(나머지는 검사 탈락 표시). 새 단어가 들어오면 매일 작업이 이어서 그린다.`);
           if (sent) writeFileSync(DONE_FILE, JSON.stringify({ day: log.day, images: st.images, words: st.total_words }));
         } else if (left > 0 && existsSync(DONE_FILE)) unlinkSync(DONE_FILE);
       } catch (e) {
@@ -603,7 +603,7 @@ try {
     // 결정 D2(v13) 뒤 서버는 하루 몇 장(배우는 카드 · 어려운 단어)만 그려 0장인 날이 흔하다 → 6번 넘게 그리고도 0장일 때만
     if (!DRY && (blocked || (checked >= 6 && uploadedToday === 0))) {
       const head = `대기 ${pendingTotal}장 · 오늘 올림 ${uploadedToday}장`;
-      await notify('error', blocked ? 'Wortling 그림 검사 막힘' : 'Wortling 오늘 올린 그림 0장', blocked ? `${head} · 다음 실행에서 먼저 검사` : `${head} · 그린 ${checked}번 모두 검사 탈락·실패(Actions 의 rejected 그림 확인)`);
+      await notify('error', blocked ? 'Worty 그림 검사 막힘' : 'Worty 오늘 올린 그림 0장', blocked ? `${head} · 다음 실행에서 먼저 검사` : `${head} · 그린 ${checked}번 모두 검사 탈락·실패(Actions 의 rejected 그림 확인)`);
     }
   }
 
@@ -644,13 +644,13 @@ try {
       console.log(`백업 backup/${log.backup}`);
     } catch (e) {
       log.backup_error = String(e.message || e).slice(0, 300);
-      await notify('error', 'Wortling 백업 실패', `${log.backup_error}\n→ PC 에서 ~/.secrets/worty-supabase.env(pg) 또는 npx wrangler login(d1) 확인`);
+      await notify('error', 'Worty 백업 실패', `${log.backup_error}\n→ PC 에서 ~/.secrets/worty-supabase.env(pg) 또는 npx wrangler login(d1) 확인`);
     }
   }
 } catch (e) {
   log.error = String(e.stack || e);
   console.error(log.error);
-  await notify('error', `Wortling 매일 작업 실패`, String(e.message || e).slice(0, 500));
+  await notify('error', `Worty 매일 작업 실패`, String(e.message || e).slice(0, 500));
   process.exitCode = 1;
 } finally {
   log.finished = new Date().toISOString();

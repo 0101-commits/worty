@@ -1,4 +1,4 @@
-// Wortling Worker: 정적 자산(dist) 앞에서 /api/* 와 /img/* 만 받는다 + cron 두 개.
+// Worty Worker: 정적 자산(dist) 앞에서 /api/* 와 /img/* 만 받는다 + cron 두 개.
 import { ARTICLE_ROUTES } from './articles.ts';
 import { STUDY_ROUTES } from './study.ts';
 import type { Env } from './env.ts';
@@ -26,8 +26,10 @@ import { DAY_START_H, addDays, studyDay, studyDayStartUtc } from './time.ts';
 import { summarize } from './discord.ts';
 import type { Payload } from './discord.ts';
 import { LATER_MS, WEBHOOK_KEY, WEBHOOK_RE, laterAllowed, sendTest, webhookUrl } from './notify.ts';
-import { MAX_SUBS, readSubs, writeSubs } from './push.ts';
+import { MAX_SUBS, readSubs, subId, writeSubs } from './push.ts';
 import { HttpError, bad } from './http.ts';
+import { appKeyState, createPair, joinPair, roleOf, rotateKey } from './appkey.ts';
+import type { Role } from './appkey.ts';
 import { memo, clearMemo } from './memo.ts';
 import { meterDb, isBulkPath, overBudget, recordReads } from './budget.ts';
 import { drawSteps } from './draw-steps.ts';
@@ -62,6 +64,8 @@ interface Ctx {
   env: Env;
   url: URL;
   params: string[];
+  /** 무엇으로 들어왔나(관리 열쇠 · 앱키). 공개 길이면 null 일 수 있다 */
+  role?: Role;
 }
 type Handler = (c: Ctx) => Promise<Response>;
 /** [메서드, 경로 정규식, 처리기, 공개 여부] */
@@ -392,7 +396,7 @@ const stats: Handler = async ({ env }) => {
 
 const inbox: Handler = async ({ env }) => {
   const { results } = await env.DB.prepare(
-    'SELECT id, kind, day, sent_at, opened_at, status, payload_json FROM notifications ORDER BY id DESC LIMIT 30',
+    'SELECT id, kind, day, sent_at, opened_at, status, payload_json, push_sent, push_total FROM notifications ORDER BY id DESC LIMIT 30',
   ).all<{
     id: number;
     kind: InboxItem['kind'];
@@ -401,6 +405,8 @@ const inbox: Handler = async ({ env }) => {
     opened_at: string | null;
     status: InboxItem['status'];
     payload_json: string;
+    push_sent: number | null;
+    push_total: number | null;
   }>();
   const items: InboxItem[] = results.map(({ payload_json, ...r }) => ({
     ...r,
@@ -546,18 +552,54 @@ const httpsUrl = (s: string) => {
 const pushKey: Handler = async ({ env }) => json({ publicKey: env.VAPID_PUBLIC_KEY });
 
 /** body = PushSubscription.toJSON(). 같은 endpoint 면 덮어쓰고, 10대를 넘으면 오래된 것부터 뺀다 */
-const pushSubscribe: Handler = async ({ req, env }) => {
-  const b = await readJson<{ endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } }>(req);
+const pushSubscribe: Handler = async ({ req, env, url }) => {
+  const b = await readJson<{ endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown }; label?: unknown }>(req);
   const endpoint = b?.endpoint;
   const { p256dh, auth } = b?.keys ?? {};
   if (typeof endpoint !== 'string' || endpoint.length > 1000 || !httpsUrl(endpoint)) throw bad('bad_endpoint');
   if (typeof p256dh !== 'string' || typeof auth !== 'string' || !P256DH.test(p256dh) || !AUTH.test(auth)) throw bad('bad_keys');
-  const subs = (await readSubs(env)).filter((s) => s.endpoint !== endpoint);
-  subs.push({ endpoint, keys: { p256dh, auth }, added: new Date().toISOString() });
+  const all = await readSubs(env);
+  const prev = all.find((s) => s.endpoint === endpoint);
+  const subs = all.filter((s) => s.endpoint !== endpoint);
+  // v14 N1: 기기 이름(화면이 보냄) · 등록한 주소 · 마지막으로 받아 간 때(같은 기기를 다시 올려도 이어 둠)
+  const label = typeof b?.label === 'string' ? b.label.slice(0, 40) : prev?.label;
+  subs.push({ ...prev, endpoint, keys: { p256dh, auth }, added: prev?.added ?? new Date().toISOString(), seen: new Date().toISOString(), origin: url.host, ...(label ? { label } : {}) });
   const kept = subs.slice(-MAX_SUBS);
   await writeSubs(env, kept);
   return json({ ok: true, count: kept.length });
 };
+
+/** v14 N1: 알림 받는 기기 목록(주소 자체는 안 돌려줌 — id = 주소 해시 앞 16자, 화면이 제 주소로 같은 값을 만들어 「이 기기」를 찾는다) */
+const pushDevices: Handler = async ({ env }) => {
+  const subs = await readSubs(env);
+  return json({ items: await Promise.all(subs.map(async (s) => ({ id: await subId(s.endpoint), label: s.label ?? null, origin: s.origin ?? null, added: s.added, seen: s.seen ?? null, last_ok: s.last_ok ?? null, last_err: s.last_err ?? null }))) });
+};
+const deletePushDevice: Handler = async ({ env, params }) => {
+  const subs = await readSubs(env);
+  const ids = await Promise.all(subs.map((s) => subId(s.endpoint)));
+  const kept = subs.filter((_, i) => ids[i] !== params[0]);
+  if (kept.length === subs.length) throw new HttpError(404, 'not_found');
+  await writeSubs(env, kept);
+  return json({ ok: true, count: kept.length });
+};
+
+// ---------- 처음 뜨는 화면 미리 보기(v14 E2, 공개) ----------
+/** 열쇠 없이 보는 카드 한 장: 그림 있는 쉬운 낱말 300개 중 날마다 하나. 단어장 내용(배운 것 · 기록)은 안 실린다 */
+const preview: Handler = async ({ env }) => {
+  const off = Math.floor(Date.now() / 86_400_000) % 300;
+  const w = await env.DB.prepare(
+    "SELECT id, lemma, gender, pos, gloss_ko FROM words WHERE image_status = 'ok' AND gloss_ko IS NOT NULL AND gloss_ko <> '' ORDER BY seq LIMIT 1 OFFSET ?",
+  )
+    .bind(off)
+    .first<{ id: string; lemma: string; gender: string | null; pos: string; gloss_ko: string }>();
+  return Response.json(w ? { ...w, image: `/img/${w.id}.webp` } : null, { headers: { 'cache-control': 'public, max-age=3600' } });
+};
+
+// ---------- 앱키(worker/appkey.ts, v14 E1) ----------
+const getAppKey: Handler = async ({ env, role }) => json(await appKeyState(env, role ?? null));
+const postAppKey: Handler = async ({ env, role }) => json(await rotateKey(env, role ?? null));
+const postPair: Handler = async ({ req, env, role }) => json(await createPair(req, env, role ?? null));
+const postJoin: Handler = async ({ req, env }) => json(await joinPair(env, (await readJson<{ code?: unknown }>(req))?.code));
 
 const pushUnsubscribe: Handler = async ({ req, env }) => {
   const b = await readJson<{ endpoint?: unknown }>(req);
@@ -782,6 +824,13 @@ const routes: Route[] = [
   ['GET', /^\/api\/push\/key$/, pushKey],
   ['POST', /^\/api\/push\/subscribe$/, pushSubscribe],
   ['DELETE', /^\/api\/push\/subscribe$/, pushUnsubscribe],
+  ['GET', /^\/api\/push\/devices$/, pushDevices],
+  ['DELETE', /^\/api\/push\/devices\/([0-9a-f]{16})$/, deletePushDevice],
+  ['GET', /^\/api\/appkey$/, getAppKey],
+  ['POST', /^\/api\/appkey$/, postAppKey],
+  ['POST', /^\/api\/pair$/, postPair],
+  ['POST', /^\/api\/join$/, postJoin, true],
+  ['GET', /^\/api\/preview$/, preview, true],
   ['GET', /^\/api\/admin\/runway$/, runway],
   ['POST', /^\/api\/admin\/words$/, adminWords],
   ['PUT', /^\/api\/admin\/image\/([\w-]+)$/, putImage],
@@ -812,18 +861,14 @@ const routes: Route[] = [
   ['POST', /^\/api\/admin\/words\/insert$/, adminInsert],
 ];
 
-const enc = new TextEncoder();
-
-/** 토큰 확인. 비밀값이 비면 막고, 길이·내용과 상관없이 같은 시간에 비교(해시 뒤 timingSafeEqual) */
-async function authed(req: Request, env: Env): Promise<boolean> {
-  if (!env.API_TOKEN) return false;
-  const [got, want] = await Promise.all(
-    [req.headers.get('authorization') ?? '', `Bearer ${env.API_TOKEN}`].map((s) =>
-      crypto.subtle.digest('SHA-256', enc.encode(s)),
-    ),
-  );
-  return crypto.subtle.timingSafeEqual(got, want);
-}
+/** 앱키로도 되는 관리 길 — 앱의 「그림 고르기」 화면이 쓴다. 나머지 /api/admin/* 는 관리 열쇠만(v14 E1) */
+const APP_ADMIN: Array<[string, RegExp]> = [
+  ['GET', /^\/api\/admin\/pending-review$/],
+  ['GET', /^\/api\/admin\/pending\/[\w-]+$/],
+  ['POST', /^\/api\/admin\/pending\/[\w-]+\/(approve|reject)$/],
+];
+const adminOnly = (method: string, path: string) =>
+  path.startsWith('/api/admin/') && !APP_ADMIN.some(([m, re]) => m === method && re.test(path));
 
 export { Scheduler } from './alarm.ts';
 
@@ -835,13 +880,14 @@ function scheduler(env: Env) {
 const app = {
   async fetch(req: Request, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(req.url);
-    const ok = await authed(req, env);
+    const role = await roleOf(req, env);
+    const ok = role !== null;
     // 앱을 열 때마다 알림 시계가 살아 있는지 확인(비어 있을 때만 예약, 이미 있으면 그대로).
     // 토큰 맞을 때만 — 모르는 사람이 /api/today 를 두드려 DO 몫을 쓰지 못하게
     if (url.pathname === '/api/today' && ok) ctx.waitUntil(scheduler(env).ensure().then(() => undefined));
     try {
       if (url.pathname === '/api/admin/schedule' && req.method === 'POST') {
-        if (!ok) throw new HttpError(401, 'unauthorized');
+        if (role !== 'admin') throw new HttpError(ok ? 403 : 401, ok ? 'admin_only' : 'unauthorized');
         // test_in=초 → 시험 통(폰으로 감) · probe=morning|evening → 보내지 않고 같은 길 미리 보기 · 없으면 상태 확인(멈췄으면 다시 맞춤)
         const t = Number(url.searchParams.get('test_in') ?? 0);
         const probe = url.searchParams.get('probe');
@@ -855,13 +901,14 @@ const app = {
         pathMatched = true;
         if (req.method !== method) continue;
         if (!isPublic && !ok) throw new HttpError(401, 'unauthorized');
+        if (role !== 'admin' && adminOnly(method, url.pathname)) throw new HttpError(ok ? 403 : 401, ok ? 'admin_only' : 'unauthorized');
         // Postgres(DB_BACKEND=pg)는 D1 무료 읽기 한도와 상관없어 지킴이를 끈다(D1 의 meta.rows_read 도 없다)
-        if (isPg(env.DB)) return await handler({ req, env, url, params: m.slice(1) });
+        if (isPg(env.DB)) return await handler({ req, env, url, params: m.slice(1), role });
         // 읽기 지킴이: 오늘 D1 읽기가 BLOCK_AT 을 넘으면 관리·일괄 길만 막는다(학습 길은 계속). 표가 없으면 안 막음
         if (isBulkPath(url.pathname) && (await overBudget(env))) throw new HttpError(429, 'read_budget');
         const acc = { rows: 0 };
         try {
-          return await handler({ req, env: { ...env, DB: meterDb(env.DB, acc) }, url, params: m.slice(1) });
+          return await handler({ req, env: { ...env, DB: meterDb(env.DB, acc) }, url, params: m.slice(1), role });
         } finally {
           ctx.waitUntil(recordReads(env, acc.rows));
         }
@@ -880,5 +927,14 @@ const app = {
 
 export default {
   // DB_BACKEND=pg 이면 요청마다 env.DB 를 Postgres 어댑터로 바꿔 끼운다(worker/db.ts). d1 이면 그대로
-  fetch: (req, env, ctx) => withDb(env, ctx, (e, c) => app.fetch(req, e, c)),
+  // DB 연결이 안 되면(Hyperdrive 연결 실패 등) 예외가 밖으로 새어 클라우드플레어 HTML 500 이 나갔다(v14 W1 · 간헐 500 추정 원인).
+  // JSON 503 db_connect 로 돌려 화면 · 작업 스크립트가 다시 시도하게 한다
+  fetch: async (req, env, ctx) => {
+    try {
+      return await withDb(env, ctx, (e, c) => app.fetch(req, e, c));
+    } catch (e) {
+      console.error('db_connect', e);
+      return Response.json({ error: 'db_connect' }, { status: 503, headers: { 'retry-after': '2' } });
+    }
+  },
 } satisfies ExportedHandler<Env>;
