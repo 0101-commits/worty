@@ -218,8 +218,8 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
     <div className="app">
       {/* 언어를 바꾸면 그 화면은 새로 불러온다(오늘 화면은 연습 시트가 열린 채여서 스스로 다시 부른다) */}
       <Fragment key={page === 'today' ? 'today' : lang}>{screen}</Fragment>
-      {/* 세션 · 넘겨 보기는 아래에 X · O 막대가 붙어 탭을 숨긴다(✕ · 뒤로로 나감) */}
-      {!['onboarding', 'session', 'drill'].includes(page) && (
+      {/* 세션, 넘겨 보기, 연습, 관사 문제는 탭을 숨긴다(✕ 또는 뒤로로 나감) */}
+      {!['onboarding', 'session', 'drill', 'practice', 'artikel'].includes(page) && (
         <nav className="tabbar" aria-label="아래 탭">
           <BottomNavigation value={tab} onValueChange={(v) => '/' + v !== route.path && navigate('/' + v)}>
             {TABS.map(({ value, label, icon: I, on: On }) => (
