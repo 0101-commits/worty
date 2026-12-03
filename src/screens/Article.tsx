@@ -126,7 +126,7 @@ function Body({ a, toast, onDeck, onNext }: { a: Art; toast: ReturnType<typeof u
 
   // 다음 단계로 넘어가면 읽던 소리를 멈춘다
   useEffect(() => () => stopSpeak(), [])
-  const say = (text: string) => speak(text) || toast('이 기기에 독일어 음성이 없어요')
+  const say = (text: string) => speak(text, 'de') || toast('이 기기에 독일어 음성이 없어요')
   const sentence = (k: number) => (
     <p key={k} className="art-s" lang="de">
       {toks[k].map((t, j) =>

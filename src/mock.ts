@@ -1,5 +1,6 @@
 // VITE_MOCK=1 일 때 Worker 대신 답하는 고정 자료. 게이트(scripts/gates/ui.mjs)와 Worker 없는 로컬 개발용.
 import type {
+  Lang,
   Card,
   ChangeItem,
   DeckItem,
@@ -67,8 +68,17 @@ const SEED: Seed[] = [
   ['bewältigen', 'verb', null, null, '[bəˈvɛltɪɡn̩]', '해내다, 극복하다', 'to cope with', 'Sie hat die Aufgabe gut bewältigt.', '그녀는 그 일을 잘 해냈어요.', 'C1'],
 ]
 
+// 영어 견본 단어(v15, 공개 일반 단어). 영어는 기본 덱 없이 넣은 단어만 있다
+const EN_SEED: Array<[lemma: string, pos: Word['pos'], ipa: string, ko: string, example: string, exampleKo: string]> = [
+  ['thorough', 'adj', '[ˈθʌrə]', '철저한', 'She gave the report a thorough check.', '그녀는 보고서를 철저히 확인했어요.'],
+  ['reluctant', 'adj', '[rɪˈlʌktənt]', '내키지 않는', 'He was reluctant to ask for help.', '그는 도움을 청하기를 망설였어요.'],
+  ['deadline', 'noun', '[ˈdedlaɪn]', '마감 기한', 'The deadline is next Friday.', '마감은 다음 주 금요일이에요.'],
+  ['outcome', 'noun', '[ˈaʊtkʌm]', '결과', 'Nobody expected such an outcome.', '아무도 그런 결과를 예상하지 못했어요.'],
+]
+
 const words: Word[] = SEED.map(([lemma, pos, gender, plural, ipa, ko, en, de, deKo, level], i) => ({
   id: `w${String(i + 1).padStart(3, '0')}`,
+  lang: 'de' as const,
   lemma,
   pos,
   gender,
@@ -84,6 +94,37 @@ const words: Word[] = SEED.map(([lemma, pos, gender, plural, ipa, ko, en, de, de
   seq: i + 1,
   ...(lemma === 'allerdings' ? { parts: [{ p: 'all', ko: '모든' }, { p: 'er' }, { p: 'dings', ko: '것' }] } : {}),
 }))
+
+words.push(
+  ...EN_SEED.map(([lemma, pos, ipa, ko, example, exampleKo], i): Word => ({
+    id: `e${String(i + 1).padStart(3, '0')}`,
+    lang: 'en',
+    lemma,
+    pos,
+    gender: null,
+    plural: null,
+    ipa,
+    level: 'B1',
+    gloss_en: null,
+    gloss_ko: ko,
+    example_de: example,
+    example_ko: exampleKo,
+    example_hit: null,
+    image: false,
+    seq: 100 + i,
+  })),
+)
+
+// 지금 볼 언어의 단어. 영어 첫 사용 빈 화면은 localStorage 'worty.mock.en0' = 1 로 본다(게이트 전용)
+const noEnglish = () => {
+  try {
+    return localStorage.getItem('worty.mock.en0') === '1'
+  } catch {
+    return false
+  }
+}
+const langOf = (q: URLSearchParams): Lang => (q.get('lang') === 'en' ? 'en' : 'de')
+const visible = (lang: Lang) => words.filter((w) => (w.lang ?? 'de') === lang && !(lang === 'en' && noEnglish()))
 
 // 상태 섞기: 앞 8개 복습(오늘 만기), 다음 4개 학습 중, 나머지 새 단어
 const cards: Card[] = words.map((w, i) => {
@@ -102,6 +143,7 @@ const cards: Card[] = words.map((w, i) => {
     introduced_at: null,
     suspended: 0,
   }
+  if (w.lang === 'en') return w.id <= 'e002' ? { ...base, state: 2, due: ago(0.2), stability: 9, difficulty: 5, scheduled_days: 9, reps: 3, last_review: ago(9), introduced_at: ago(12) } : base
   if (i < 8) return { ...base, state: 2, due: ago(0.2), stability: 6 + i * 5, difficulty: 5, scheduled_days: 6 + i * 5, reps: 4 + i, lapses: i % 4, last_review: ago(6 + i * 5), introduced_at: ago(40) }
   if (i < 12) return { ...base, state: 1, due: ago(0.1), stability: 1.2, difficulty: 6, learning_steps: 1, reps: 1, last_review: ago(0.5), introduced_at: ago(1) }
   if (i < 14) return { ...base, state: 2, due: later(3), stability: 44, difficulty: 4, scheduled_days: 44, reps: 9, last_review: ago(41), introduced_at: ago(120) }
@@ -142,13 +184,14 @@ const item = (w: Word): DeckItem => ({ word: w, card: cards.find((c) => c.word_i
 const norm = foldDe
 
 function wordsList(q: URLSearchParams): WordsResponse {
+  const lang = langOf(q)
   const raw = q.get('q') ?? ''
   const text = searchTerm(raw)
   const level = q.get('level') ?? 'all'
   const state = q.get('state') ?? 'all'
   const page = Number(q.get('page') ?? 1)
   const size = Number(q.get('size') ?? 30)
-  const all = words
+  const all = visible(lang)
     .map(item)
     .filter((it) => level === 'all' || it.word.level === level)
     .filter((it) => {
@@ -213,13 +256,13 @@ function stats(): StatsResponse {
 let extra = 0
 const gradedToday = new Set<string>()
 const rated = { good: 0, again: 0 }
-function today(): TodayResponse {
+function today(lang: Lang = 'de'): TodayResponse {
   const t = Date.now()
   const date = new Date(t + 5 * 3_600_000).toISOString().slice(0, 10) // 학습일(04시 경계)
   const dayEnd = new Date(Date.parse(`${date}T04:00:00+09:00`) + DAY).toISOString()
   const end = Date.parse(dayEnd)
-  const due = words.map(item).filter((it) => it.card.state > 0 && new Date(it.card.due).getTime() < end)
-  const fresh = words.map(item).filter((it) => it.card.state === 0).slice(0, Math.max(0, settings.new_per_day + extra - gradedNew()))
+  const due = visible(lang).map(item).filter((it) => it.card.state > 0 && new Date(it.card.due).getTime() < end)
+  const fresh = visible(lang).map(item).filter((it) => it.card.state === 0).slice(0, Math.max(0, settings.new_per_day + extra - gradedNew()))
   const shown = settings.review_only_day === date ? [] : fresh
   const done = [...gradedToday].filter((id) => !due.some((d) => d.word.id === id)).length
   return {
@@ -232,6 +275,7 @@ function today(): TodayResponse {
     plan: { total: done + due.length + shown.length, done, fresh_total: settings.review_only_day === date ? 0 : settings.new_per_day + extra, extra, extra_max: 20 },
     ratings: rated,
     settings,
+    ...(lang === 'en' ? { lang_words: visible('en').length } : {}),
   }
 }
 const newGraded = new Set<string>()
@@ -275,15 +319,16 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
   await wait(120)
   const url = new URL(path, 'http://mock')
   const p = url.pathname
-  if (p === '/api/today') return today()
+  if (p === '/api/today') return today(langOf(url.searchParams))
   if (p === '/api/today/more' && method === 'POST') {
     extra = Math.min(20, extra + 5)
-    return today()
+    return today(langOf(url.searchParams))
   }
   if (p === '/api/practice' && method === 'GET') {
     const n = Number(url.searchParams.get('n') ?? 10)
-    const learned = words.map(item).filter((it) => it.card.state !== 0)
-    return { items: learned.slice(0, n * 2), pool: words.map(({ id, lemma, pos, gender, gloss_ko }) => ({ id, lemma, pos, gender, gloss_ko })) }
+    const lw = visible(langOf(url.searchParams))
+    const learned = lw.map(item).filter((it) => it.card.state !== 0)
+    return { items: learned.slice(0, n * 2), pool: lw.map(({ id, lemma, pos, gender, gloss_ko }) => ({ id, lemma, pos, gender, gloss_ko })) }
   }
   if (p === '/api/practice' && method === 'POST') {
     const rs = (body as { results: Array<{ word_id: string; correct: boolean }> }).results
@@ -321,7 +366,7 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
   if (p === '/api/stats') return stats()
   if (p === '/api/drill') {
     const n = Number(url.searchParams.get('n') ?? 10)
-    return { items: words.map(item).filter((it) => it.card.state !== 0).slice(0, n) }
+    return { items: visible(langOf(url.searchParams)).map(item).filter((it) => it.card.state !== 0).slice(0, n) }
   }
   if (p === '/api/artikel') {
     const nouns = words.map(item).filter((it) => it.word.pos === 'noun' && it.word.gender)

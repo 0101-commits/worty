@@ -8,6 +8,7 @@ import { IconClose, IconFlipBackward, IconMore } from '../k/icons.tsx'
 import type { DeckItem, PoolWord, PracticeResultsRequest, PracticeScope, Rating } from '../../shared/api.ts'
 import { api, errorText, sendReviews } from '../api.ts'
 import { articleApi, type SavedExpr } from '../articles.ts'
+import { getLang } from '../lang.ts'
 import { speak } from '../tts.ts'
 import { deckReducer, initDeck, remaining } from '../deck.ts'
 import { useAsync } from '../hooks.ts'
@@ -36,7 +37,8 @@ async function loadToday(first: string | null): Promise<Loaded> {
   const [t, p, e] = await Promise.all([
     api.today(),
     api.practice('all', 1).catch(() => null),
-    articleApi.exprDue(EXPR_PER_DAY).catch(() => ({ items: [] as SavedExpr[] })),
+    // 저장한 표현은 독일어 기사에서 온 것 — 영어 공부에는 안 섞는다
+    getLang() === 'de' ? articleApi.exprDue(EXPR_PER_DAY).catch(() => ({ items: [] as SavedExpr[] })) : Promise.resolve({ items: [] as SavedExpr[] }),
   ])
   const queue = orderToday(t, first)
   return { mode: 'today', queue, pool: mergePool(p?.pool ?? [], queue), dayEnd: t.day_end, key: t.date + t.settings.review_only_day + (first ?? ''), exprs: e.items }
@@ -393,7 +395,7 @@ function ExprStep({ x, onGrade }: { x: SavedExpr; onGrade: (rating: 1 | 3) => vo
           ) : (
             <Button fullWidth size="large" onClick={() => {
               setShown(true)
-              speak(x.base)
+              speak(x.base, 'de')
             }}>
               표현 보기
             </Button>

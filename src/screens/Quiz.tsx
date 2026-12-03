@@ -9,6 +9,7 @@ import { checkWrite, withArticle, type Choice, type ChoiceQ, type MatchQ, type W
 import { T } from '../text.ts'
 import { Example, Lemma, LevelBadge, POS_LABEL } from '../ui.tsx'
 import { speak } from '../tts.ts'
+import { LANG_NAME, getLang } from '../lang.ts'
 import './session.css'
 
 export interface AnswerMeta {
@@ -112,7 +113,8 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
   const listen = q.mode === 'listen'
   const toKo = q.mode === 'meaning' || listen
   const [voice, setVoice] = useState<boolean | null>(null)
-  const say = () => setVoice(speak(withArticle(w), 0.85))
+  const wl = w.lang ?? getLang() // 보기 재료에는 언어가 안 실려 와도 지금 고른 언어와 같다
+  const say = () => setVoice(speak(withArticle(w), wl, 0.85))
   useEffect(() => {
     if (listen) say()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -146,7 +148,7 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
                 <Lemma word={w} />
               </p>
             ) : null}
-            {voice === false && !picked && <p className="small muted center">이 기기에 독일어 음성이 없어서 글자로 보여 드려요</p>}
+            {voice === false && !picked && <p className="small muted center">이 기기에 {LANG_NAME[wl]} 음성이 없어서 글자로 보여 드려요</p>}
           </>
         ) : q.mode === 'meaning' ? (
           <>
@@ -344,7 +346,7 @@ export function MatchView({ q, onAnswer, onNext }: ViewProps<MatchQ>) {
   const cls = (side: 'l' | 'r', id: string) =>
     done.includes(id) ? ' ok' : bad && bad[side] === id ? ' ng' : sel && sel.side === side && sel.id === id ? ' sel' : ''
   const col = (side: 'l' | 'r', list: Choice[]) => (
-    <div className="pmatch-col" role="group" aria-label={side === 'l' ? '독일어' : '뜻'}>
+    <div className="pmatch-col" role="group" aria-label={side === 'l' ? LANG_NAME[getLang()] : '뜻'}>
       {list.map((c) => (
         <button
           key={c.id}

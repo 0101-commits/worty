@@ -2,6 +2,7 @@
 // 새 방식을 넣을 때는 여기 MODES 에 한 줄 + 문제 만들기 한 개, 화면은 screens/Quiz.tsx 에 문제 꼴 하나(세션 · 연습 공용).
 // React 없음(시험에서 바로 부른다).
 import type { DeckItem, PoolWord, PracticeMode } from '../shared/api.ts'
+import { tl } from './lang.ts'
 import { findWord } from '../shared/cloze.ts'
 import { isWeak, shuffle } from './deck.ts'
 import { MODE_NAME } from './text.ts'
@@ -14,10 +15,10 @@ export interface ModeInfo {
 }
 export const MODES: Record<PracticeMode, ModeInfo> = {
   cloze: { title: MODE_NAME.cloze, desc: '예문 빈칸에 맞는 단어를 4개 중에서', short: '빈칸' },
-  match: { title: MODE_NAME.match, desc: '독일어 5개와 뜻 5개를 짝지어 누르기', short: '짝' },
-  meaning: { title: MODE_NAME.meaning, desc: '독일어를 보고 뜻 고르기', short: '뜻' },
-  meaning_rev: { title: MODE_NAME.meaning, desc: '뜻을 보고 독일어 고르기', short: '뜻' },
-  write: { title: MODE_NAME.write, desc: '뜻을 보고 독일어 쓰기', short: '쓰기' },
+  match: { title: MODE_NAME.match, get desc() { return tl('독일어 5개와 뜻 5개를 짝지어 누르기') }, short: '짝' },
+  meaning: { title: MODE_NAME.meaning, get desc() { return tl('독일어를 보고 뜻 고르기') }, short: '뜻' },
+  meaning_rev: { title: MODE_NAME.meaning, get desc() { return tl('뜻을 보고 독일어 고르기') }, short: '뜻' },
+  write: { title: MODE_NAME.write, get desc() { return tl('뜻을 보고 독일어 쓰기') }, short: '쓰기' },
   // v14 L3: 소리만 듣고 뜻 고르기(기기 내장 독일어 음성, src/tts.ts). 답한 뒤에 글자가 보인다
   listen: { title: MODE_NAME.listen, desc: '소리를 듣고 뜻 고르기', short: '듣기' },
 }
@@ -84,7 +85,7 @@ const glossParts = (g: string | null) => new Set((g ?? '').split(/[,·;/]/).map(
 const overlaps = (a: Set<string>, b: Set<string>) => [...a].some((g) => b.has(g))
 
 /** 카드 단어 → 보기 재료 꼴 */
-export const poolOf = (w: DeckItem['word']): PoolWord => ({ id: w.id, lemma: w.lemma, pos: w.pos, gender: w.gender, gloss_ko: w.gloss_ko })
+export const poolOf = (w: DeckItem['word']): PoolWord => ({ id: w.id, lemma: w.lemma, pos: w.pos, gender: w.gender, gloss_ko: w.gloss_ko, lang: w.lang })
 
 /**
  * 오답 3개: 같은 품사 먼저, 모자라면 다른 품사. 정답과 표제어 · 뜻 조각이 겹치는 것, 서로 같은 글은 뺀다.

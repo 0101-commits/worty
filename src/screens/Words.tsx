@@ -11,7 +11,8 @@ import { linkTo, navigate } from '../router.ts'
 import { AddWord } from '../AddWord.tsx'
 import { article, dayDiff } from '../format.ts'
 import { EMPTY_FILTER, practiceParams, toQuery, withGroups, type SortKey, type WordsFilter } from '../wordsFilter.ts'
-import { Emoji, ErrorBox, Lemma, POS_LABEL, Top } from '../ui.tsx'
+import { Emoji, ErrorBox, LangSwitch, Lemma, POS_LABEL, Top } from '../ui.tsx'
+import { LANG_NAME, useLang } from '../lang.ts'
 import './words.css'
 
 const SIZE = 30
@@ -39,6 +40,7 @@ const SHEET_TITLE: Record<SheetKey, string> = { state: '상태', level: '레벨'
 let remembered: WordsFilter = EMPTY_FILTER
 
 export default function Words({ add = '', url = '', open = false }: { add?: string; url?: string; open?: boolean }) {
+  const lang = useLang()
   const [f, setF] = useState<WordsFilter>(remembered)
   const [sheet, setSheet] = useState<SheetKey | null>(null)
   const [addOpen, setAddOpen] = useState(open || Boolean(add || url))
@@ -112,6 +114,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
         }
       />
       <main className="page wd-page">
+        <LangSwitch />
         {/* v11 4단계: 표현은 기사에서 저장한 것 — 화면은 /expressions */}
         <SegmentedControl size="small" value="words" onValueChange={(v) => v === 'expr' && navigate('/expressions')} aria-label="단어 · 표현">
           <SegmentedControlItem value="words">단어</SegmentedControlItem>
@@ -119,7 +122,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
         </SegmentedControl>
         <SearchField
           size="medium"
-          placeholder="독일어 · 뜻 검색 (ae = ä)"
+          placeholder={lang === 'en' ? '영어 · 뜻 검색' : '독일어 · 뜻 검색 (ae = ä)'}
           value={f.q}
           onChange={(e) => set({ q: e.target.value })}
           onReset={() => set({ q: '' })}
@@ -172,7 +175,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
           <div className="empty">
             <Emoji name="study" size={120} />
             <h2>{filtered ? '찾는 단어가 없어요' : '단어가 아직 없어요'}</h2>
-            <p>{filtered ? '철자를 바꾸거나 거르기를 풀어 보세요. 독일어와 뜻 모두 찾아요.' : '단어를 넣으면 여기에 보여요.'}</p>
+            <p>{filtered ? `철자를 바꾸거나 거르기를 풀어 보세요. ${LANG_NAME[lang]}와 뜻 모두 찾아요.` : '단어를 넣으면 여기에 보여요.'}</p>
             {filtered && dq && (
               <Button
                 size="small"

@@ -27,6 +27,7 @@ import type {
   WordsResponse,
 } from '../shared/api.ts'
 import { splitReviews } from './deck.ts'
+import { getLang } from './lang.ts'
 import { serverErrorText } from './errors.ts'
 
 export const MOCK = import.meta.env.VITE_MOCK === '1'
@@ -175,11 +176,14 @@ let inflight: Promise<unknown> = Promise.resolve()
 
 // 앱을 열 때 오늘 덱을 설정과 동시에 미리 받아 둔다(왕복 한 번 ≈ 0.4초 줄임 — 한국 접속이 미국 LA 를 거침).
 // 오늘 화면이 곧 열리면 그대로 쓰고, 15초가 지나면 버린다(다른 화면을 보다 돌아오면 새로 받음).
-let todayPrefetch: { at: number; p: Promise<TodayResponse> } | null = null
+/** 영어일 때만 ?lang=en 을 붙인다(독일어 요청은 예전과 같은 주소) */
+const withLang = (path: string) => (getLang() === 'en' ? path + (path.includes('?') ? '&' : '?') + 'lang=en' : path)
+let todayPrefetch: { at: number; lang: string; p: Promise<TodayResponse> } | null = null
 export function prefetchToday() {
-  const p = inflight.then(() => request<TodayResponse>('GET', '/api/today'))
+  const lang = getLang()
+  const p = inflight.then(() => request<TodayResponse>('GET', withLang('/api/today')))
   p.catch(() => undefined) // 안 쓰고 버려도 처리 안 된 실패로 남지 않게
-  todayPrefetch = { at: Date.now(), p }
+  todayPrefetch = { at: Date.now(), lang, p }
 }
 
 /** 못 보낸 채점이 기기에 남아 있으면 먼저 보낸다(오늘 몫 요청이 그 뒤로 줄 선다).
@@ -192,18 +196,18 @@ export const api = {
   today: () => {
     const pre = todayPrefetch
     todayPrefetch = null
-    if (pre && Date.now() - pre.at < 15_000) return pre.p
+    if (pre && pre.lang === getLang() && Date.now() - pre.at < 15_000) return pre.p
     sendUnsentFirst()
-    return inflight.then(() => request<TodayResponse>('GET', '/api/today'))
+    return inflight.then(() => request<TodayResponse>('GET', withLang('/api/today')))
   },
   /** 「새 단어 5개 더 받기」(D3) → 바뀐 오늘 몫 */
   todayMore: () => {
     todayPrefetch = null
     sendUnsentFirst()
-    return inflight.then(() => request<TodayResponse>('POST', '/api/today/more'))
+    return inflight.then(() => request<TodayResponse>('POST', withLang('/api/today/more')))
   },
   /** 더 공부하기 재료(배운 카드 + 보기 재료) */
-  practice: (scope: PracticeScope, n: number) => request<PracticeResponse>('GET', '/api/practice?' + qs({ scope, n })),
+  practice: (scope: PracticeScope, n: number) => request<PracticeResponse>('GET', withLang('/api/practice?' + qs({ scope, n }))),
   /** 연습 결과. 틀린 배운 단어는 서버가 「다시」 채점(오늘 몫 복습에 다시) → 오늘 몫 요청이 이 전송 뒤로 줄 선다 */
   savePractice: (body: PracticeResultsRequest, keepalive = false) => {
     todayPrefetch = null
@@ -220,17 +224,17 @@ export const api = {
     inflight = inflight.then(() => p).catch(() => undefined)
     return p
   },
-  words: (q: WordsQuery) => request<WordsResponse>('GET', '/api/words?' + qs({ ...q })),
+  words: (q: WordsQuery) => request<WordsResponse>('GET', withLang('/api/words?' + qs({ ...q }))),
   word: (id: string) => request<WordDetailResponse>('GET', `/api/word/${encodeURIComponent(id)}`),
   /** 추가 연습 묶음(B4) — 일정은 안 바뀐다 */
-  drill: (scope: DrillScope, n: number) => request<DeckListResponse>('GET', '/api/drill?' + qs({ scope, n })),
+  drill: (scope: DrillScope, n: number) => request<DeckListResponse>('GET', withLang('/api/drill?' + qs({ scope, n }))),
   /** 관사 1분(B5) */
   artikel: (n: number) => request<DeckListResponse>('GET', '/api/artikel?' + qs({ n })),
-  stats: () => inflight.then(() => request<StatsResponse>('GET', '/api/stats')),
+  stats: () => inflight.then(() => request<StatsResponse>('GET', withLang('/api/stats'))),
   /** 기록 화면(v11): 이번 주 · 달력 · 자주 틀린 단어 · 복습 예정 · 진도 */
-  records: () => inflight.then(() => request<RecordsResponse>('GET', '/api/stats/records')),
+  records: () => inflight.then(() => request<RecordsResponse>('GET', withLang('/api/stats/records'))),
   /** 단어 화면 바로가기 칩 숫자 */
-  wordsCounts: () => request<WordsCountsResponse>('GET', '/api/words/counts'),
+  wordsCounts: () => request<WordsCountsResponse>('GET', withLang('/api/words/counts')),
   /** 단어 「제외」(카드 쉬게 하기) · 되돌리기 */
   suspend: (id: string, suspended: boolean) => request<{ ok: boolean; suspended: boolean }>('POST', `/api/word/${encodeURIComponent(id)}/suspend`, { suspended }),
   inbox: () => request<InboxResponse>('GET', '/api/inbox'),

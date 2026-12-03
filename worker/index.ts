@@ -80,7 +80,9 @@ const today: Handler = async ({ env, url }) => {
   const lang = langOf(url);
   const settings = await loadSettings(env.DB, lang);
   const [t, sec] = await Promise.all([buildToday(env.DB, settings, new Date(), lang), secPerCard(env.DB)]);
-  return json({ ...t, settings, sec_per_card: sec } satisfies TodayResponse);
+  // 영어는 단어 수도 알려 준다(0 이면 앱이 첫 사용 빈 화면을 보임)
+  const langWords = lang === 'en' ? { lang_words: count(await env.DB.prepare("SELECT count(*) AS n FROM words WHERE lang = 'en'").all()) } : {};
+  return json({ ...t, settings, sec_per_card: sec, ...langWords } satisfies TodayResponse);
 };
 
 /** 「새 단어 5개 더 받기」(D3) → 바뀐 오늘 몫. 하루 20개까지(넘으면 400 extra_max) */

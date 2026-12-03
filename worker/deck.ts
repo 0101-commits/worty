@@ -43,7 +43,7 @@ export function rowToItem(r: Record<string, unknown>): DeckItem {
       example_hit: s('example_hit'),
       image: r.image_status === 'ok',
       seq: n('seq'),
-      parts: parseParts(r.parts),
+      parts: r.lang === 'en' ? null : parseParts(r.parts), // 합성어 풀이는 독일어 전용
     },
     card: {
       word_id: String(r.word_id),

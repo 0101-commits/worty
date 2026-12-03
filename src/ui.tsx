@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { hyphenate } from './hyphen.ts'
 import { animate } from 'motion/react'
-import { Button, ContentBadge, IconButton, TopNavigation, TopNavigationButton, useRegionStore, type ThemeColorsToken } from './k/index.tsx'
+import { Button, ContentBadge, IconButton, SegmentedControl, SegmentedControlItem, TopNavigation, TopNavigationButton, useRegionStore, type ThemeColorsToken } from './k/index.tsx'
 import { IconBell, IconChevronLeft, IconMinus, IconPlus, IconSetting } from './k/icons.tsx'
-import type { Level, Pos, Word } from '../shared/api.ts'
+import type { Lang, Level, Pos, Word } from '../shared/api.ts'
+import { LANG_NAME, setLang, useLang } from './lang.ts'
 import { imgSrc } from './api.ts'
 import { article } from './format.ts'
 import { goBack, navigate } from './router.ts'
@@ -92,14 +93,28 @@ export function WeakBadge() {
   )
 }
 
+/** 오늘 · 단어 · 연습 화면 위 언어 고르기(v15 L2) */
+export function LangSwitch() {
+  const lang = useLang()
+  return (
+    <SegmentedControl size="small" value={lang} onValueChange={(v) => setLang(v as Lang)} aria-label="공부할 언어">
+      {(['de', 'en'] as const).map((l) => (
+        <SegmentedControlItem key={l} value={l}>
+          {LANG_NAME[l]}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  )
+}
+
 /** 관사(색) + 단어 */
-export function Lemma({ word, className = '' }: { word: Pick<Word, 'lemma' | 'pos' | 'gender' | 'parts'>; className?: string }) {
+export function Lemma({ word, className = '' }: { word: Pick<Word, 'lemma' | 'pos' | 'gender' | 'parts' | 'lang'>; className?: string }) {
   const a = article(word)
   return (
-    <span className={'lemma ' + className} lang="de">
+    <span className={'lemma ' + className} lang={word.lang === 'en' ? 'en' : 'de'}>
       {a && <span className={'art ' + a}>{a} </span>}
       {/* 긴 낱말은 합성어 · 음절 자리에서만 끊음(v13 U1) */}
-      {hyphenate(word.lemma, word.parts)}
+      {word.lang === 'en' ? word.lemma : hyphenate(word.lemma, word.parts)}
     </span>
   )
 }

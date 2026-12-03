@@ -8,7 +8,8 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const { chromium } = createRequire('C:/Users/cgpar/economic-site/package.json')('playwright')
+// 빌려 쓸 playwright 가 든 폴더의 package.json(PC 마다 다르다: GATE_PLAYWRIGHT 로 바꾼다)
+const { chromium } = createRequire(process.env.GATE_PLAYWRIGHT || 'C:/Users/cgpar/economic-site/package.json')('playwright')
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const OUT = 'dist-mock'
 const SHOTS = join(ROOT, 'scripts/gates/shots')
@@ -16,7 +17,9 @@ const PORT = Number(process.env.GATE_PORT) || 4173
 const BASE = `http://localhost:${PORT}/`
 const VITE = join(ROOT, 'node_modules/vite/bin/vite.js')
 
-const ROUTES = ['/onboarding', '/today', '/session', '/session?more=1', '/deck', '/practice?mode=cloze&scope=week&n=10', '/practice?mode=match&scope=week&n=10', '/practice?mode=meaning&scope=all&n=10', '/practice?mode=meaning_rev&scope=all&n=10', '/words', '/word/w004', '/stats', '/inbox', '/settings', '/setup', '/drill?scope=week&n=10', '/artikel', '/changes', '/words?add=Ermittlung&url=https%3A%2F%2Fwww.dw.com%2Fde%2Fx', '/read', '/article/1', '/expressions']
+const ROUTES = ['/onboarding', '/today', '/session', '/session?more=1', '/deck', '/practice?mode=cloze&scope=week&n=10', '/practice?mode=match&scope=week&n=10', '/practice?mode=meaning&scope=all&n=10', '/practice?mode=meaning_rev&scope=all&n=10', '/words', '/word/w004', '/stats', '/inbox', '/settings', '/setup', '/drill?scope=week&n=10', '/artikel', '/changes', '/words?add=Ermittlung&url=https%3A%2F%2Fwww.dw.com%2Fde%2Fx', '/read', '/article/1', '/expressions',
+  // v15: 영어 화면. 접두 en: = 기기 언어를 영어로, en0: = 영어 단어 0개(첫 사용 빈 화면). 언어는 localStorage 라 gate 가 설정하고 다시 불러온다. 꼭 맨 뒤(다시 불러오면 목업 상태가 처음으로 돌아감)
+  'en:/today', 'en0:/today', 'en:/words', 'en:/session', 'en:/practice?mode=meaning&scope=all&n=10']
 const VIEWPORTS = [
   { name: '390', width: 390, height: 844 },
   { name: '1280', width: 1280, height: 800 },
@@ -147,7 +150,16 @@ try {
 
       for (const route of ROUTES) {
         errors = []
-        await page.goto(BASE + '#' + route, { waitUntil: 'networkidle' })
+        const langSpec = /^(en0?):(.+)$/.exec(route)
+        if (langSpec) {
+          await page.goto(BASE, { waitUntil: 'networkidle' })
+          await page.evaluate((k) => {
+            localStorage.setItem('worty.lang', 'en')
+            if (k === 'en0') localStorage.setItem('worty.mock.en0', '1')
+          }, langSpec[1])
+          await page.reload({ waitUntil: 'networkidle' })
+        }
+        await page.goto(BASE + '#' + (langSpec ? langSpec[2] : route), { waitUntil: 'networkidle' })
         await page.waitForSelector('main.page')
         await sleep(1000) // 목업 지연 120ms + 숫자 굴림 0.8s
         const m = await page.evaluate(() => {
@@ -185,12 +197,35 @@ try {
         if (errors.length) problems.push('콘솔 오류 ' + errors.join(' | '))
         if (m.smallInputs.length) problems.push('16px 미만 입력칸 ' + m.smallInputs.join(' | '))
         if (m.brokenEmoji.length) problems.push('안 그려진 이모티콘 ' + m.brokenEmoji.join(' | '))
+        if (langSpec) {
+          // 영어 화면 내용 검사: 언어 고르기에서 영어가 골라져 있고, 독일어 전용(관사 색 · 오늘의 기사)이 없다
+          const en = await page.evaluate(() => ({
+            on: [...document.querySelectorAll('[role=radio][aria-checked=true]')].map((e) => e.textContent).join('|'),
+            art: document.querySelectorAll('.td-article, .fc-art, .art.der, .art.die, .art.das').length,
+            empty: document.querySelector('.empty h2')?.textContent ?? '',
+            emptyP: document.querySelector('.empty p')?.textContent ?? '',
+            body: document.body.innerText,
+          }))
+          if (/today|words/.test(route) && !en.on.includes('영어')) problems.push('언어 고르기가 영어가 아님: ' + en.on)
+          if (en.art) problems.push('영어 화면에 독일어 전용 요소 ' + en.art)
+          if (route.startsWith('en0:') && (en.empty !== '영어 단어가 아직 없어요' || en.emptyP !== '넣은 단어만 공부해요')) problems.push('빈 화면 문구: ' + en.empty + ' / ' + en.emptyP)
+          if (route === 'en:/today' && !/thorough|reluctant|deadline|outcome/.test(en.body) && !/\d+분/.test(en.body)) problems.push('영어 오늘 몫이 안 보임')
+          if (route === 'en:/words' && !/thorough/.test(en.body)) problems.push('영어 단어 목록에 견본 단어가 없음')
+          if (/독일어/.test(en.body.replace(/독일어/, '')) && /words/.test(route)) problems.push('영어 단어 화면에 「독일어」 문구가 남음')
+        }
         problems.forEach((p) => fail(`${tag}: ${p}`))
-        await page.screenshot({ path: join(SHOTS, `${route.slice(1).replace(/\W+/g, '_')}-${vp.name}-${scheme}.png`), fullPage: true })
+        await page.screenshot({ path: join(SHOTS, `${(langSpec ? route : route.slice(1)).replace(/\W+/g, '_')}-${vp.name}-${scheme}.png`), fullPage: true })
         let row = table.find((t) => t.route === route && t.vp === vp.name)
         if (!row) table.push((row = { route, vp: vp.name, light: '', dark: '', sw: '' }))
         row[scheme] = problems.length ? 'FAIL' : 'ok'
         row.sw = `${m.sw}/${m.cw}` + (m.emoji ? ` · 보르티 ${m.emoji}` : '')
+        if (langSpec) {
+          await page.evaluate(() => {
+            localStorage.removeItem('worty.lang')
+            localStorage.removeItem('worty.mock.en0')
+          })
+          await page.reload({ waitUntil: 'networkidle' })
+        }
       }
 
       // 연결 설정: QR 이 그려지고, 웹후크를 붙여 넣고 저장하면 토스트 + 「연결됨」
@@ -202,6 +237,8 @@ try {
         const toasted = await page.getByText('디스코드에 시험 통이 갔어요').waitFor({ timeout: 3000 }).then(() => true, () => false)
         await sleep(300)
         const linked = await page.getByText('연결됨', { exact: true }).count()
+        await page.getByRole('button', { name: 'QR 띄우기' }).click().catch(() => undefined) // v14 E1: QR 은 누르면 뜬다
+        await sleep(400)
         const qr = await page.locator('svg.qr path').count()
         await page.screenshot({ path: join(SHOTS, 'setup-saved-390.png'), fullPage: true })
         const wok = toasted && linked === 1 && qr === 1 && errors.length === 0
@@ -386,7 +423,7 @@ try {
         const result = await page.getByTestId('practice-result').count()
         const psw2 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         await page.screenshot({ path: join(SHOTS, 'practice-result-390.png'), fullPage: true })
-        const qok = pSheet === 1 && modes.join(',') === '섞어서,빈칸,짝,뜻,쓰기,관사,넘겨 보기' && atPractice && answered > 0 && result === 1 && psw2 <= 0 && wrongSeen > 0 && wrongShown === wrongSeen && errors.length === 0
+        const qok = pSheet === 1 && modes.join(',') === '섞어서,빈칸,짝,뜻,쓰기,듣기,관사,넘겨 보기' && atPractice && answered > 0 && result === 1 && psw2 <= 0 && wrongSeen > 0 && wrongShown === wrongSeen && errors.length === 0
         if (!qok)
           fail(`연습 빈칸: 시트 ${pSheet} · 목록 ${modes.join(',')} · 이동 ${atPractice} · 정답 표시 ${answered} · 결과 ${result} · 넘침 ${psw2} · 오답 뜻 ${wrongShown}/${wrongSeen}${errors.length ? ' · 콘솔 오류 ' + errors.join(' | ') : ''}`)
         table.push({ route: '연습 › 빈칸', vp: '390', light: qok ? 'ok' : 'FAIL', dark: '-', sw: `정답 표시 ${answered}문제 · 결과 ${result} · 오답 뜻 ${wrongShown}/${wrongSeen}` })
