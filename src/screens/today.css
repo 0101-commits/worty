@@ -172,6 +172,11 @@
 .td-opts p {
   margin: 0;
 }
+/* 연습 시트 설명 글자: 전역 .muted(g50) 대신 KRDS 대비 g60 */
+.td-modes .muted,
+.td-opts .muted {
+  color: var(--g60);
+}
 .td-l {
   font-size: var(--fs-sm);
   font-weight: 700;
