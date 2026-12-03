@@ -31,7 +31,8 @@ export const IconCircle = (p: P) => <Svg {...p} strokeWidth={2.4}><circle cx="12
 export const IconCheck = (p: P) => <Svg {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></Svg>
 export const IconSearch = (p: P) => <Svg {...p}><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></Svg>
 export const IconPlay = (p: P) => <Svg {...fill(p)}><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z" /></Svg>
-export const IconMore = (p: P) => <Svg {...fill(p)}><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></Svg>
+export const IconSpeaker = (p: P) => <Svg {...p}><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7" /></Svg>
+export const IconMore =(p: P) => <Svg {...fill(p)}><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></Svg>
 export const IconLink = (p: P) => <Svg {...p}><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" /><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></Svg>
 export const IconSend = (p: P) => <Svg {...p}><path d="M21 3 10 14" /><path d="M21 3l-7 18-4-7-7-4z" /></Svg>
 export const IconFlipBackward = (p: P) => <Svg {...p}><path d="M4 8h11a5 5 0 0 1 0 10H8" /><path d="M8 4 4 8l4 4" /></Svg>

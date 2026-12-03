@@ -1,23 +1,27 @@
-// 오늘 화면(기획 v11 5절): 「오늘 몫 · N분」 카드 하나(단계 칩 + 「시작」) → 기사 카드 자리 → 「+10개 · 연습 ›」 한 줄.
+// 오늘 화면(D2 홈 A 「단어장 첫 화면」, 2026-12-03): 큰 제목 「독일어 ▾」(언어 시트) → 요약 두 줄 → 오늘 볼 단어 줄 → 아래 고정 「시작」 하나 →
+// 그 밖(복습만 · 이번 주 · 오늘의 기사 · 표현 복습 · +10개 · 연습)은 목록 아래 줄로.
 // 오늘 몫 = 오늘 학습일(04:00 경계)이 끝나기 전에 마감되는 복습 + 아침에 정한 새 단어 — 세션은 #/session 에서 한 번에.
 import { useCallback, useEffect, useState } from 'react'
-import { BottomSheet, Button, Card, Chip, ProgressBar, SegmentedControl, SegmentedControlItem, Skeleton } from '../k/index.tsx'
-import { IconChevronLeft, IconChevronRight } from '../k/icons.tsx'
-import type { PracticeMode, Settings, TodayResponse } from '../../shared/api.ts'
+import { BottomSheet, Button, Chip, ProgressBar, SegmentedControl, SegmentedControlItem, Skeleton, Switch } from '../k/index.tsx'
+import { IconChevronDown, IconChevronLeft, IconChevronRight } from '../k/icons.tsx'
+import type { DeckItem, PracticeMode, Settings, TodayResponse } from '../../shared/api.ts'
 import { api, errorText } from '../api.ts'
 import { fmtDay, studyDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { MODES } from '../practice.ts'
-import { navigate, useRoute } from '../router.ts'
-import { EXPR_PER_DAY, minutesFor, todayCounts } from '../session.ts'
+import { linkTo, navigate, useRoute } from '../router.ts'
+import { EXPR_PER_DAY, minutesFor, orderToday, todayCounts } from '../session.ts'
 import { MODE_NAME, T } from '../text.ts'
-import { CountUp, Emoji, ErrorBox, LangSwitch, Top, useToaster } from '../ui.tsx'
-import { getLang, tl, useLang } from '../lang.ts'
+import { CountUp, Emoji, ErrorBox, LangSheet, LangSwitch, Lemma, SpeakIcon, Top, useToaster } from '../ui.tsx'
+import { LANG_NAME, getLang, tl, useLang } from '../lang.ts'
 import { articleApi } from '../articles.ts'
 import { statusText } from './Read.tsx'
 import './read.css'
 import './today.css'
 import PushAsk from './PushAsk.tsx'
+
+/** 처음에 보이는 오늘 단어 줄 수(나머지는 「나머지 N개 보기」) */
+const LIST_FIRST = 10
 
 export default function Today({ onSettings }: { onSettings: (p: Partial<Settings>) => Promise<void> }) {
   // 알림의 빈칸 문제 링크(?first=)는 세션으로 바로
@@ -30,15 +34,22 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
   const today = useAsync(async () => ({ lang, t: await (first ? new Promise<TodayResponse>(() => {}) : api.today()) }), [lang])
   const [sheet, setSheet] = useState(false)
   const closeSheet = useCallback(() => setSheet(false), [])
+  const [langOpen, setLangOpen] = useState(false)
+  const closeLang = useCallback(() => setLangOpen(false), [])
   // 언어를 바꾼 직후엔 옛 언어 몫을 감춘다
   const d = today.data?.lang === lang ? today.data.t : undefined
   // 영어 단어가 하나도 없으면 첫 사용 빈 화면(넣는 길은 2단계)
   const noWords = lang === 'en' && d?.lang_words === 0
   return (
     <>
-      <Top title={T.today} actions />
+      <Top title="" actions />
       <main className="page td">
-        <LangSwitch />
+        <h1 className="k-ltitle">
+          <button type="button" className="k-ltitle-btn" data-lang-title aria-haspopup="dialog" aria-label={`공부할 언어, ${LANG_NAME[lang]}`} onClick={() => setLangOpen(true)}>
+            {LANG_NAME[lang]}
+            <IconChevronDown size={24} />
+          </button>
+        </h1>
         <PushAsk />
         {noWords ? (
           <div className="empty">
@@ -47,26 +58,35 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
             <p>넣은 단어만 공부해요</p>
           </div>
         ) : d ? (
-          <PlanCard key={d.date + lang} d={d} onSettings={onSettings} onChanged={today.reload} />
+          <Plan key={d.date + lang} d={d} onSettings={onSettings} onChanged={today.reload} />
         ) : today.error ? (
           <ErrorBox error={today.error} onRetry={today.reload} />
         ) : (
           <Skeleton variant="rectangle" width="100%" height={184} radius={12} />
         )}
-        <WeekRow doneToday={(d?.plan.done ?? 0) > 0} />
-        {/* 오늘의 기사 · 표현은 독일어 기사에서 온 것 */}
-        {lang === 'de' && <ArticleSlot />}
-        {!noWords && (
-          <div className="td-more">
-            <Button size="large" variant="outlined" color="primary" onClick={() => navigate('/session?more=1')}>
-              {T.more10}
-            </Button>
-            <Button size="large" variant="outlined" color="assistive" onClick={() => setSheet(true)}>
-              {T.practice} <IconChevronRight size={18} aria-hidden />
-            </Button>
-          </div>
-        )}
+        <ul className="k-list td-more">
+          <WeekRow doneToday={(d?.plan.done ?? 0) > 0} />
+          {/* 오늘의 기사 · 표현은 독일어 기사에서 온 것 */}
+          {lang === 'de' && <ArticleSlot />}
+          {!noWords && (
+            <>
+              <li>
+                <button type="button" className="k-row td-link" onClick={() => navigate('/session?more=1')}>
+                  <span className="k-row-main">{T.more10}</span>
+                  <IconChevronRight className="k-row-end" size={20} aria-hidden />
+                </button>
+              </li>
+              <li>
+                <button type="button" className="k-row td-link" onClick={() => setSheet(true)}>
+                  <span className="k-row-main">{T.practice}</span>
+                  <IconChevronRight className="k-row-end" size={20} aria-hidden />
+                </button>
+              </li>
+            </>
+          )}
+        </ul>
       </main>
+      <LangSheet open={langOpen} onClose={closeLang} />
       <PracticeSheet open={sheet} studiedToday={(d?.plan.done ?? 0) > 0} onClose={closeSheet} />
     </>
   )
@@ -88,21 +108,21 @@ function WeekRow({ doneToday }: { doneToday: boolean }) {
   const lastWeek = Array.from({ length: 7 }, (_, i) => addDay(monday, i - 7)).filter(studied).length
   const label = thisWeek > 0 ? `이번 주 ${thisWeek}일 공부` : `지난주 ${lastWeek}일 공부, 이번 주는 오늘부터`
   return (
-    <section className="td-week" aria-label="이번 주">
-      <p className="td-week-t">{st.data || doneToday ? label : '이번 주'}</p>
+    <li className="k-row td-week" aria-label="이번 주">
+      <span className="k-row-main">{st.data || doneToday ? label : '이번 주'}</span>
       <ol className="td-dots">
         {days.map(({ w, day }) => (
           <li key={day} className={(studied(day) ? 'on ' : '') + (day === today ? 'now ' : '') + (day > today ? 'future' : '')}>
             <i aria-hidden />
-            <span>{w}<span className="sr-only">{studied(day) ? ' 공부함' : day > today ? '' : ' 안 함'}</span></span>
+            <span className="sr-only">{w}{studied(day) ? ' 공부함' : day > today ? '' : ' 안 함'}</span>
           </li>
         ))}
       </ol>
-    </section>
+    </li>
   )
 }
 
-/** 오늘의 기사 카드 + 표현 복습(v11 4단계). 기사가 없으면(평일 11시 전 첫 주 등) 아무것도 안 그린다 */
+/** 오늘의 기사 줄 + 표현 복습 줄(v11 4단계). 기사가 없으면(평일 11시 전 첫 주 등) 아무것도 안 그린다 */
 function ArticleSlot() {
   const [t, setT] = useState<Awaited<ReturnType<typeof articleApi.today>> | null>(null)
   const [due, setDue] = useState(0)
@@ -118,30 +138,57 @@ function ArticleSlot() {
   return (
     <>
       {a ? (
-        <button type="button" className="rd-row td-article" onClick={() => navigate(`/article/${a.id}`)}>
-          <span>
-            <small>{t?.is_today ? '오늘의 기사' : '지난 평일 기사'} · 약 {Math.max(2, Math.round(a.words / 35))}분 · {statusText(a)}</small>
-            <b className="td-art-t" lang="de">{a.title}</b>
-          </span>
-          <IconChevronRight />
-        </button>
+        <li>
+          <button type="button" className="k-row td-article" onClick={() => navigate(`/article/${a.id}`)}>
+            <span className="k-row-main">
+              <b className="td-art-t" lang="de">{a.title}</b>
+              <span className="k-row-meta">
+                {t?.is_today ? '오늘의 기사' : '지난 평일 기사'}, 약 {Math.max(2, Math.round(a.words / 35))}분, {statusText(a)}
+              </span>
+            </span>
+            <IconChevronRight className="k-row-end" size={20} aria-hidden />
+          </button>
+        </li>
       ) : null}
       {due ? (
-        <button type="button" className="rd-row" onClick={() => navigate('/expressions')}>
-          <span>
-            <b>표현 복습 {due >= 10 ? '10개+' : `${due}개`}</b>
-            <small>기사에서 저장한 표현</small>
-          </span>
-          <IconChevronRight />
-        </button>
+        <li>
+          <button type="button" className="k-row" onClick={() => navigate('/expressions')}>
+            <span className="k-row-main">
+              <span>표현 복습 {due >= 10 ? '10개+' : `${due}개`}</span>
+              <span className="k-row-meta">기사에서 저장한 표현</span>
+            </span>
+            <IconChevronRight className="k-row-end" size={20} aria-hidden />
+          </button>
+        </li>
       ) : null}
     </>
   )
 }
 
-function PlanCard({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: Partial<Settings>) => Promise<void>; onChanged: () => void }) {
+/** 오늘 단어 한 줄: 관사 색 단어 · 뜻 · 예문 한 줄(회색) · 듣기. 줄을 누르면 단어 상세 */
+function WordRow({ it }: { it: DeckItem }) {
+  const w = it.word
+  return (
+    <li className="k-row td-w">
+      <a className="k-row-main td-w-main" {...linkTo('/word/' + w.id)}>
+        <Lemma word={w} className="td-lemma" />
+        <span className="td-mean">{w.gloss_ko ?? T.meaningPending}</span>
+        {w.example_de && (
+          <span className="k-row-meta td-ex" lang={w.lang === 'en' ? 'en' : 'de'}>
+            {w.example_de}
+          </span>
+        )}
+      </a>
+      <SpeakIcon word={w} />
+    </li>
+  )
+}
+
+/** 오늘 몫: 요약 두 줄 · 오늘 단어 줄 · 아래 고정 「시작」 · 복습만 · (끝났으면) O X · 새 단어 +5 */
+function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: Partial<Settings>) => Promise<void>; onChanged: () => void }) {
   const toast = useToaster()
   const [busy, setBusy] = useState(false)
+  const [all, setAll] = useState(false)
   const left = d.due.length + d.fresh.length
   const { total, done, extra, extra_max } = d.plan
   const reviewOnly = d.settings.review_only_day === d.date
@@ -170,111 +217,108 @@ function PlanCard({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: 
       if (t.plan.extra === extra) toast(T.newPlusNone, 'cautionary')
       onChanged()
     } catch (e) {
-      toast(`${T.newPlusFail} · ${errorText(e)}`, 'negative')
+      toast(`${T.newPlusFail}, ${errorText(e)}`, 'negative')
     } finally {
       setBusy(false)
     }
   }
-  const reviewOnlyChip = (d.fresh.length > 0 || reviewOnly) && (
-    <Chip className="td-ro" active={reviewOnly} aria-pressed={reviewOnly} onClick={() => setReviewOnly(!reviewOnly)}>
-      {T.reviewOnly}
-    </Chip>
+  const reviewOnlyRow = (
+    <ul className="k-list">
+      <li className="k-row td-switch">
+        <span className="k-row-main">{T.reviewOnly}</span>
+        <Switch aria-label={T.reviewOnly} checked={reviewOnly} onCheckedChange={(on) => void setReviewOnly(on)} />
+      </li>
+    </ul>
   )
-  const awayNote = away && <p className="small muted">{T.away(fmtDay(away))}</p>
+  const awayNote = away && <p className="td-sub">{T.away(fmtDay(away))}</p>
 
-  // 남은 카드가 있음 → 시작 · 이어서
+  // 남은 카드가 있음 → 오늘 단어 줄 · 시작(이어서)
   if (left > 0) {
+    const steps = [
+      c.review > 0 && `${T.stepReview} ${c.review}`,
+      c.fresh > 0 && `${T.stepNew} ${c.fresh}`,
+      c.quiz > 0 && `${T.stepQuiz} ${c.quiz}`,
+      exprN > 0 && `표현 ${exprN}`,
+    ].filter(Boolean)
+    const items = orderToday(d)
+    const shown = all ? items : items.slice(0, LIST_FIRST)
     return (
-      <Card className="td-plan" aria-label={T.plan}>
-        <div className="td-head">
-          <h1>{T.planMin(minutesFor(left, d.sec_per_card))}</h1>
-          {reviewOnlyChip}
-        </div>
-        {/* 쉰 다음 날 복습 상한(v13 L2) */}
-        {d.plan.deferred ? <p className="small muted">쉰 다음 날이라 복습은 40장까지 · 나머지 {d.plan.deferred}장은 내일부터</p> : null}
-        <ul className="td-steps" aria-label="단계">
-          {c.review > 0 && (
-            <li>
-              {T.stepReview} <b className="num">{c.review}</b>
-            </li>
+      <>
+        <section className="td-sum" aria-label={T.plan}>
+          <p className="td-sum-t">{T.planCount(left, minutesFor(left, d.sec_per_card))}</p>
+          {steps.length > 0 && <p className="td-sub">{steps.join(', ')}</p>}
+          {/* 쉰 다음 날 복습 상한(v13 L2) */}
+          {d.plan.deferred ? <p className="td-sub">쉰 다음 날이라 복습은 40장까지, 나머지 {d.plan.deferred}장은 내일부터</p> : null}
+          {done > 0 && (
+            <div className="td-prog">
+              <ProgressBar value={done / Math.max(1, total)} label={`${T.plan} ${total}장 중 ${done}장 끝`} />
+              <span className="td-sub num">{T.planProgress(done, total)}</span>
+            </div>
           )}
-          {c.fresh > 0 && (
+          {awayNote}
+        </section>
+        <ul className="k-list td-words" aria-label="오늘 볼 단어">
+          {shown.map((it) => (
+            <WordRow key={it.word.id} it={it} />
+          ))}
+          {items.length > shown.length && (
             <li>
-              {T.stepNew} <b className="num">{c.fresh}</b>
-            </li>
-          )}
-          {c.quiz > 0 && (
-            <li>
-              {T.stepQuiz} <b className="num">{c.quiz}</b>
-            </li>
-          )}
-          {exprN > 0 && (
-            <li>
-              표현 <b className="num">{exprN}</b>
+              <button type="button" className="k-row td-all" onClick={() => setAll(true)}>
+                <span className="k-row-main">나머지 {items.length - shown.length}개 보기</span>
+                <IconChevronDown className="k-row-end" size={20} aria-hidden />
+              </button>
             </li>
           )}
         </ul>
-        {done > 0 && (
-          <div className="td-prog">
-            <ProgressBar value={done / Math.max(1, total)} label={`${T.plan} ${total}장 중 ${done}장 끝`} />
-            <span className="small num">
-              {done} / {total}
-            </span>
-          </div>
-        )}
-        {awayNote}
-        <Button fullWidth size="large" onClick={() => navigate('/session')}>
-          {done > 0 ? T.resume : T.start}
-        </Button>
-      </Card>
+        <div className="k-dock">
+          <Button fullWidth size="large" onClick={() => navigate('/session')}>
+            {done > 0 ? T.resume : T.start}
+          </Button>
+        </div>
+        {(d.fresh.length > 0 || reviewOnly) && reviewOnlyRow}
+      </>
     )
   }
 
-  // 오늘 몫 끝(또는 처음부터 없음) → O · X · 내일 복습 · 새 단어 +5
+  // 오늘 몫 끝(또는 처음부터 없음) → O · X · 내일 복습 · 표현 복습 · 새 단어 +5
   const ended = total > 0
   return (
-    <Card className="td-plan" aria-label={T.plan}>
-      <div className="td-head">
-        <h1>{ended ? T.planDone : T.planEmpty}</h1>
-        {!ended && reviewOnlyChip}
-      </div>
-      {ended ? (
-        <p className="td-ox">
-          <span className="o">
-            {T.o} <b className="num">{d.ratings.good}</b>
-          </span>
-          <span className="x">
-            {T.x} <b className="num">{d.ratings.again}</b>
-          </span>
-          <span className="small muted">
-            <Tomorrow />
-          </span>
-        </p>
-      ) : (
-        <p className="small">{reviewOnly ? T.planEmptyReviewOnly : T.planEmptyDesc}</p>
-      )}
-      {awayNote}
+    <>
+      <section className="td-sum" aria-label={T.plan}>
+        <p className="td-sum-t">{ended ? T.planDone : T.planEmpty}</p>
+        {ended ? (
+          <p className="td-sub td-ox">
+            {T.o} <b className="num">{d.ratings.good}</b>, {T.x} <b className="num">{d.ratings.again}</b>, <Tomorrow />
+          </p>
+        ) : (
+          <p className="td-sub">{reviewOnly ? T.planEmptyReviewOnly : T.planEmptyDesc}</p>
+        )}
+        {awayNote}
+      </section>
       {exprN > 0 && (
         // 카드는 끝났어도 오늘 표현 복습이 남았으면 세션으로(카드가 없으면 표현부터)
-        <Button fullWidth size="large" onClick={() => navigate('/session')}>
-          표현 복습 {exprN}개
-        </Button>
+        <div className="k-dock">
+          <Button fullWidth size="large" onClick={() => navigate('/session')}>
+            표현 복습 {exprN}개
+          </Button>
+        </div>
       )}
-      {reviewOnly ? (
-        <Button fullWidth variant="outlined" color="primary" onClick={() => setReviewOnly(false)}>
-          {T.reviewOnly} · 끄기
-        </Button>
-      ) : (
-        extra < extra_max && (
-          <>
-            <Button fullWidth variant="outlined" color="primary" loading={busy} onClick={more}>
-              {T.newPlus}
-            </Button>
-            <p className="small muted center">{T.newPlusNote(extra, extra_max)}</p>
-          </>
-        )
-      )}
-    </Card>
+      {reviewOnly
+        ? reviewOnlyRow
+        : extra < extra_max && (
+            <ul className="k-list">
+              <li>
+                <button type="button" className="k-row" disabled={busy} aria-busy={busy || undefined} onClick={more}>
+                  <span className="k-row-main">
+                    <span>{T.newPlus}</span>
+                    <span className="k-row-meta">{T.newPlusNote(extra, extra_max)}</span>
+                  </span>
+                  {busy ? <span className="k-spin k-row-end" aria-hidden /> : <IconChevronRight className="k-row-end" size={20} aria-hidden />}
+                </button>
+              </li>
+            </ul>
+          )}
+    </>
   )
 }
 

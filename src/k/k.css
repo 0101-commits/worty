@@ -122,4 +122,14 @@ button.k-row:active, a.k-row:active { background: var(--g5); }
 .k-row-meta { color: var(--g60); font-size: var(--fs-sm); }
 .k-row-end { flex: none; display: flex; align-items: center; gap: var(--sp-1); color: var(--g60); font-size: var(--fs-sm); align-self: center; }
 .k-group-title { margin: var(--sp-5) 0 0; padding: 0 0 var(--sp-2); font-size: var(--fs-sm); font-weight: 700; color: var(--g60); }
+/* D2(2026-12-03): 큰 제목 속 ▾ 단추(언어 고르기) · 언어 시트 줄 · 듣기 아이콘 */
+.k-ltitle-btn { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--tap); margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.k-ltitle-btn svg { color: var(--g60); flex: none; }
+.k-ltitle-btn.sm { min-height: 44px; font-size: var(--fs-sm); font-weight: 500; color: var(--g60); }
+.lang-opt { align-items: center; font-size: var(--fs-body); cursor: pointer; }
+.lang-opt.on { font-weight: 700; }
+.lang-opt .k-row-end { color: var(--g90); }
+.speak-ic { flex: none; color: var(--g70); }
+/* 관사 글자는 단어와 한 줄 — read.css 의 기사 틀 .art { display: flex } 와 이름이 겹쳐 관사가 따로 한 줄을 차지했다 */
+.lemma > .art { display: inline; }
 .k-dock { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); padding: var(--sp-3) 0; background: var(--g0); z-index: 5; }

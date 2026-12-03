@@ -200,7 +200,8 @@ try {
         if (langSpec) {
           // 영어 화면 내용 검사: 언어 고르기에서 영어가 골라져 있고, 독일어 전용(관사 색 · 오늘의 기사)이 없다
           const en = await page.evaluate(() => ({
-            on: [...document.querySelectorAll('[role=radio][aria-checked=true]')].map((e) => e.textContent).join('|'),
+            // D2: 언어 고르기는 큰 제목 ▾(data-lang-title) — 시트가 닫혀 있으면 radio 가 없다
+            on: [...document.querySelectorAll('[role=radio][aria-checked=true], [data-lang-title]')].map((e) => e.textContent).join('|'),
             art: document.querySelectorAll('.td-article, .fc-art, .art.der, .art.die, .art.das').length,
             empty: document.querySelector('.empty h2')?.textContent ?? '',
             emptyP: document.querySelector('.empty p')?.textContent ?? '',
