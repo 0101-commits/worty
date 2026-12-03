@@ -13,8 +13,13 @@ export interface WordPart {
   link?: boolean;
 }
 
+/** 단어 언어(v15 L1): de = 독일어, en = 영어 */
+export type Lang = 'de' | 'en';
+
 export interface Word {
   id: string;
+  /** 없으면 독일어 */
+  lang?: Lang;
   lemma: string;
   pos: Pos;
   gender: string | null;

@@ -39,7 +39,7 @@ async function deckStatus(db: D1Database, lesson: unknown) {
   const lemmas = [...new Set(g.map((x) => String(x?.lemma ?? '')).filter(Boolean))].slice(0, 60);
   if (!lemmas.length) return {};
   const r = await db
-    .prepare(`SELECT w.id, w.lemma, w.level, c.reps FROM words w LEFT JOIN cards c ON c.word_id = w.id WHERE w.lemma IN (${lemmas.map(() => '?').join(',')})`)
+    .prepare(`SELECT w.id, w.lemma, w.level, c.reps FROM words w LEFT JOIN cards c ON c.word_id = w.id WHERE w.lang = 'de' AND w.lemma IN (${lemmas.map(() => '?').join(',')})`)
     .bind(...lemmas)
     .all<{ id: string; lemma: string; level: string; reps: number | null }>();
   return Object.fromEntries(r.results.map((x) => [x.lemma, { id: x.id, level: x.level, learned: Number(x.reps ?? 0) > 0 }]));

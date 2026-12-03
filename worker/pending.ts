@@ -29,7 +29,7 @@ interface Meta {
 
 /** 대기 그림 맡기기. 같은 단어를 또 맡기면 덮어쓴다 */
 export async function putPending({ req, env, url, params: [id] }: Ctx): Promise<Response> {
-  const word = await env.DB.prepare('SELECT id FROM words WHERE id = ?').bind(id).first();
+  const word = await env.DB.prepare("SELECT id FROM words WHERE id = ? AND lang = 'de'").bind(id).first();
   if (!word) throw new HttpError(404, 'not_found');
   if (!(req.headers.get('content-type') ?? '').startsWith('image/webp')) throw new HttpError(415, 'image/webp only');
   const bytes = await req.arrayBuffer();

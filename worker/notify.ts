@@ -127,6 +127,14 @@ export function pickCloze(items: DeckItem[]): Cloze | null {
   return null;
 }
 
+/** 영어 오늘 카드 수(v15). 영어 단어가 하나도 없으면 오늘 몫을 만들지도 않는다(day_plans 에 빈 줄도 안 남김) */
+async function englishToday(env: Env, now: Date): Promise<number> {
+  const has = await env.DB.prepare("SELECT 1 AS x FROM words WHERE lang = 'en' LIMIT 1").first();
+  if (!has) return 0;
+  const t = await buildToday(env.DB, await loadSettings(env.DB, 'en'), now, 'en');
+  return t.due.length + t.fresh.length;
+}
+
 /** 채점한 학습일 최근 2개 → 쉰 날(A3). 휴가 기간은 세지 않는다 */
 async function restNow(env: Env, day: string, settings: Settings): Promise<Rest> {
   const { results } = await env.DB.prepare(
@@ -150,7 +158,8 @@ export async function runMorning(env: Env, now: Date = new Date(), opts: { dry?:
   const imageUrl = withImage ? `${env.APP_URL}/img/${withImage.word.id}.webp` : null;
   const title = morningTitle({ n: items.length, md: monthDay(day), ...rest, seed: seedOf(day) });
   if (opts.dry) return { dry: { kind: 'morning', n: items.length, title, cloze: !!cloze } };
-  return dispatch(env, 'morning', day, (n) => morningPayload({ day, items, total: items.length, appUrl: env.APP_URL, imageUrl, cloze, n, title }), now, settings.discord_on);
+  const en = await englishToday(env, now);
+  return dispatch(env, 'morning', day, (n) => morningPayload({ day, items, total: items.length, appUrl: env.APP_URL, imageUrl, cloze, n, title, en }), now, settings.discord_on);
 }
 
 /** 저녁 알림 조건(A2). null = 보냄, 문자열 = 건너뛴 이유 */
@@ -198,7 +207,8 @@ export async function runEvening(
   const title = eveningTitle({ n: remaining, rest: rest.rest, studiedToday: reviewedToday > 0, seed: seedOf(day) });
   if (opts.dry) return { dry: { kind, n: remaining, title } };
   const sec = await secPerCard(env.DB, now);
-  return dispatch(env, kind, day, (n) => eveningPayload({ remaining, minutes: minutesFor(remaining, sec), appUrl: env.APP_URL, n, title }), now, settings.discord_on);
+  const en = await englishToday(env, now);
+  return dispatch(env, kind, day, (n) => eveningPayload({ remaining, minutes: minutesFor(remaining, sec), appUrl: env.APP_URL, n, title, en }), now, settings.discord_on);
 }
 
 /** 「1시간 뒤」 를 받을 수 있는지: 그날(학습일) 저녁 통이고, 미룬 통이 아직 없고, 1시간 뒤가 23:30 KST 를 넘지 않을 때 */

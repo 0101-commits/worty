@@ -3,8 +3,8 @@
 //   POST /api/articles/:id/add-word — 기사 공부 자료의 낱말(뜻·품사·관사·레벨)과 그 문장을 예문으로 단어장에 바로 넣고 오늘 공부로
 //   GET  /api/lookup?form=…         — 본문 낱말(활용형)로 단어장 찾기(어미 떼기 · 과거분사 되돌리기, 정확히 같은 기본형만)
 // SQL 은 D1·Postgres 공용 꼴. 시험: tests/study.test.mjs
-import type { AddFromArticleResponse, LookupResponse, StudyTodayResponse } from '../shared/api.ts';
-import { ensurePlan, loadSettings } from './deck.ts';
+import type { AddFromArticleResponse, Lang, LookupResponse, StudyTodayResponse } from '../shared/api.ts';
+import { ensurePlan, loadSettings, planKey } from './deck.ts';
 import type { Env } from './env.ts';
 import { HttpError, bad } from './http.ts';
 import { clearMemo } from './memo.ts';
@@ -21,8 +21,9 @@ interface Ctx {
 
 /** 카드 하나를 오늘 공부에 넣는다. 쉬게 한 카드는 다시 깨운다 */
 export async function studyToday(db: D1Database, wordId: string, now: Date = new Date()): Promise<StudyTodayResponse> {
-  const card = await db.prepare('SELECT state, due, suspended FROM cards WHERE word_id = ?').bind(wordId).first<{ state: number; due: string; suspended: number }>();
+  const card = await db.prepare('SELECT c.state, c.due, c.suspended, w.lang FROM cards c JOIN words w ON w.id = c.word_id WHERE c.word_id = ?').bind(wordId).first<{ state: number; due: string; suspended: number; lang: string }>();
   if (!card) throw new HttpError(404, 'not_found');
+  const lang: Lang = card.lang === 'en' ? 'en' : 'de';
   const woke = Number(card.suspended) === 1;
   if (woke) {
     await db.prepare('UPDATE cards SET suspended = 0, suspended_at = NULL WHERE word_id = ?').bind(wordId).run();
@@ -30,14 +31,15 @@ export async function studyToday(db: D1Database, wordId: string, now: Date = new
   }
   const date = studyDay(now);
   if (Number(card.state) === 0) {
-    const settings = await loadSettings(db);
+    const settings = await loadSettings(db, lang);
+    const key = planKey(date, lang);
     for (let attempt = 0; attempt < 3; attempt++) {
-      const plan = await ensurePlan(db, settings, date);
+      const plan = await ensurePlan(db, settings, date, lang);
       if (plan.fresh.includes(wordId)) return { ok: true, mode: woke ? 'new' : 'already' };
       // 맨 앞에: 밀린 복습이 많아 새 단어 자리가 줄어도(freshAllowance) 이 단어는 남게
       const r = await db
         .prepare('UPDATE day_plans SET fresh = ?, extra = extra + 1 WHERE day = ? AND extra = ? AND fresh = ?')
-        .bind(JSON.stringify([wordId, ...plan.fresh]), date, plan.extra, JSON.stringify(plan.fresh))
+        .bind(JSON.stringify([wordId, ...plan.fresh]), key, plan.extra, JSON.stringify(plan.fresh))
         .run();
       if (r.meta.changes) {
         clearMemo(db);
@@ -69,7 +71,7 @@ export async function addFromArticle(db: D1Database, articleId: number, lemma: u
   const g = l?.glossary?.find((x) => x.lemma === lemma);
   if (!g) throw bad('not_in_lesson');
   const pos = POS_OK.has(g.pos) ? g.pos : 'other';
-  let have = await db.prepare('SELECT id FROM words WHERE lemma = ? AND pos = ?').bind(g.lemma, pos).first<{ id: string }>();
+  let have = await db.prepare("SELECT id FROM words WHERE lang = 'de' AND lemma = ? AND pos = ?").bind(g.lemma, pos).first<{ id: string }>();
   let created = false;
   if (!have) {
     const s = l?.sentences?.find((x) => x.de.includes(g.form));
@@ -77,7 +79,7 @@ export async function addFromArticle(db: D1Database, articleId: number, lemma: u
       await insertWords(db, [
         {
           lemma: g.lemma, pos, gender: pos === 'noun' && ['der', 'die', 'das'].includes(String(g.gender)) ? g.gender : null,
-          level: ['B1', 'B2', 'C1'].includes(g.level) ? g.level : 'B2', level_src: 'mine',
+          level: ['B1', 'B2', 'C1'].includes(g.level) ? g.level : 'B2', level_src: 'mine', lang: 'de', source: 'mine',
           gloss_ko: g.gloss_ko, gloss_status: 'generated',
           example_de: s?.de ?? null, example_ko: s?.ko ?? null, example_src: s ? `article:${articleId}` : null,
           pinned: 1,
@@ -85,9 +87,9 @@ export async function addFromArticle(db: D1Database, articleId: number, lemma: u
       ]);
     } catch (e) {
       // 두 번 눌렀거나 매일 작업과 겹쳐 같은 번호를 잡았으면(기본키 충돌) 먼저 들어간 단어를 쓴다
-      if (!(await db.prepare('SELECT id FROM words WHERE lemma = ? AND pos = ?').bind(g.lemma, pos).first())) throw e;
+      if (!(await db.prepare("SELECT id FROM words WHERE lang = 'de' AND lemma = ? AND pos = ?").bind(g.lemma, pos).first())) throw e;
     }
-    have = await db.prepare('SELECT id FROM words WHERE lemma = ? AND pos = ?').bind(g.lemma, pos).first<{ id: string }>();
+    have = await db.prepare("SELECT id FROM words WHERE lang = 'de' AND lemma = ? AND pos = ?").bind(g.lemma, pos).first<{ id: string }>();
     if (!have) throw new HttpError(500, 'insert_failed');
     created = true;
     // 「내가 넣은 단어」 목록에도 남긴다(넣은 날 · 출처 기사)
@@ -140,7 +142,7 @@ export async function lookup(db: D1Database, form: string): Promise<LookupRespon
   const r = await db
     .prepare(
       `SELECT w.id, w.lemma, w.pos, w.gender, w.gloss_ko, w.level, c.state, c.reps, c.suspended FROM words w LEFT JOIN cards c ON c.word_id = w.id
-       WHERE w.lemma IN (${all.map(() => '?').join(',')})`,
+       WHERE w.lang = 'de' AND w.lemma IN (${all.map(() => '?').join(',')})`,
     )
     .bind(...all)
     .all<{ id: string; lemma: string; pos: string; gender: string | null; gloss_ko: string | null; level: string; state: number | null; reps: number | null; suspended: number | null }>();

@@ -96,6 +96,8 @@ export function morningPayload(p: {
   n?: number;
   /** 쉰 날에 따른 제목(shared/copy.ts morningTitle). 없으면 「오늘 카드 N · 월/일」 */
   title?: string;
+  /** 영어 오늘 카드 수(v15). 1 이상일 때만 영어 줄을 덧붙인다 */
+  en?: number;
 }): Payload {
   const head = `**${p.title ?? `오늘 카드 ${p.total} · ${monthDay(p.day)}`}**`;
   let content: string;
@@ -111,6 +113,7 @@ export function morningPayload(p: {
     content = [head, ...lines].join('\n');
     button = `카드 ${p.total}장 시작`;
   }
+  if (p.en && p.en > 0) content += `\n영어 카드 ${p.en}장`;
   return wrap([
     ...(p.imageUrl ? [gallery(p.imageUrl)] : []),
     text(content),
@@ -124,9 +127,9 @@ export function minutesFor(remaining: number, sec?: number | null): number {
   return Math.max(1, Math.ceil((remaining * (sec || 6)) / 60));
 }
 
-export function eveningPayload(p: { remaining: number; minutes: number; appUrl: string; n?: number; title?: string }): Payload {
+export function eveningPayload(p: { remaining: number; minutes: number; appUrl: string; n?: number; title?: string; en?: number }): Payload {
   return wrap([
-    text(`**${p.title ?? `카드 ${p.remaining}장 남았어요`}**\n약 ${p.minutes}분이면 끝나요. 내일로 넘기면 복습이 쌓여요.`),
+    text(`**${p.title ?? `카드 ${p.remaining}장 남았어요`}**\n약 ${p.minutes}분이면 끝나요. 내일로 넘기면 복습이 쌓여요.${p.en && p.en > 0 ? `\n영어 카드 ${p.en}장` : ''}`),
     separator(),
     linkButton('이어서', todayLink(p.appUrl, { n: p.n })),
   ]);

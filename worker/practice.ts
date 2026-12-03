@@ -1,6 +1,6 @@
 // 더 공부하기(기획 v8 과제 4): 연습 재료 고르기 · 결과 적기.
 // 결과는 practice 표에 적고, 틀린 단어는 「아직 잘 모르는 단어」로 — 카드에 「다시」 채점(2026-10-27 기능 검토, D4 「FSRS 미반영」을 바꿈).
-import type { Card, PracticeMode, PracticeResponse, PracticeResultsRequest, PracticeSaveResponse, Settings } from '../shared/api.ts';
+import type { Card, Lang, PracticeMode, PracticeResponse, PracticeResultsRequest, PracticeSaveResponse, Settings } from '../shared/api.ts';
 import { ITEM_SELECT, PRACTICE_SESSION, levelsFor, rowToItem } from './deck.ts';
 import { WEAK_LAPSES, applyRating } from './fsrs.ts';
 import { bad } from './http.ts';
@@ -28,6 +28,7 @@ export async function practiceItems(
   scope: string | null,
   n: number,
   now: Date = new Date(),
+  lang: Lang = 'de',
 ): Promise<PracticeResponse> {
   const take = Math.min(100, n * 2);
   const day = studyDay(now);
@@ -38,32 +39,33 @@ export async function practiceItems(
       ? db
           .prepare(
             `SELECT ${ITEM_SELECT} FROM words w JOIN cards c ON c.word_id = w.id
-             WHERE c.suspended = 0 AND w.id IN (SELECT word_id FROM practice WHERE at >= ? GROUP BY word_id HAVING max(id) = max(CASE WHEN correct = 0 THEN id END))
+             WHERE c.suspended = 0 AND w.lang = ? AND w.id IN (SELECT word_id FROM practice WHERE at >= ? GROUP BY word_id HAVING max(id) = max(CASE WHEN correct = 0 THEN id END))
              ORDER BY random() LIMIT ?`,
           )
-          .bind(studyDayStartUtc(addDays(day, -(WRONG_DAYS - 1))), take)
+          .bind(lang, studyDayStartUtc(addDays(day, -(WRONG_DAYS - 1))), take)
       : db
           .prepare(
             `SELECT ${ITEM_SELECT} FROM words w JOIN cards c ON c.word_id = w.id
-             WHERE c.state IN (1, 2, 3) AND c.suspended = 0${since ? ' AND c.last_review >= ?' : ''}
+             WHERE c.state IN (1, 2, 3) AND c.suspended = 0 AND w.lang = ?${since ? ' AND c.last_review >= ?' : ''}
              ORDER BY CASE WHEN c.lapses < ${WEAK_LAPSES} THEN 1 WHEN (SELECT count(*) FROM cards c2 WHERE c2.state IN (1, 2, 3) AND c2.suspended = 0 AND c2.lapses >= ${WEAK_LAPSES}${since ? ' AND c2.last_review >= ?' : ''}
+               AND c2.word_id IN (SELECT id FROM words WHERE lang = ?)
                AND (c2.lapses > c.lapses OR (c2.lapses = c.lapses AND c2.word_id < c.word_id))) < ? THEN 2 ELSE 0 END DESC, random() LIMIT ?`,
           )
-          .bind(...(since ? [since, since, Math.ceil(take / 2), take] : [Math.ceil(take / 2), take]));
+          .bind(...(since ? [lang, since, since, lang, Math.ceil(take / 2), take] : [lang, lang, Math.ceil(take / 2), take]));
   const [it, learned, more] = await db.batch([
     items,
     db
       .prepare(
         `SELECT w.id, w.lemma, w.pos, w.gender, w.gloss_ko FROM words w JOIN cards c ON c.word_id = w.id
-         WHERE c.state IN (1, 2, 3) AND w.gloss_ko IS NOT NULL ORDER BY random() LIMIT ?`,
+         WHERE c.state IN (1, 2, 3) AND w.lang = ? AND w.gloss_ko IS NOT NULL ORDER BY random() LIMIT ?`,
       )
-      .bind(POOL_LEARNED),
+      .bind(lang, POOL_LEARNED),
     db
       .prepare(
         `SELECT w.id, w.lemma, w.pos, w.gender, w.gloss_ko FROM words w JOIN cards c ON c.word_id = w.id
-         WHERE c.state = 0 AND w.gloss_ko IS NOT NULL AND w.level IN (${levels.map(() => '?').join(',')}) ORDER BY w.seq LIMIT ?`,
+         WHERE c.state = 0 AND w.lang = ? AND w.gloss_ko IS NOT NULL${lang === 'en' ? '' : ` AND w.level IN (${levels.map(() => '?').join(',')})`} ORDER BY w.seq LIMIT ?`,
       )
-      .bind(...levels, POOL_MORE),
+      .bind(lang, ...(lang === 'en' ? [] : levels), POOL_MORE),
   ]);
   const plain = (r: D1Result) => (r.results as Record<string, unknown>[]).map((x) => ({ ...x }));
   return {

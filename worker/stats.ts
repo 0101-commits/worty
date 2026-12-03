@@ -1,6 +1,6 @@
 // v11 단어 · 기록 화면용 질의: 기록 요약(이번 주 · 달력 · 자주 틀린 단어 · 복습 예정 · 진도), 단어 바로가기 숫자, 카드 제외.
 // SQL 은 D1(SQLite)·Postgres 공용 꼴 — 다른 곳만 db.ts 도우미. 시험: tests/v11-phase3.test.mjs · tests/pg-backend.test.mjs.
-import type { Level, Pos, RecordsResponse, WordsCountsResponse } from '../shared/api.ts';
+import type { Lang, Level, Pos, RecordsResponse, WordsCountsResponse } from '../shared/api.ts';
 import type { Env } from './env.ts';
 import { DAY_START_H, addDays, studyDay, studyDayStartUtc } from './time.ts';
 import { dayOf } from './db.ts';
@@ -13,6 +13,9 @@ interface Ctx {
   url: URL;
   params: string[];
 }
+
+/** 요청의 ?lang=de|en(없거나 모르는 값이면 독일어) */
+export const langOf = (url: URL): Lang => (url.searchParams.get('lang') === 'en' ? 'en' : 'de');
 
 /** 자주 틀림 = 잊은 횟수 2 이상 */
 export const WEAK_MIN = 2;
@@ -28,15 +31,16 @@ export function weekStart(day: string): string {
 }
 
 /** GET /api/words/counts — 바로가기 칩 숫자(자주 틀림 · 이번 주). 120초 기억 */
-export async function wordsCounts({ env }: Ctx): Promise<Response> {
+export async function wordsCounts({ env, url }: Ctx): Promise<Response> {
   const day = studyDay();
-  const out = await memo(env.DB, `words-counts|${day}`, 120_000, async () => {
+  const lang = langOf(url);
+  const out = await memo(env.DB, `words-counts|${day}|${lang}`, 120_000, async () => {
     const [weak, week, learning, npd] = await env.DB.batch([
-      env.DB.prepare(`SELECT count(*) AS n FROM cards WHERE lapses >= ${WEAK_MIN}`),
-      env.DB.prepare('SELECT count(*) AS n FROM cards WHERE introduced_at >= ?').bind(studyDayStartUtc(addDays(day, -6))),
+      env.DB.prepare(`SELECT count(*) AS n FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND c.lapses >= ${WEAK_MIN}`).bind(lang),
+      env.DB.prepare('SELECT count(*) AS n FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND c.introduced_at >= ?').bind(lang, studyDayStartUtc(addDays(day, -6))),
       // 단어 목록 묶음 머리(v13 U5): 배우는 중 = 목록 「순서」의 앞쪽(LIST_ORDER 와 같은 가름)
-      env.DB.prepare('SELECT count(*) AS n FROM cards WHERE NOT (state = 0 AND introduced_at IS NULL)'),
-      env.DB.prepare("SELECT value AS n FROM settings WHERE key = 'new_per_day'"),
+      env.DB.prepare('SELECT count(*) AS n FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND NOT (c.state = 0 AND c.introduced_at IS NULL)').bind(lang),
+      env.DB.prepare('SELECT value AS n FROM settings WHERE key = ?').bind(lang === 'en' ? 'en.new_per_day' : 'new_per_day'),
     ]);
     return {
       weak: num(rows(weak)[0]?.n),
@@ -49,7 +53,8 @@ export async function wordsCounts({ env }: Ctx): Promise<Response> {
 }
 
 /** GET /api/stats/records */
-export async function records({ env }: Ctx): Promise<Response> {
+export async function records({ env, url }: Ctx): Promise<Response> {
+  const lang = langOf(url);
   const today = studyDay();
   const monday = weekStart(today);
   const monthStart = `${today.slice(0, 8)}01`;
@@ -63,15 +68,15 @@ export async function records({ env }: Ctx): Promise<Response> {
     ).bind(studyDayStartUtc(since)),
     // 앞으로 7학습일 안에 올 카드(밀린 카드 포함) — 날짜별
     env.DB.prepare(
-      `SELECT ${dayOf(env.DB, 'due', 9 - DAY_START_H)} AS day, count(*) AS n
-       FROM cards WHERE state IN (1, 2, 3) AND suspended = 0 AND due < ? GROUP BY day ORDER BY day`,
-    ).bind(studyDayStartUtc(forecastEnd)),
+      `SELECT ${dayOf(env.DB, 'c.due', 9 - DAY_START_H)} AS day, count(*) AS n
+       FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND c.state IN (1, 2, 3) AND c.suspended = 0 AND c.due < ? GROUP BY day ORDER BY day`,
+    ).bind(lang, studyDayStartUtc(forecastEnd)),
     // 자주 틀린 단어: 잊은 횟수 많은 순, 같으면 최근에 본 것 먼저
     env.DB.prepare(
       `SELECT w.id, w.lemma, w.pos, w.gender, w.level, w.gloss_ko, c.lapses AS x
        FROM cards c JOIN words w ON w.id = c.word_id
-       WHERE c.lapses >= ${WEAK_MIN} ORDER BY c.lapses DESC, c.last_review DESC, w.seq LIMIT 8`,
-    ),
+       WHERE w.lang = ? AND c.lapses >= ${WEAK_MIN} ORDER BY c.lapses DESC, c.last_review DESC, w.seq LIMIT 8`,
+    ).bind(lang),
   ]);
   const perDay = new Map(rows(days).map((r) => [String(r.day), { n: num(r.n), x: num(r.x) }]));
 
@@ -97,12 +102,12 @@ export async function records({ env }: Ctx): Promise<Response> {
     return { day, count: dueBy.get(day) ?? 0 };
   });
 
-  const level = await memo(env.DB, 'records-progress', 120_000, async () =>
+  const level = await memo(env.DB, `records-progress|${lang}`, 120_000, async () =>
     rows(
       await env.DB.prepare(
         `SELECT w.level AS level, count(*) AS total, sum(CASE WHEN c.state <> 0 THEN 1 ELSE 0 END) AS learned
-         FROM words w JOIN cards c ON c.word_id = w.id GROUP BY w.level`,
-      ).all(),
+         FROM words w JOIN cards c ON c.word_id = w.id WHERE w.lang = ? GROUP BY w.level`,
+      ).bind(lang).all(),
     ),
   );
   const progress = { B1: { learned: 0, total: 0 }, B2: { learned: 0, total: 0 }, C1: { learned: 0, total: 0 } } as RecordsResponse['progress'];
