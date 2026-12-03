@@ -69,6 +69,7 @@ export const T = {
   // 카드
   meaningPending: '뜻 준비 중',
   plural: (p: string) => `복수 ${p}`,
+  weak: '약한 단어',
   tapHint: '누르면 뜻 · 밀면 채점',
   keysFlip: '← X · → O · Space 뒤집기 · Z 되돌리기',
   keysChoice: '키보드 1 2 3 4 · 다음 Enter',
