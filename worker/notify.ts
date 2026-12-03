@@ -129,10 +129,16 @@ export function pickCloze(items: DeckItem[]): Cloze | null {
 
 /** 영어 오늘 카드 수(v15). 영어 단어가 하나도 없으면 오늘 몫을 만들지도 않는다(day_plans 에 빈 줄도 안 남김) */
 async function englishToday(env: Env, now: Date): Promise<number> {
-  const has = await env.DB.prepare("SELECT 1 AS x FROM words WHERE lang = 'en' LIMIT 1").first();
-  if (!has) return 0;
-  const t = await buildToday(env.DB, await loadSettings(env.DB, 'en'), now, 'en');
-  return t.due.length + t.fresh.length;
+  // 영어 쪽이 실패해도 독일어 아침·저녁 알림은 나가야 한다 → 실패하면 0
+  try {
+    const has = await env.DB.prepare("SELECT 1 AS x FROM words WHERE lang = 'en' LIMIT 1").first();
+    if (!has) return 0;
+    const t = await buildToday(env.DB, await loadSettings(env.DB, 'en'), now, 'en');
+    return t.due.length + t.fresh.length;
+  } catch (e) {
+    console.error('englishToday', e);
+    return 0;
+  }
 }
 
 /** 채점한 학습일 최근 2개 → 쉰 날(A3). 휴가 기간은 세지 않는다 */

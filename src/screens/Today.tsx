@@ -77,7 +77,8 @@ const addDay = (day: string, n: number) => new Date(Date.parse(day + 'T00:00:00Z
 
 /** 이번 주 줄(v14 U13): 월~일 점 7개, 공부한 날은 채움. 기록은 /api/stats 의 heat(학습일별 채점 수) */
 function WeekRow({ doneToday }: { doneToday: boolean }) {
-  const st = useAsync(() => api.stats(), [])
+  const lang = useLang()
+  const st = useAsync(() => api.stats(), [lang])
   const today = studyDay()
   const monday = addDay(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7))
   const heat = new Map((st.data?.heat ?? []).map((h) => [h.day, h.count]))
@@ -279,7 +280,8 @@ function PlanCard({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: 
 
 /** 내일 복습 수(오늘 몫을 끝냈을 때만 부른다) */
 function Tomorrow() {
-  const st = useAsync(() => api.stats(), [])
+  const lang = useLang()
+  const st = useAsync(() => api.stats(), [lang])
   return <>{T.tomorrow('')}{st.data ? <CountUp value={st.data.due_tomorrow} /> : <span className="num">…</span>}</>
 }
 
