@@ -673,3 +673,6 @@ mark.hit {
   display: grid;
   gap: var(--sp-2);
 }
+
+/* 연습 화면은 위 제목이 문제 꼴 이름이라 카드 속 꼬리표(빈칸, 짝 등)를 숨긴다 */
+.practice-page .q-tag { display: none; }

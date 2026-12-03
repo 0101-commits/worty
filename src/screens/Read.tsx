@@ -10,7 +10,7 @@ import './read.css'
 
 const minutes = (w: number) => Math.max(2, Math.round(w / 35))
 export function statusText(a: Pick<Article, 'status' | 'quiz_score'>) {
-  return a.status === 'done' ? `끝 · O ${a.quiz_score ?? 0}` : a.status === 'opened' ? '읽는 중' : '아직 안 읽음'
+  return a.status === 'done' ? `끝, O ${a.quiz_score ?? 0}` : a.status === 'opened' ? '읽는 중' : '아직 안 읽음'
 }
 
 export default function Read() {
@@ -67,14 +67,14 @@ export default function Read() {
         ) : null}
         {a ? (
           <Card className="rd-today">
-            <p className="rd-cap">{t?.is_today ? '오늘의 기사' : `지난 평일 기사 · ${a.day.slice(5).replace('-', '/')}`}{a.category ? ` · ${a.category}` : ''}</p>
+            <p className="rd-cap">{t?.is_today ? '오늘의 기사' : `지난 평일 기사, ${a.day.slice(5).replace('-', '/')}`}{a.category ? `, ${a.category}` : ''}</p>
             <h2 className="rd-title" lang="de">{a.title}</h2>
-            <p className="rd-sub">{a.words}단어 · 약 {minutes(a.words)}분 · {statusText(a)}</p>
+            <p className="rd-sub">{a.words}단어, 약 {minutes(a.words)}분, {statusText(a)}</p>
             <Button fullWidth size="large" onClick={() => navigate(`/article/${a.id}`)}>
               {a.status === 'done' ? '다시 보기' : a.status === 'opened' ? '이어 읽기' : '읽기'}
             </Button>
             <Button fullWidth size="large" variant="outlined" color="primary" loading={busy} disabled={!t?.more_left} onClick={more}>
-              한 편 더{t?.more_left ? ` · ${t.more_left}편 남음` : ''}
+              한 편 더{t?.more_left ? `, ${t.more_left}편 남음` : ''}
             </Button>
           </Card>
         ) : null}
@@ -82,7 +82,7 @@ export default function Read() {
         <button type="button" className="rd-row" onClick={() => navigate('/expressions')}>
           <span>
             <b>저장한 표현</b>
-            <small>{exprN}개 · 복습</small>
+            <small>{exprN}개, 복습</small>
           </span>
           <IconChevronRight />
         </button>
@@ -95,7 +95,7 @@ export default function Read() {
                 <span className="rd-day">{x.day.slice(5).replace('-', '/')}</span>
                 <span className="rd-li">
                   <b lang="de">{x.title}</b>
-                  <small>{statusText(x)}{x.saved ? ` · 표현 ${x.saved}` : ''}</small>
+                  <small>{statusText(x)}{x.saved ? `, 표현 ${x.saved}` : ''}</small>
                 </span>
               </button>
             </li>

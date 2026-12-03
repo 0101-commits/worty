@@ -25,10 +25,10 @@
 .art-key li { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--g10); }
 .art-key li:last-child { border-bottom: 0; }
 .art-key b { font-size: var(--fs-body); }
-.art-key span { grid-column: 1; color: var(--g70); font-size: var(--fs-sm); }
+.art-key li > span { grid-column: 1; color: var(--g70); font-size: var(--fs-sm); }
 .art-key .k-badge { grid-column: 2; grid-row: 1; justify-self: end; }
 .art-key small { grid-column: 2; grid-row: 2; justify-self: end; color: var(--g50); font-size: var(--fs-xs); }
-.art-key small.nw-tag { color: var(--warn-50); }
+.art-key small.nw-tag { color: var(--p60); }
 .art-next { margin-top: var(--sp-2); }
 .art-tools { display: flex; gap: var(--sp-4); flex-wrap: wrap; }
 .art-sw { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--g70); }

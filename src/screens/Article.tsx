@@ -83,7 +83,7 @@ function Preview({ a, onNext }: { a: Art; onNext: () => void }) {
   const key = l.key.map((k) => l.glossary.find((g) => g.lemma === k)).filter(Boolean) as Gloss[]
   return (
     <section className="art-step">
-      <p className="rd-cap">{a.category ?? 'KBS WORLD'} · {a.words}단어</p>
+      <p className="rd-cap">{a.category ?? 'KBS WORLD'}, {a.words}단어</p>
       <h2 className="rd-title" lang="de">{a.title}</h2>
       <Card>
         <p className="rd-cap">한국어 요약</p>
@@ -95,7 +95,7 @@ function Preview({ a, onNext }: { a: Art; onNext: () => void }) {
           <ul className="art-key">
             {key.map((g) => (
               <li key={g.lemma}>
-                <b lang="de">{g.gender ? <i className={`g-${g.gender}`}>{g.gender} </i> : null}{g.lemma}</b>
+                <b lang="de">{g.gender ? <span className={`g-${g.gender}`}>{g.gender} </span> : null}{g.lemma}</b>
                 <span>{g.gloss_ko}</span>
                 <ContentBadge variant="solid" accentColor={g.level === 'B1' ? 'semantic.foreground.brand.primary' : g.level === 'B2' ? 'semantic.foreground.accent.violet' : 'semantic.foreground.accent.pink'}>{g.level}</ContentBadge>
                 {a.deck[g.lemma] ? <small>단어장</small> : <small className="nw-tag">새 단어</small>}

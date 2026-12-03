@@ -34,7 +34,7 @@ export default function Stats() {
 
 function summary(w: RecordsResponse['week']): string {
   if (w.reviews === 0) return '이번 주는 아직 기록이 없어요'
-  return `이번 주 ${w.days}일 · ${num(w.reviews)}장 · 정답률 ${Math.round((w.correct / w.reviews) * 100)}%`
+  return `이번 주 ${w.days}일, ${num(w.reviews)}장, 정답률 ${Math.round((w.correct / w.reviews) * 100)}%`
 }
 
 function Body({ d }: { d: RecordsResponse }) {

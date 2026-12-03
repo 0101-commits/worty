@@ -341,7 +341,7 @@ code {
   padding: 32px 8px;
   color: var(--ink2);
 }
-.empty img {
+.empty img:not(.emoji) {
   width: 200px;
   height: 150px;
   max-width: 100%;
