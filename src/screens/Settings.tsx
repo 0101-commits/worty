@@ -16,7 +16,7 @@ import './settings.css'
 function channelsText({ discord, push }: Required<Pick<TestNotificationResponse, 'discord' | 'push'>>) {
   const d = discord.ok ? '○' : discord.error === 'no_webhook' ? '없음' : discord.error === 'off' ? '꺼 둠' : '×'
   const p = push.sent ? `${push.sent}대 ○` : push.error === 'no_subscription' ? '없음' : '×'
-  return `디스코드 ${d} · 기기 ${p}`
+  return `디스코드 ${d}, 기기 ${p}`
 }
 
 /** 시험 통 보내기 → 토스트. 온보딩과 같이 쓴다. */
@@ -33,7 +33,7 @@ export function useTestNotification() {
         const partial =
           (!r.discord.ok && r.discord.error !== 'no_webhook' && r.discord.error !== 'off') || (!r.push.ok && r.push.error !== 'no_subscription')
         toast(channelsText({ discord: r.discord, push: r.push }), !r.ok ? 'negative' : partial ? 'cautionary' : 'positive')
-      } else toast(`보내기 실패 · ${r.error ?? r.status ?? ''}`, 'negative')
+      } else toast(`보내기 실패, ${r.error ?? r.status ?? ''}`, 'negative')
     } catch (e) {
       toast(errorText(e), 'negative')
     } finally {

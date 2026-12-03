@@ -40,7 +40,7 @@ export const T = {
   scopeWeek: '최근 7일',
   scopeAll: '배운 전체',
   scopeWrong: '틀린 단어',
-  practiceNote: '틀린 배운 단어는 내일·모레 복습에 다시 나와요.',
+  practiceNote: '틀린 배운 단어는 내일, 모레 복습에 다시 나와요.',
   swipeNote: '모르면 X — 줄 뒤로 가고 복습에도 다시 나와요.',
   close: '닫기',
 
@@ -63,17 +63,17 @@ export const T = {
   record: '기록',
   backToday: '오늘로',
   sendFail: (why: string) => `채점을 못 보냈어요(${why}). 기기에 적어 두고 다음에 열 때 다시 보내요.`,
-  saveFail: (why: string) => `결과를 못 적었어요 · ${why}`,
+  saveFail: (why: string) => `결과를 못 적었어요, ${why}`,
   moreEmpty: '연습할 배운 단어가 아직 없어요. 오늘 몫을 먼저 해 보세요.',
 
   // 카드
   meaningPending: '뜻 준비 중',
   plural: (p: string) => `복수 ${p}`,
   weak: '약한 단어',
-  tapHint: '누르면 뜻 · 밀면 채점',
-  keysFlip: '← X · → O · Space 뒤집기 · Z 되돌리기',
-  keysChoice: '키보드 1 2 3 4 · 다음 Enter',
-  keysArtikel: '키보드 1 2 3 · 다음 Enter',
+  tapHint: '누르면 뜻, 밀면 채점',
+  keysFlip: '← X, → O, Space 뒤집기, Z 되돌리기',
+  keysChoice: '키보드 1 2 3 4, 다음 Enter',
+  keysArtikel: '키보드 1 2 3, 다음 Enter',
   keysWrite: 'Enter 확인',
   sinceNew: '새 단어',
   sinceAgain: '다시',
@@ -89,7 +89,7 @@ export const T = {
   menuNote: '어떻게 고치면 좋을까요?(선택)',
   menuSend: '보내기',
   reportThanks: '고마워요. 내일 아침 전에 다시 볼게요.',
-  reportFail: (why: string) => `보내지 못했어요 · ${why}`,
+  reportFail: (why: string) => `보내지 못했어요, ${why}`,
 
   // 퀴즈
   verdictO: 'O',
@@ -102,7 +102,7 @@ export const T = {
   get writeLabel() { return tl('독일어 입력') },
   get matchHint() { return tl('독일어 하나, 뜻 하나를 차례로 누르세요') },
   matchWrong: '짝이 아니에요',
-  oxCount: (o: number, x: number) => `O ${o} · X ${x}`,
+  oxCount: (o: number, x: number) => `O ${o}, X ${x}`,
 } as const
 
 /** 연습 이름(6절: 빈칸 · 짝 · 뜻 · 쓰기 · 관사 · 넘겨 보기) */

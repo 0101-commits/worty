@@ -7,7 +7,7 @@ import { useAsync } from '../hooks.ts'
 import { navigate } from '../router.ts'
 import { Emoji, ErrorBox, Top } from '../ui.tsx'
 
-const KIND: Record<InboxItem['kind'], string> = { morning: '아침', evening: '저녁', evening_later: '저녁 · 1시간 뒤', test: '시험' }
+const KIND: Record<InboxItem['kind'], string> = { morning: '아침', evening: '저녁', evening_later: '저녁, 1시간 뒤', test: '시험' }
 
 /** 앱 주소(#/…)면 앱 안에서, 아니면 새 창으로. 받은편지함에서 연 것은 알림 열림이 아니므로 n 을 뗀다 */
 function open(link: string) {
@@ -18,7 +18,7 @@ function open(link: string) {
 
 /** v14 N1: 푸시 서비스가 받아 간 기기 수(0015 전 알림은 모름) */
 const devText = (it: InboxItem) =>
-  it.push_total == null ? '' : it.push_total === 0 ? ' · 알림 받는 기기 없음' : ` · 기기 ${it.push_sent ?? 0}대에 보냄`
+  it.push_total == null ? '' : it.push_total === 0 ? ', 알림 받는 기기 없음' : `, 기기 ${it.push_sent ?? 0}대에 보냄`
 
 function Item({ it }: { it: InboxItem }) {
   return (
@@ -32,7 +32,7 @@ function Item({ it }: { it: InboxItem }) {
         </div>
         {it.body && <p className="bd">{it.body}</p>}
         <time className="small muted" dateTime={it.sent_at ?? it.day}>
-          {KIND[it.kind]} · {it.sent_at ? fmtDate(it.sent_at) : it.day}
+          {KIND[it.kind]}, {it.sent_at ? fmtDate(it.sent_at) : it.day}
           {devText(it)}
         </time>
         {/* 「안 열림」은 기기로 실제 보낸 통에만(U9) — 기기가 없던 날은 열 수도 없었다 */}
@@ -69,7 +69,7 @@ export default function Inbox() {
           <div className="empty">
             <Emoji name="mail" size={120} />
             <h2>아직 보낸 통이 없어요</h2>
-            <p>아침 07:30 · 저녁 21:00 에 보낸 디스코드 통이 여기에도 남아요.</p>
+            <p>아침 07:30, 저녁 21:00 에 보낸 디스코드 통이 여기에도 남아요.</p>
           </div>
         ) : (
           <>
@@ -84,7 +84,7 @@ export default function Inbox() {
                 ))}
               </details>
             )}
-            <p className="small muted center">디스코드로 보낸 통의 사본 · 최근 30통</p>
+            <p className="small muted center">디스코드로 보낸 통의 사본, 최근 30통</p>
           </>
         )}
       </main>
