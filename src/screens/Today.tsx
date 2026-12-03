@@ -11,7 +11,8 @@ import { MODES } from '../practice.ts'
 import { navigate, useRoute } from '../router.ts'
 import { EXPR_PER_DAY, minutesFor, todayCounts } from '../session.ts'
 import { MODE_NAME, T } from '../text.ts'
-import { CountUp, ErrorBox, Top, useToaster } from '../ui.tsx'
+import { CountUp, Emoji, ErrorBox, LangSwitch, Top, useToaster } from '../ui.tsx'
+import { getLang, tl, useLang } from '../lang.ts'
 import { articleApi } from '../articles.ts'
 import { statusText } from './Read.tsx'
 import './read.css'
@@ -24,33 +25,47 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
   useEffect(() => {
     if (first) navigate(`/session?first=${encodeURIComponent(first)}`, true)
   }, [first])
+  const lang = useLang()
   // 세션으로 바로 갈 거면 여기서 받지 않는다(미리 받은 오늘 몫은 세션이 쓴다)
-  const today = useAsync(() => (first ? new Promise<TodayResponse>(() => {}) : api.today()), [])
+  const today = useAsync(async () => ({ lang, t: await (first ? new Promise<TodayResponse>(() => {}) : api.today()) }), [lang])
   const [sheet, setSheet] = useState(false)
   const closeSheet = useCallback(() => setSheet(false), [])
-  const d = today.data
+  // 언어를 바꾼 직후엔 옛 언어 몫을 감춘다
+  const d = today.data?.lang === lang ? today.data.t : undefined
+  // 영어 단어가 하나도 없으면 첫 사용 빈 화면(넣는 길은 2단계)
+  const noWords = lang === 'en' && d?.lang_words === 0
   return (
     <>
       <Top title={T.today} actions />
       <main className="page td">
+        <LangSwitch />
         <PushAsk />
-        {d ? (
-          <PlanCard key={d.date} d={d} onSettings={onSettings} onChanged={today.reload} />
+        {noWords ? (
+          <div className="empty">
+            <Emoji name="study" size={120} />
+            <h2>영어 단어가 아직 없어요</h2>
+            <p>넣은 단어만 공부해요</p>
+          </div>
+        ) : d ? (
+          <PlanCard key={d.date + lang} d={d} onSettings={onSettings} onChanged={today.reload} />
         ) : today.error ? (
           <ErrorBox error={today.error} onRetry={today.reload} />
         ) : (
           <Skeleton variant="rectangle" width="100%" height={184} radius={12} />
         )}
         <WeekRow doneToday={(d?.plan.done ?? 0) > 0} />
-        <ArticleSlot />
-        <div className="td-more">
-          <Button size="large" variant="outlined" color="primary" onClick={() => navigate('/session?more=1')}>
-            {T.more10}
-          </Button>
-          <Button size="large" variant="outlined" color="assistive" onClick={() => setSheet(true)}>
-            {T.practice} <IconChevronRight size={18} aria-hidden />
-          </Button>
-        </div>
+        {/* 오늘의 기사 · 표현은 독일어 기사에서 온 것 */}
+        {lang === 'de' && <ArticleSlot />}
+        {!noWords && (
+          <div className="td-more">
+            <Button size="large" variant="outlined" color="primary" onClick={() => navigate('/session?more=1')}>
+              {T.more10}
+            </Button>
+            <Button size="large" variant="outlined" color="assistive" onClick={() => setSheet(true)}>
+              {T.practice} <IconChevronRight size={18} aria-hidden />
+            </Button>
+          </div>
+        )}
       </main>
       <PracticeSheet open={sheet} studiedToday={(d?.plan.done ?? 0) > 0} onClose={closeSheet} />
     </>
@@ -62,7 +77,8 @@ const addDay = (day: string, n: number) => new Date(Date.parse(day + 'T00:00:00Z
 
 /** 이번 주 줄(v14 U13): 월~일 점 7개, 공부한 날은 채움. 기록은 /api/stats 의 heat(학습일별 채점 수) */
 function WeekRow({ doneToday }: { doneToday: boolean }) {
-  const st = useAsync(() => api.stats(), [])
+  const lang = useLang()
+  const st = useAsync(() => api.stats(), [lang])
   const today = studyDay()
   const monday = addDay(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7))
   const heat = new Map((st.data?.heat ?? []).map((h) => [h.day, h.count]))
@@ -135,7 +151,7 @@ function PlanCard({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: 
   const [exprN, setExprN] = useState(0)
   useEffect(() => {
     let live = true
-    articleApi.exprDue(EXPR_PER_DAY).then((x) => live && setExprN(x.items.length), () => undefined)
+    if (getLang() === 'de') articleApi.exprDue(EXPR_PER_DAY).then((x) => live && setExprN(x.items.length), () => undefined)
     return () => {
       live = false
     }
@@ -264,7 +280,8 @@ function PlanCard({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: 
 
 /** 내일 복습 수(오늘 몫을 끝냈을 때만 부른다) */
 function Tomorrow() {
-  const st = useAsync(() => api.stats(), [])
+  const lang = useLang()
+  const st = useAsync(() => api.stats(), [lang])
   return <>{T.tomorrow('')}{st.data ? <CountUp value={st.data.due_tomorrow} /> : <span className="num">…</span>}</>
 }
 
@@ -278,7 +295,7 @@ const ENTRIES: Entry[] = [
   { key: 'mix', desc: '카드에 맞는 문제를 섞어서(오늘 몫과 같은 방식) · 끝 화면 「+10개」와 같아요' },
   { key: 'cloze', desc: MODES.cloze.desc, mode: 'cloze' },
   { key: 'match', desc: MODES.match.desc, mode: 'match' },
-  { key: 'meaning', desc: '독일어 → 뜻, 뜻 → 독일어', mode: 'meaning' },
+  { key: 'meaning', desc: '독일어 → 뜻, 뜻 → 독일어', mode: 'meaning' }, // 보일 때 tl()
   { key: 'write', desc: MODES.write.desc, mode: 'write' },
   { key: 'listen', desc: MODES.listen.desc, mode: 'listen' },
   { key: 'artikel', desc: 'der · die · das 1분' },
@@ -293,6 +310,7 @@ const SCOPES: Array<[string, string]> = [
 
 /** 「연습 ›」 바텀시트: 목록 → (범위 × 분량 · 뜻은 방향) → 시작. 관사는 바로 */
 function PracticeSheet({ open, studiedToday, onClose }: { open: boolean; studiedToday: boolean; onClose: () => void }) {
+  const lang = useLang()
   const [entry, setEntry] = useState<Entry | null>(null)
   const [scope, setScope] = useState('today')
   const [n, setN] = useState('10')
@@ -329,20 +347,24 @@ function PracticeSheet({ open, studiedToday, onClose }: { open: boolean; studied
   return (
     <BottomSheet open={open} onClose={close} title={entry ? MODE_NAME[entry.key] : T.practiceTitle}>
       {!entry ? (
+        <>
+        <LangSwitch />
         <ul className="td-modes">
-          {ENTRIES.map((e) => (
+          {/* 관사 연습은 독일어 전용 */}
+          {ENTRIES.filter((e) => lang === 'de' || e.key !== 'artikel').map((e) => (
             <li key={e.key}>
               <button type="button" className="td-mode" onClick={() => pick(e)}>
                 <b>{MODE_NAME[e.key]}</b>
-                <span className="small muted">{e.desc}</span>
+                <span className="small muted">{tl(e.desc)}</span>
                 <IconChevronRight className="td-chev" size={20} aria-hidden />
               </button>
             </li>
           ))}
         </ul>
+        </>
       ) : (
         <div className="td-opts">
-          <p className="small muted">{entry.desc}</p>
+          <p className="small muted">{tl(entry.desc)}</p>
           {entry.mode === 'meaning' && (
             <>
               <p className="td-l">{T.dirLabel}</p>

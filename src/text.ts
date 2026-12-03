@@ -1,6 +1,8 @@
 // 학습 화면(오늘 · 세션 · 카드 · 연습) 문구 모음 — 기획 v11 6절 「용어 정제」 표와 맞춘다.
 // 같은 뜻은 한 이름: 채점 = X · O(낭독 이름 틀림 · 맞힘), 낱말 → 단어, 문제·확인 → 퀴즈, 버튼은 두세 글자.
 
+import { tl } from './lang.ts'
+
 export const T = {
   // 오늘 화면
   today: '오늘',
@@ -31,8 +33,8 @@ export const T = {
   scopeLabel: '어떤 단어로',
   sizeLabel: '몇 개',
   dirLabel: '방향',
-  dirMeaning: '독일어 → 뜻',
-  dirRev: '뜻 → 독일어',
+  get dirMeaning() { return tl('독일어 → 뜻') },
+  get dirRev() { return tl('뜻 → 독일어') },
   scopeToday: '오늘 본 단어',
   scopeWeek: '최근 7일',
   scopeAll: '배운 전체',
@@ -94,9 +96,9 @@ export const T = {
   wrongTag: 'X',
   exampleForm: '예문 속 꼴',
   blank: '빈칸',
-  writePlaceholder: '독일어를 입력하세요',
-  writeLabel: '독일어 입력',
-  matchHint: '독일어 하나, 뜻 하나를 차례로 누르세요',
+  get writePlaceholder() { return tl('독일어를 입력하세요') },
+  get writeLabel() { return tl('독일어 입력') },
+  get matchHint() { return tl('독일어 하나, 뜻 하나를 차례로 누르세요') },
   matchWrong: '짝이 아니에요',
   oxCount: (o: number, x: number) => `O ${o} · X ${x}`,
 } as const

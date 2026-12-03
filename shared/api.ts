@@ -13,8 +13,13 @@ export interface WordPart {
   link?: boolean;
 }
 
+/** 단어 언어(v15 L1): de = 독일어, en = 영어 */
+export type Lang = 'de' | 'en';
+
 export interface Word {
   id: string;
+  /** 없으면 독일어 */
+  lang?: Lang;
   lemma: string;
   pos: Pos;
   gender: string | null;
@@ -102,6 +107,8 @@ export interface TodayResponse {
   /** 오늘 채점 수: good = O(어려움·좋음·쉬움) / again = X(다시). v11 부터 어려움 = 늦게 맞힘 */
   ratings: { good: number; again: number };
   settings: Settings;
+  /** 영어 오늘 화면에서만: 영어 단어 수(0 이면 첫 사용 빈 화면) */
+  lang_words?: number;
   /** 장당 걸린 초(v13 U3, 최근 14일 채점 간격 가운데값). 자료가 적으면 null → 6초로 셈 */
   sec_per_card?: number | null;
 }
@@ -153,7 +160,7 @@ export type PracticeMode = 'cloze' | 'match' | 'meaning' | 'meaning_rev' | 'writ
 /** wrong = 연습에서 마지막으로 틀린 단어(최근 30일) */
 export type PracticeScope = DrillScope | 'wrong';
 /** 보기(오답) 재료 — 배운 단어 위주, 모자라면 안 배운 같은 레벨 단어 */
-export type PoolWord = Pick<Word, 'id' | 'lemma' | 'pos' | 'gender' | 'gloss_ko'>;
+export type PoolWord = Pick<Word, 'id' | 'lemma' | 'pos' | 'gender' | 'gloss_ko' | 'lang'>;
 /** GET /api/practice?scope=&n= */
 export interface PracticeResponse {
   items: DeckItem[];

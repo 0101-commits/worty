@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT, api, requireEnv } from '../admin.mjs';
 import { askGroqJson } from '../ai.mjs';
 import { DAFLEX_URL } from './sources.mjs';
-import { openLocalDb } from '../db/local-copy.mjs';
+import { germanOnly, openLocalDb } from '../db/local-copy.mjs';
 
 export const OUT = path.join(ROOT, 'out', 'level-audit');
 const CACHE = path.join(OUT, 'ai-cache.jsonl');
@@ -33,7 +33,7 @@ export function loadWordsLocal(db = openLocalDb()) {
   const rows = db
     .prepare(
       `SELECT w.id, w.lemma, w.pos, w.level, w.level_src, w.freq_rank, w.image_status, w.created_at, c.state, c.reps, c.introduced_at
-       FROM words w LEFT JOIN cards c ON c.word_id = w.id ORDER BY w.id`,
+       FROM words w LEFT JOIN cards c ON c.word_id = w.id WHERE ${germanOnly(db)} ORDER BY w.id`,
     )
     .all();
   return rows.map(toWord);

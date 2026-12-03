@@ -123,26 +123,30 @@ export async function patchWords(db: D1Database, items: AdminWordsRequest['items
 // ---------- 넣기 · 열쇠 · 뺀 후보 ----------
 
 const INSERT_COLS = ['lemma', 'pos', 'gender', 'plural', 'ipa', 'level', 'level_src', 'gloss_en', 'gloss_ko', 'gloss_status',
-  'example_de', 'example_ko', 'example_src', 'scene_en', 'freq_rank', 'news_rank', 'pinned'] as const;
+  'example_de', 'example_ko', 'example_src', 'scene_en', 'freq_rank', 'news_rank', 'pinned', 'lang', 'source'] as const;
+const LANGS = new Set(['de', 'en']);
+const SOURCES = new Set(['deck', 'mine', 'csv']);
 
-/** 새 단어 넣기: id·seq 는 지금 끝 번호에서 이어 매기고 카드(state 0)도 같이 만든다. 같은 (lemma,pos) 는 건너뜀. */
+/** 새 단어 넣기: id·seq 는 지금 끝 번호에서 이어 매기고 카드(state 0)도 같이 만든다. 같은 (lang,lemma,pos) 는 건너뜀(lang 기본 de, source 기본 deck). */
 export async function insertWords(db: D1Database, items: Array<Record<string, unknown>> | undefined) {
   if (!Array.isArray(items) || items.length === 0 || items.length > 200) throw bad('items 1..200');
   for (const it of items) {
     if (typeof it.lemma !== 'string' || !it.lemma.trim() || typeof it.pos !== 'string') throw bad('lemma/pos required');
     if (!LEVELS.has(String(it.level))) throw bad('level must be B1|B2|C1');
     if (!LEVEL_SRC.has(String(it.level_src))) throw bad('bad level_src');
+    if (it.lang !== undefined && !LANGS.has(String(it.lang))) throw bad('bad lang');
+    if (it.source !== undefined && !SOURCES.has(String(it.source))) throw bad('bad source');
   }
   const top = await db.prepare('SELECT max(CAST(substr(id, 2) AS INTEGER)) AS n, max(seq) AS s FROM words').first<{ n: number | null; s: number | null }>();
   let n = top?.n ?? 0;
   let seq = top?.s ?? 0;
-  const have = new Set((await db.prepare('SELECT lemma, pos FROM words').all<{ lemma: string; pos: string }>()).results.map((r) => `${r.lemma}|${r.pos}`));
+  const have = new Set((await db.prepare('SELECT lang, lemma, pos FROM words').all<{ lang: string; lemma: string; pos: string }>()).results.map((r) => `${r.lang}|${r.lemma}|${r.pos}`));
   const now = new Date().toISOString();
   const stmts: D1PreparedStatement[] = [];
   let first: string | null = null;
   let last: string | null = null;
   for (const it of items) {
-    const k = `${it.lemma}|${it.pos}`;
+    const k = `${it.lang ?? 'de'}|${it.lemma}|${it.pos}`;
     if (have.has(k)) continue;
     have.add(k);
     n += 1;
@@ -153,6 +157,8 @@ export async function insertWords(db: D1Database, items: Array<Record<string, un
     const vals: unknown[] = INSERT_COLS.map((c) => (it[c] === undefined || it[c] === '' ? null : it[c]));
     vals[INSERT_COLS.indexOf('gloss_status')] ??= it.gloss_ko ? 'generated' : 'missing';
     vals[INSERT_COLS.indexOf('pinned')] = it.pinned ? 1 : 0;
+    vals[INSERT_COLS.indexOf('lang')] ??= 'de';
+    vals[INSERT_COLS.indexOf('source')] ??= 'deck';
     stmts.push(
       db.prepare(`INSERT INTO words(id, seq, image_status, ${INSERT_COLS.join(', ')}) VALUES (?, ?, 'none', ${INSERT_COLS.map(() => '?').join(', ')})`).bind(id, seq, ...vals),
       db.prepare('INSERT INTO cards(word_id, state, due) VALUES (?, 0, ?)').bind(id, now),
@@ -165,7 +171,7 @@ export async function insertWords(db: D1Database, items: Array<Record<string, un
 /** 그림 다시 검사용(daily.mjs --recheck): 그림이 올라간 단어. 질의 한 번 —
  *  /api/words 를 쪽마다 넘기면 쪽마다 count(*)·정렬로 표 전체를 읽어 하루 무료 행 읽기(5M)를 넘겼다(2026-10-19, 11.5M) */
 export async function imageWords(db: D1Database) {
-  const r = await db.prepare("SELECT id, lemma, gender, gloss_ko, pos, level FROM words WHERE image_status = 'ok' ORDER BY id").all();
+  const r = await db.prepare("SELECT id, lemma, gender, gloss_ko, pos, level FROM words WHERE lang = 'de' AND image_status = 'ok' ORDER BY id").all();
   return { items: r.results.map(plain) };
 }
 
@@ -174,14 +180,14 @@ export async function wordsExport(db: D1Database) {
   const r = await db.prepare(
     `SELECT w.id, w.lemma, w.pos, w.gender, w.level, w.level_src, w.freq_rank, w.gloss_ko, w.image_status, w.seq, w.created_at,
             c.state, c.reps, c.introduced_at
-     FROM words w LEFT JOIN cards c ON c.word_id = w.id ORDER BY w.id`,
+     FROM words w LEFT JOIN cards c ON c.word_id = w.id WHERE w.lang = 'de' ORDER BY w.id`,
   ).all();
   return { total: r.results.length, items: r.results.map(plain) };
 }
 
 /** 정기 작업용: 있는 단어 열쇠(+ 뉴스 순위) · 후보에서 뺀 기본형 */
 export async function wordKeys(db: D1Database) {
-  const [w, s] = await db.batch([db.prepare('SELECT id, lemma, pos, news_rank FROM words ORDER BY id'), db.prepare('SELECT key FROM word_skips ORDER BY key')]);
+  const [w, s] = await db.batch([db.prepare("SELECT id, lemma, pos, news_rank FROM words WHERE lang = 'de' ORDER BY id"), db.prepare('SELECT key FROM word_skips ORDER BY key')]);
   return { items: w.results.map(plain), skips: (s.results as Array<{ key: string }>).map((r) => r.key) };
 }
 
@@ -214,18 +220,18 @@ export async function reviewQueue(db: D1Database, limit: number, now = new Date(
   const ID = 'w.id AS id';
   const parts = await db.batch([
     db.prepare(`SELECT ${ID}, r.kind AS report_kind, r.note AS report_note
-      FROM word_reports r JOIN words w ON w.id = r.word_id WHERE r.closed_at IS NULL ORDER BY r.created_at LIMIT ?`).bind(limit),
+      FROM word_reports r JOIN words w ON w.id = r.word_id WHERE w.lang = 'de' AND r.closed_at IS NULL ORDER BY r.created_at LIMIT ?`).bind(limit),
     // 약한 단어(L6): 많이 잊은 순. 예문이 단어를 못 붙들었을 수 있어 신고 다음으로 먼저 본다
     db.prepare(`SELECT ${ID} FROM words w JOIN cards c ON c.word_id = w.id
-      WHERE c.lapses >= ? AND (w.checked_at IS NULL OR w.checked_at < ?) ORDER BY c.lapses DESC, w.seq LIMIT ?`).bind(WEAK_LAPSES, week, limit),
+      WHERE w.lang = 'de' AND c.lapses >= ? AND (w.checked_at IS NULL OR w.checked_at < ?) ORDER BY c.lapses DESC, w.seq LIMIT ?`).bind(WEAK_LAPSES, week, limit),
     db.prepare(`SELECT ${ID} FROM (
         SELECT w.id, w.checked_at FROM words w JOIN cards c ON c.word_id = w.id
-        WHERE c.state = 0 AND c.suspended = 0 AND ${inLevel} ORDER BY w.pinned DESC, w.seq, w.lemma LIMIT ?
+        WHERE w.lang = 'de' AND c.state = 0 AND c.suspended = 0 AND ${inLevel} ORDER BY w.pinned DESC, w.seq, w.lemma LIMIT ?
       ) w WHERE ${notFresh}`).bind(...lv, 14 * s.new_per_day, stale),
     db.prepare(`SELECT ${ID} FROM words w JOIN cards c ON c.word_id = w.id
-      WHERE c.state IN (1, 2, 3) AND c.suspended = 0 AND c.due < ? AND ${notFresh} ORDER BY c.due LIMIT ?`).bind(soon, stale, limit),
-    db.prepare(`SELECT ${ID} FROM words w WHERE w.checked_at IS NULL ORDER BY w.seq, w.lemma LIMIT ?`).bind(limit),
-    db.prepare(`SELECT ${ID} FROM words w WHERE w.checked_at < ? ORDER BY w.checked_at LIMIT ?`).bind(stale, limit),
+      WHERE w.lang = 'de' AND c.state IN (1, 2, 3) AND c.suspended = 0 AND c.due < ? AND ${notFresh} ORDER BY c.due LIMIT ?`).bind(soon, stale, limit),
+    db.prepare(`SELECT ${ID} FROM words w WHERE w.lang = 'de' AND w.checked_at IS NULL ORDER BY w.seq, w.lemma LIMIT ?`).bind(limit),
+    db.prepare(`SELECT ${ID} FROM words w WHERE w.lang = 'de' AND w.checked_at < ? ORDER BY w.checked_at LIMIT ?`).bind(stale, limit),
   ]);
   const picked: Array<{ id: string; kind: unknown; note: unknown }> = [];
   const seen = new Set<string>();
@@ -278,7 +284,7 @@ export async function reviewQueue(db: D1Database, limit: number, now = new Date(
 
 /** 예문이 있고 example_hit 이 아직 없는 단어. scripts/words/hits.mjs 가 찾기 규칙으로 못 찾는 것만 골라 AI 에 묻는다(하루 한 번, ≈9천 행 읽기) */
 export async function exampleWords(db: D1Database) {
-  const r = await db.prepare('SELECT id, lemma, example_de FROM words WHERE example_de IS NOT NULL AND example_hit IS NULL ORDER BY id').all();
+  const r = await db.prepare("SELECT id, lemma, example_de FROM words WHERE lang = 'de' AND example_de IS NOT NULL AND example_hit IS NULL ORDER BY id").all();
   return { items: r.results.map(plain) as Array<{ id: string; lemma: string; example_de: string }> };
 }
 
@@ -292,7 +298,7 @@ export async function partsQueue(db: D1Database, limit: number) {
   const r = await db
     .prepare(
       `SELECT w.id, w.lemma, w.pos, w.gloss_ko FROM words w JOIN cards c ON c.word_id = w.id
-       WHERE w.parts IS NULL AND length(w.lemma) >= 10 AND w.lemma NOT LIKE '% %' AND w.lemma NOT LIKE '%-%'
+       WHERE w.lang = 'de' AND w.parts IS NULL AND length(w.lemma) >= 10 AND w.lemma NOT LIKE '% %' AND w.lemma NOT LIKE '%-%'
        ORDER BY (c.state = 0 AND c.introduced_at IS NULL), (length(w.lemma) < 16), w.seq LIMIT ?`,
     )
     .bind(Math.min(Math.max(1, limit), 1000))
@@ -310,10 +316,11 @@ export async function reseq(db: D1Database, now = new Date()) {
     db.prepare(`UPDATE words SET news_hits30 = x.h FROM (
         SELECT w.id, coalesce(a.h, 0) AS h FROM words w
         LEFT JOIN (SELECT d.key, sum(d.n) AS h FROM news_days d WHERE d.day >= ? GROUP BY d.key) a ON a.key = ${KEY_SQL}
+        WHERE w.lang = 'de'
       ) x WHERE words.id = x.id AND words.news_hits30 != x.h`).bind(since),
     db.prepare(`UPDATE words SET seq = x.k FROM (
         SELECT w.id, ${SEQ_KEY} AS k
-        FROM words w JOIN cards c ON c.word_id = w.id WHERE c.state = 0 AND c.introduced_at IS NULL
+        FROM words w JOIN cards c ON c.word_id = w.id WHERE w.lang = 'de' AND c.state = 0 AND c.introduced_at IS NULL
       ) x WHERE words.id = x.id AND words.seq != x.k`),
   ]);
   return { hits: h.meta.changes ?? 0, moved: m.meta.changes ?? 0 };
@@ -455,11 +462,11 @@ export async function revertChange(db: D1Database, id: number, now = new Date())
 export async function reviewStats(db: D1Database, now = new Date()): Promise<ReviewStats> {
   const since = new Date(now.getTime() - 7 * DAY).toISOString();
   const [t, c, ch, add, req] = await db.batch([
-    db.prepare('SELECT count(*) AS n FROM words'),
-    db.prepare('SELECT count(*) AS n FROM words WHERE checked_at IS NOT NULL'),
+    db.prepare("SELECT count(*) AS n FROM words WHERE lang = 'de'"),
+    db.prepare("SELECT count(*) AS n FROM words WHERE lang = 'de' AND checked_at IS NOT NULL"),
     db.prepare('SELECT applied, count(*) AS n FROM word_changes WHERE at >= ? GROUP BY applied').bind(since),
     // words.created_at 은 datetime('now') 꼴(공백) → ISO 를 같은 꼴로 맞춰 비교(옛 datetime(?) 을 두 DB 공용으로 여기서)
-    db.prepare("SELECT level_src, count(*) AS n FROM words WHERE created_at >= ? AND level_src IN ('news', 'mine') GROUP BY level_src").bind(since.replace('T', ' ').slice(0, 19)),
+    db.prepare("SELECT level_src, count(*) AS n FROM words WHERE lang = 'de' AND created_at >= ? AND level_src IN ('news', 'mine') GROUP BY level_src").bind(since.replace('T', ' ').slice(0, 19)),
     db.prepare('SELECT count(*) AS n FROM word_requests WHERE created_at >= ?').bind(since),
   ]);
   const n = (r: D1Result) => Number((r.results[0] as { n: number }).n);

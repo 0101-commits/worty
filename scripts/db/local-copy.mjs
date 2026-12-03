@@ -43,6 +43,15 @@ export function buildCopy(backup, out = COPY_PATH) {
   return out;
 }
 
+/**
+ * 독일어 단어만 거르는 조건(v15 L1). words 에 lang 칸이 생기기 전 백업에는 칸이 없다 → 그때는 전부 독일어라 조건 없음.
+ * alias = SQL 에서 words 를 부르는 이름('w' 또는 '')
+ */
+export function germanOnly(db, alias = 'w') {
+  const has = db.prepare("SELECT 1 AS x FROM pragma_table_info('words') WHERE name = 'lang'").get();
+  return has ? `${alias ? alias + '.' : ''}lang = 'de'` : '1 = 1';
+}
+
 /** 사본 DatabaseSync 를 연다(읽기 전용 쓰임). 백업이 더 새것이면 먼저 다시 만든다. { backup, out } 로 경로를 바꿀 수 있다 */
 export function openLocalDb({ backup = newestBackup(), out = COPY_PATH } = {}) {
   if (!backup) throw new Error('백업이 없다: backup/*.sql 또는 *.sql.gz 가 필요하다(원격을 읽지 않는다)');

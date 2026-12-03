@@ -35,9 +35,11 @@ CREATE TABLE IF NOT EXISTS words (
   news_rank BIGINT,
   news_hits30 BIGINT NOT NULL DEFAULT 0,
   pinned BIGINT NOT NULL DEFAULT 0,
-  example_hit TEXT COLLATE "C"
+  example_hit TEXT COLLATE "C",
+  parts TEXT COLLATE "C",
+  lang TEXT COLLATE "C" NOT NULL DEFAULT 'de',
+  source TEXT COLLATE "C" NOT NULL DEFAULT 'deck'
 );
-CREATE UNIQUE INDEX IF NOT EXISTS words_lemma_pos ON words(lemma, pos);
 CREATE INDEX IF NOT EXISTS words_seq ON words(seq);
 CREATE INDEX IF NOT EXISTS words_checked_at ON words(checked_at);
 CREATE INDEX IF NOT EXISTS words_level ON words(level);
@@ -258,3 +260,10 @@ ALTER TABLE app_keys ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pair_codes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifications ADD COLUMN IF NOT EXISTS push_sent BIGINT;
 ALTER TABLE notifications ADD COLUMN IF NOT EXISTS push_total BIGINT;
+
+-- 0016 두 언어 틀(v15 L1). 고유 색인은 (lang, lemma, pos) — 새 것을 먼저 만들고 옛 것을 지운다
+ALTER TABLE words ADD COLUMN IF NOT EXISTS lang TEXT COLLATE "C" NOT NULL DEFAULT 'de';
+ALTER TABLE words ADD COLUMN IF NOT EXISTS source TEXT COLLATE "C" NOT NULL DEFAULT 'deck';
+CREATE UNIQUE INDEX IF NOT EXISTS words_lang_lemma_pos ON words(lang, lemma, pos);
+DROP INDEX IF EXISTS words_lemma_pos;
+CREATE INDEX IF NOT EXISTS words_lang_seq ON words(lang, seq);

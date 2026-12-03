@@ -7,6 +7,7 @@ import type {
   Card,
   DeckListResponse,
   InboxItem,
+  Lang,
   Level,
   PracticeResultsRequest,
   ReviewInput,
@@ -35,7 +36,7 @@ import { meterDb, isBulkPath, overBudget, recordReads } from './budget.ts';
 import { drawSteps } from './draw-steps.ts';
 import { ciLike, crossJoin, dayOf, isPg, withDb } from './db.ts';
 import { foldSql, searchTerm } from '../shared/search.ts';
-import { POS_SET, WEAK_MIN, records, suspendWord, wordsCounts } from './stats.ts';
+import { POS_SET, WEAK_MIN, langOf, records, suspendWord, wordsCounts } from './stats.ts';
 import { MAX_IMAGE_BYTES, approvePending, deletePending, getPending, listPending, putPending, rejectPending, reviewPending, listReviewLog, deleteReviewLog } from './pending.ts';
 import {
   LIST_ORDER, wordsExport, addReport, addRequest, exampleWords, getNews, imageWords, insertWords, listChanges, listRequests, patchWords, putNews, putSkips,
@@ -75,18 +76,22 @@ type Route = [string, RegExp, Handler, boolean?];
 
 const health: Handler = async () => json({ ok: true, time: new Date().toISOString() });
 
-const today: Handler = async ({ env }) => {
-  const settings = await loadSettings(env.DB);
-  const [t, sec] = await Promise.all([buildToday(env.DB, settings, new Date()), secPerCard(env.DB)]);
-  return json({ ...t, settings, sec_per_card: sec } satisfies TodayResponse);
+const today: Handler = async ({ env, url }) => {
+  const lang = langOf(url);
+  const settings = await loadSettings(env.DB, lang);
+  const [t, sec] = await Promise.all([buildToday(env.DB, settings, new Date(), lang), secPerCard(env.DB)]);
+  // 영어는 단어 수도 알려 준다(0 이면 앱이 첫 사용 빈 화면을 보임)
+  const langWords = lang === 'en' ? { lang_words: count(await env.DB.prepare("SELECT count(*) AS n FROM words WHERE lang = 'en'").all()) } : {};
+  return json({ ...t, settings, sec_per_card: sec, ...langWords } satisfies TodayResponse);
 };
 
 /** 「새 단어 5개 더 받기」(D3) → 바뀐 오늘 몫. 하루 20개까지(넘으면 400 extra_max) */
-const todayMore: Handler = async ({ env }) => {
-  const settings = await loadSettings(env.DB);
-  await addExtra(env.DB, settings);
+const todayMore: Handler = async ({ env, url }) => {
+  const lang = langOf(url);
+  const settings = await loadSettings(env.DB, lang);
+  await addExtra(env.DB, settings, new Date(), lang);
   clearMemo(env.DB);
-  const t = await buildToday(env.DB, settings, new Date());
+  const t = await buildToday(env.DB, settings, new Date(), lang);
   return json({ ...t, settings } satisfies TodayResponse);
 };
 
@@ -178,8 +183,8 @@ const words: Handler = async ({ env, url }) => {
   const state = url.searchParams.get('state') ?? 'all';
   const page = Math.max(1, intParam(url.searchParams.get('page'), 1));
   const size = clamp(intParam(url.searchParams.get('size'), 50), 1, 200);
-  const where: string[] = [];
-  const binds: unknown[] = [];
+  const where: string[] = ['w.lang = ?'];
+  const binds: unknown[] = [langOf(url)];
   if (q) {
     // 표제어는 움라우트를 푼 글자로(ae = ä · ss = ß), 앞의 der/die/das/sich 는 뗀다(shared/search.ts). 뜻은 그대로 부분 일치
     const esc = (t: string) => `%${t.replace(/[\\%_]/g, '\\$&')}%`;
@@ -281,9 +286,9 @@ const drill: Handler = async ({ env, url }) => {
   const since = scope === 'today' ? studyDayStartUtc(day) : scope === 'week' ? studyDayStartUtc(addDays(day, -6)) : null;
   const r = await env.DB.prepare(
     `SELECT ${ITEM_SELECT} FROM words w JOIN cards c ON c.word_id = w.id
-     WHERE c.state IN (1, 2, 3) AND c.suspended = 0${since ? ' AND c.last_review >= ?' : ''} ORDER BY random() LIMIT ?`,
+     WHERE c.state IN (1, 2, 3) AND c.suspended = 0 AND w.lang = ?${since ? ' AND c.last_review >= ?' : ''} ORDER BY random() LIMIT ?`,
   )
-    .bind(...(since ? [since, n] : [n]))
+    .bind(...(since ? [langOf(url), since, n] : [langOf(url), n]))
     .all();
   return json({ items: sqlRows(r).map(rowToItem) } satisfies DeckListResponse);
 };
@@ -292,14 +297,14 @@ const drill: Handler = async ({ env, url }) => {
 
 const practice: Handler = async ({ env, url }) =>
   json(
-    await practiceItems(env.DB, await loadSettings(env.DB), url.searchParams.get('scope'), clamp(intParam(url.searchParams.get('n'), 10), 1, 50)),
+    await practiceItems(env.DB, await loadSettings(env.DB), url.searchParams.get('scope'), clamp(intParam(url.searchParams.get('n'), 10), 1, 50), new Date(), langOf(url)),
   );
 const postPractice: Handler = async ({ req, env }) => json(await savePractice(env.DB, await readJson<PracticeResultsRequest>(req)));
 
 /** 관사 1분(B5): 배운 명사(관사 있는 것) 무작위 n개. 모자라면 아직 안 배운 명사를 학습 순서대로 채운다 */
 const artikel: Handler = async ({ env, url }) => {
   const n = clamp(intParam(url.searchParams.get('n'), 20), 1, 50);
-  const noun = "w.pos = 'noun' AND w.gender IN ('der', 'die', 'das')";
+  const noun = "w.lang = 'de' AND w.pos = 'noun' AND w.gender IN ('der', 'die', 'das')";
   const seen = await env.DB.prepare(
     `SELECT ${ITEM_SELECT} FROM words w JOIN cards c ON c.word_id = w.id WHERE ${noun} AND c.state IN (1, 2, 3) AND c.suspended = 0 ORDER BY random() LIMIT ?`,
   )
@@ -335,17 +340,18 @@ const wordDetail: Handler = async ({ env, params: [id] }) => {
   return json({ ...item, scene_en: ((r as Record<string, unknown>).scene_en as string | null) ?? null, reviews: revs.results, ox: { o: Number(oxRow.n ?? 0) - x, x } } as WordDetailResponse);
 };
 
-const stats: Handler = async ({ env }) => {
+const stats: Handler = async ({ env, url }) => {
+  const lang = langOf(url);
   const todayDay = studyDay();
   // ponytail: 열기 지도와 연속일을 한 질의(최근 400일)로. 400일 넘는 연속은 400 으로 보인다.
   const windowStart = studyDayStartUtc(addDays(todayDay, -399));
   // 전체 수·등급별·상태별·그림 수는 천천히 변한다 → 120초 기억(채점·단어 추가 때 비움). 옛: 질의 4개 ≈ 4.4만 행/번
-  const counts0 = await memo(env.DB, 'stats-counts', 120_000, async () => {
+  const counts0 = await memo(env.DB, `stats-counts|${lang}`, 120_000, async () => {
     const [bl, bs, imgOk] = await env.DB.batch([
-      env.DB.prepare('SELECT level, count(*) AS n FROM words GROUP BY level'),
-      env.DB.prepare('SELECT state, count(*) AS n FROM cards GROUP BY state'),
+      env.DB.prepare('SELECT level, count(*) AS n FROM words WHERE lang = ? GROUP BY level').bind(lang),
+      env.DB.prepare('SELECT c.state AS state, count(*) AS n FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? GROUP BY c.state').bind(lang),
       // 그림 ok 만 담은 부분 색인(words_image_ok, 0011)을 훑어 센다(ok 가 늘수록 비용도 늘지만 120초 기억)
-      env.DB.prepare("SELECT count(*) AS n FROM words WHERE image_status = 'ok'"),
+      env.DB.prepare("SELECT count(*) AS n FROM words WHERE lang = ? AND image_status = 'ok'").bind(lang),
     ]);
     return { bl: bl.results as Array<{ level: Level; n: number }>, bs: bs.results as Array<{ state: number; n: number }>, imgOk: count(imgOk) };
   });
@@ -356,7 +362,8 @@ const stats: Handler = async ({ env }) => {
        FROM reviews WHERE reviewed_at >= ? AND undone = 0 GROUP BY day ORDER BY day`,
     ).bind(windowStart),
     // 내일 학습일이 끝날 때까지(= 모레 04:00 KST 전) 올 카드
-    env.DB.prepare('SELECT count(*) AS n FROM cards WHERE state IN (1, 2, 3) AND due < ?').bind(
+    env.DB.prepare('SELECT count(*) AS n FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND c.state IN (1, 2, 3) AND c.due < ?').bind(
+      lang,
       studyDayStartUtc(addDays(todayDay, 2)),
     ),
   ]);
@@ -445,9 +452,10 @@ const notifyLater: Handler = async ({ req, env }) => {
   return json(await scheduler(env).later(at));
 };
 
-const getSettings: Handler = async ({ env }) => json(await loadSettings(env.DB));
+const getSettings: Handler = async ({ env, url }) => json(await loadSettings(env.DB, langOf(url)));
 
-const putSettings: Handler = async ({ req, env }) => {
+const putSettings: Handler = async ({ req, env, url }) => {
+  const lang = langOf(url);
   const body = await readJson<Partial<Settings>>(req);
   if (!body || typeof body !== 'object') throw bad('bad_request');
   const updates: Array<[string, string]> = [];
@@ -455,7 +463,8 @@ const putSettings: Handler = async ({ req, env }) => {
     if (!(k in body)) return;
     const v = body[k];
     if (!Number.isInteger(v) || (v as number) < lo || (v as number) > hi) throw bad(`${k} must be ${lo}..${hi}`);
-    updates.push([k, String(v)]);
+    // 영어 하루 새 단어 수는 'en.' 접두 키(v15)
+    updates.push([lang === 'en' && k === 'new_per_day' ? 'en.new_per_day' : k, String(v)]);
   };
   intIn('new_per_day', 1, 50);
   intIn('session_max', 5, 100);
@@ -500,9 +509,10 @@ const putSettings: Handler = async ({ req, env }) => {
       ).bind(k, v, at),
     ),
     // 하루 새 단어 수·레벨이 바뀌면 오늘 새 단어 목록을 버린다 → 다음에 열 때 새 설정으로 다시 정함
-    ...(updates.some(([k]) => k === 'new_per_day' || k === 'level') ? [dropPlan(env.DB)] : []),
+    ...(updates.some(([k]) => k === 'new_per_day' || k === 'en.new_per_day') ? [dropPlan(env.DB, new Date(), lang)] : []),
+    ...(updates.some(([k]) => k === 'level') ? [dropPlan(env.DB)] : []),
   ]);
-  return json(await loadSettings(env.DB));
+  return json(await loadSettings(env.DB, lang));
 };
 
 const testNotification: Handler = async ({ env }) => {
@@ -589,6 +599,7 @@ const knownWord: Handler = async ({ env, params: [id] }) => {
   const now = new Date();
   const at = now.toISOString();
   const due = new Date(now.getTime() + 7 * 86_400_000).toISOString();
+  const lang: Lang = (await env.DB.prepare('SELECT lang FROM words WHERE id = ?').bind(id).first<{ lang: string }>())?.lang === 'en' ? 'en' : 'de';
   const r = await env.DB.prepare(
     `UPDATE cards SET state = 2, due = ?, stability = 7, difficulty = CASE WHEN difficulty > 0 THEN difficulty ELSE 3 END,
        scheduled_days = 7, elapsed_days = 0, learning_steps = 0, reps = reps + 1, last_review = ?, introduced_at = coalesce(introduced_at, ?)
@@ -597,7 +608,7 @@ const knownWord: Handler = async ({ env, params: [id] }) => {
     .bind(due, at, at, id)
     .run();
   if (!r.meta.changes) throw new HttpError(409, 'not_new');
-  const { added } = await replaceFresh(env.DB, await loadSettings(env.DB), id, now);
+  const { added } = await replaceFresh(env.DB, await loadSettings(env.DB, lang), id, now, lang);
   clearMemo(env.DB);
   return json({ ok: true, due, added });
 };
@@ -607,7 +618,7 @@ const knownWord: Handler = async ({ env, params: [id] }) => {
 const preview: Handler = async ({ env }) => {
   const off = Math.floor(Date.now() / 86_400_000) % 300;
   const w = await env.DB.prepare(
-    "SELECT id, lemma, gender, pos, gloss_ko FROM words WHERE image_status = 'ok' AND gloss_ko IS NOT NULL AND gloss_ko <> '' ORDER BY seq LIMIT 1 OFFSET ?",
+    "SELECT id, lemma, gender, pos, gloss_ko FROM words WHERE lang = 'de' AND image_status = 'ok' AND gloss_ko IS NOT NULL AND gloss_ko <> '' ORDER BY seq LIMIT 1 OFFSET ?",
   )
     .bind(off)
     .first<{ id: string; lemma: string; gender: string | null; pos: string; gloss_ko: string }>();
@@ -681,8 +692,8 @@ const adminParts: Handler = async ({ env, url }) => json(await partsQueue(env.DB
 const adminSummary: Handler = async ({ env }) => {
   const day = studyDay();
   const [w, img, nt] = await env.DB.batch([
-    env.DB.prepare('SELECT count(*) AS n FROM words'),
-    env.DB.prepare("SELECT count(*) AS n FROM words WHERE image_status = 'ok'"),
+    env.DB.prepare("SELECT count(*) AS n FROM words WHERE lang = 'de'"),
+    env.DB.prepare("SELECT count(*) AS n FROM words WHERE lang = 'de' AND image_status = 'ok'"),
     env.DB.prepare("SELECT kind, day, status, sent_at FROM notifications WHERE kind <> 'test' ORDER BY id DESC LIMIT 4"),
   ]);
   const now = { day, words: count(w), images: count(img) };
@@ -706,16 +717,16 @@ const runway: Handler = async ({ env, url }) => {
   const inScope = learning
     ? `AND w.id IN (SELECT word_id FROM cards WHERE NOT (state = 0 AND introduced_at IS NULL)
          UNION ALL SELECT x.id FROM (SELECT w2.id FROM words w2 JOIN cards c2 ON c2.word_id = w2.id
-           WHERE c2.state = 0 AND c2.introduced_at IS NULL ORDER BY w2.seq LIMIT ${ahead}) x)`
+           WHERE w2.lang = 'de' AND c2.state = 0 AND c2.introduced_at IS NULL ORDER BY w2.seq LIMIT ${ahead}) x)`
     : '';
   const [t, i] = await env.DB.batch([
     env.DB.prepare(
       `SELECT w.id, w.lemma, w.pos, w.gender, w.level, w.gloss_en FROM words w LEFT JOIN cards c ON c.word_id = w.id
-       WHERE w.gloss_ko IS NULL OR w.example_de IS NULL OR w.scene_en IS NULL ${order}`,
+       WHERE w.lang = 'de' AND (w.gloss_ko IS NULL OR w.example_de IS NULL OR w.scene_en IS NULL) ${order}`,
     ).bind(text),
     env.DB.prepare(
       `SELECT w.id, w.lemma, w.pos, w.gender, w.level, w.scene_en FROM words w LEFT JOIN cards c ON c.word_id = w.id
-       WHERE ${redo ? "w.image_status IN ('none', 'failed')" : `w.image_status = ${failed ? "'failed'" : "'none'"}`} AND w.scene_en IS NOT NULL ${inScope} ${order}`,
+       WHERE w.lang = 'de' AND ${redo ? "w.image_status IN ('none', 'failed')" : `w.image_status = ${failed ? "'failed'" : "'none'"}`} AND w.scene_en IS NOT NULL ${inScope} ${order}`,
     ).bind(image),
   ]);
   return json({ need_text: t.results, need_image: i.results } as RunwayResponse);
@@ -723,7 +734,7 @@ const runway: Handler = async ({ env, url }) => {
 
 /** 그림 올리기(webp 200KB 이하) 또는 ?status=failed 로 실패 표시 */
 const putImage: Handler = async ({ req, env, url, params: [id] }) => {
-  const word = await env.DB.prepare('SELECT id FROM words WHERE id = ?').bind(id).first();
+  const word = await env.DB.prepare("SELECT id FROM words WHERE id = ? AND lang = 'de'").bind(id).first();
   if (!word) throw new HttpError(404, 'not_found');
   if (url.searchParams.get('status') === 'failed') {
     await env.DB.prepare("UPDATE words SET image_status = 'failed' WHERE id = ?").bind(id).run();

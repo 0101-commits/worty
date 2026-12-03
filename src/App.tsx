@@ -1,5 +1,5 @@
 // 앱 틀: 접속 키 → 설정 불러오기 → 해시 경로별 화면 + 아래 탭
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { BottomNavigation, BottomNavigationItem, Button, Skeleton, TextField } from './k/index.tsx'
 import { IconBook, IconBookFill, IconCalendar, IconCalendarFill, IconHome, IconHomeFill, IconRead, IconReadFill } from './k/icons.tsx'
 import type { Settings } from '../shared/api.ts'
@@ -24,6 +24,7 @@ import Today from './screens/Today.tsx'
 import WordDetail from './screens/WordDetail.tsx'
 import Words from './screens/Words.tsx'
 import { Emoji, ErrorBox, Top, useToaster } from './ui.tsx'
+import { useLang } from './lang.ts'
 
 const TABS = [
   { value: 'today', label: '오늘', icon: IconHome, on: IconHomeFill },
@@ -34,6 +35,7 @@ const TABS = [
 
 export default function App({ joinCode }: { joinCode?: string | null }) {
   const route = useRoute()
+  const lang = useLang()
   const toast = useToaster()
   const [joining, setJoining] = useState(() => !MOCK && Boolean(joinCode))
   const [joinError, setJoinError] = useState<string>()
@@ -214,7 +216,8 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
 
   return (
     <div className="app">
-      {screen}
+      {/* 언어를 바꾸면 그 화면은 새로 불러온다(오늘 화면은 연습 시트가 열린 채여서 스스로 다시 부른다) */}
+      <Fragment key={page === 'today' ? 'today' : lang}>{screen}</Fragment>
       {/* 세션 · 넘겨 보기는 아래에 X · O 막대가 붙어 탭을 숨긴다(✕ · 뒤로로 나감) */}
       {!['onboarding', 'session', 'drill'].includes(page) && (
         <nav className="tabbar" aria-label="아래 탭">

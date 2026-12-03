@@ -2,6 +2,7 @@
 // 밀어서 채점: ← X(다시) · → O(좋음). 세션의 「카드 뒤집기」 단계와 넘겨 보기(Drill)가 같이 쓴다.
 // 구조는 21st.dev swipe-deck(ddoemonn, MIT)를 참고해 다시 썼다(Tailwind 없음).
 import { speak } from './tts.ts'
+import type { Lang } from '../shared/api.ts'
 import { IconPlay } from './k/icons.tsx'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { animate, motion, useMotionValue, useMotionValueEvent, useTransform, type MotionValue } from 'motion/react'
@@ -78,15 +79,16 @@ function useFitWord(ref: RefObject<HTMLElement | null>, lemma: string, parts: Wo
 }
 
 /** 관사 색(der 파랑 · die 빨강 · das 초록) + 단어. fit = 칸 폭에 맞춰 글씨 줄이기 · 끊는 자리(카드 앞뒷면) */
-export function CardWord({ word, className = '', fit = false }: { word: Pick<Word, 'lemma' | 'pos' | 'gender' | 'parts'>; className?: string; fit?: boolean }) {
+export function CardWord({ word, className = '', fit = false }: { word: Pick<Word, 'lemma' | 'pos' | 'gender' | 'parts' | 'lang'>; className?: string; fit?: boolean }) {
   const a = article(word)
+  const en = word.lang === 'en' // 영어는 독일어 음절 · 합성어 끊기를 쓰지 않는다
   const g = a === 'der' || a === 'die' || a === 'das' ? a : ''
   const ref = useRef<HTMLSpanElement>(null)
   const f = useFitWord(fit ? ref : NO_REF, word.lemma, word.parts)
   // 맞춤 전 · 조각이 들어가면 합성어 경계에서만, 안 들어가면 음절에서도 끊음
-  const text = !fit ? hyphenate(word.lemma, word.parts) : f.syl ? hyphenate(word.lemma, word.parts, 'syllables') : word.parts?.length ? hyphenate(word.lemma, word.parts, 'parts') : word.lemma
+  const text = en ? word.lemma : !fit ? hyphenate(word.lemma, word.parts) : f.syl ? hyphenate(word.lemma, word.parts, 'syllables') : word.parts?.length ? hyphenate(word.lemma, word.parts, 'parts') : word.lemma
   return (
-    <span ref={ref} className={'fc-word ' + className + (fit ? ' fit' : '')} lang="de" style={f.size ? { fontSize: f.size } : undefined}>
+    <span ref={ref} className={'fc-word ' + className + (fit ? ' fit' : '')} lang={en ? 'en' : 'de'} style={f.size ? { fontSize: f.size } : undefined}>
       {a && <span className={'fc-art' + (g ? ' g-' + g : '')}>{a} </span>}
       {text}
     </span>
@@ -121,13 +123,13 @@ export function CardPicture({ word, onBroken }: { word: Word; onBroken: () => vo
 
 /** 카드 한 면. back = 뜻 · 예문(단어 강조) · 번역. 소개 카드도 뒷면을 쓴다 */
 /** ▶ 소리(폰 독일어 음성). 카드 뒤집기·밀기로 번지지 않게 누름을 여기서 멈춘다 */
-export function SpeakButton({ text }: { text: string }) {
+export function SpeakButton({ text, lang = 'de' }: { text: string; lang?: Lang }) {
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
   return (
     <button type="button" className="fc-speak" aria-label="소리 듣기" onPointerDown={stop} onPointerUp={stop} onTouchStart={stop}
       onClick={(e) => {
         e.stopPropagation()
-        speak(text)
+        speak(text, lang)
       }}>
       <IconPlay size={16} />
     </button>
@@ -141,7 +143,7 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
   const art = article(word)
   const meta = (
     <div className="fc-meta">
-      <SpeakButton text={(art ? art + ' ' : '') + word.lemma} />
+      <SpeakButton text={(art ? art + ' ' : '') + word.lemma} lang={word.lang} />
       <span className={'fc-since ' + s.tone}>{s.text}</span>
       {pic && <span>{POS_LABEL[word.pos] ?? word.pos}</span>}
       <LevelBadge level={word.level} />

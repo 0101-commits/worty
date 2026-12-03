@@ -13,6 +13,7 @@ import type { WordDetailResponse } from '../../shared/api.ts'
 import './word-detail.css'
 
 import { speak } from '../tts.ts'
+import { LANG_NAME } from '../lang.ts'
 import { PartsLine } from '../SwipeDeck.tsx'
 
 /** 「다음 복습 11/13 · O 6 · X 1」 — 내부 용어(안정도 · 난이도) 없이 날짜와 O·X 수만 */
@@ -82,7 +83,7 @@ function Body({ d, reload }: { d: WordDetailResponse; reload: () => void }) {
         {w.image && !imgBroken && <img className="wdt-img" src={imgSrc(w.id)} alt="" draggable={false} onError={() => setImgBroken(true)} />}
         <div className="wdt-head">
           <Lemma word={w} className="wdt-lemma" />
-          <IconButton size="medium" aria-label={`${w.lemma} 듣기`} onClick={() => speak((w.pos === 'noun' && w.gender ? w.gender + ' ' : '') + w.lemma) || toast('이 기기에 독일어 음성이 없어요')}>
+          <IconButton size="medium" aria-label={`${w.lemma} 듣기`} onClick={() => speak((w.pos === 'noun' && w.gender ? w.gender + ' ' : '') + w.lemma, w.lang ?? 'de') || toast(`이 기기에 ${LANG_NAME[w.lang ?? 'de']} 음성이 없어요`)}>
             <IconPlay />
           </IconButton>
         </div>

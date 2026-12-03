@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { SCENES_FILE, readJsonFile, stripPin, writeJsonFile } from './scene.mjs';
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv[2] === 'seed') {
-  const { openLocalDb } = await import('./db/local-copy.mjs');
+  const { openLocalDb, germanOnly } = await import('./db/local-copy.mjs');
   const db = openLocalDb();
-  const rows = db.prepare('SELECT id, scene_en FROM words WHERE scene_en IS NOT NULL').all();
+  const rows = db.prepare(`SELECT id, scene_en FROM words WHERE scene_en IS NOT NULL AND ${germanOnly(db, '')}`).all();
   const idx = readJsonFile(SCENES_FILE, {});
   for (const r of rows) idx[r.id] = stripPin(r.scene_en);
   writeJsonFile(SCENES_FILE, idx);

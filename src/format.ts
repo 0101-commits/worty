@@ -3,8 +3,8 @@ import type { Card, CardState, DeckItem, Word } from '../shared/api.ts'
 
 export const STATE_LABEL: Record<CardState, string> = { 0: '새 단어', 1: '학습 중', 2: '복습', 3: '다시 학습' }
 
-export function article(w: Pick<Word, 'pos' | 'gender'>): string {
-  return w.pos === 'noun' && w.gender ? w.gender : ''
+export function article(w: Pick<Word, 'pos' | 'gender' | 'lang'>): string {
+  return w.lang !== 'en' && w.pos === 'noun' && w.gender ? w.gender : '' // 영어에는 관사 색이 없다
 }
 
 export function articleClass(w: Word): string {

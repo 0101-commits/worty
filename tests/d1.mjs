@@ -60,14 +60,14 @@ export function fakeD1() {
 export function addWord(db, w) {
   const r = {
     pos: 'noun', gender: null, plural: null, level: 'B1', level_src: 'goethe', gloss_ko: '뜻', gloss_status: 'generated',
-    example_de: null, example_ko: null, seq: 1, pinned: 0, news_rank: null, freq_rank: null, checked_at: null, image_status: 'none',
+    example_de: null, example_ko: null, seq: 1, pinned: 0, lang: 'de', source: 'deck', news_rank: null, freq_rank: null, checked_at: null, image_status: 'none',
     state: 0, due: '2026-10-01T00:00:00.000Z', introduced_at: null, ...w,
   };
   db.raw
     .prepare(`INSERT INTO words(id, lemma, pos, gender, plural, level, level_src, gloss_ko, gloss_status, example_de, example_ko,
-      seq, pinned, news_rank, freq_rank, checked_at, image_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      seq, pinned, news_rank, freq_rank, checked_at, image_status, lang, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(r.id, r.lemma, r.pos, r.gender, r.plural, r.level, r.level_src, r.gloss_ko, r.gloss_status, r.example_de, r.example_ko,
-      r.seq, r.pinned, r.news_rank, r.freq_rank, r.checked_at, r.image_status);
+      r.seq, r.pinned, r.news_rank, r.freq_rank, r.checked_at, r.image_status, r.lang, r.source);
   db.raw.prepare('INSERT INTO cards(word_id, state, due, introduced_at) VALUES (?, ?, ?, ?)').run(r.id, r.state, r.due, r.introduced_at);
 }
 

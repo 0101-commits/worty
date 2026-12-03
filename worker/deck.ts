@@ -1,5 +1,5 @@
 // 오늘 카드 고르기. GET /api/today 와 아침 알림(cron)이 같은 함수를 쓴다.
-import type { CardState, DeckItem, Level, Pos, Settings, WordPart } from '../shared/api.ts';
+import type { CardState, DeckItem, Lang, Level, Pos, Settings, WordPart } from '../shared/api.ts';
 import { addDays, studyDay, studyDayStartUtc } from './time.ts';
 import { bad } from './http.ts';
 import { retrievability } from './fsrs.ts';
@@ -7,7 +7,7 @@ import { unsuspendCutoff } from '../shared/fsrs.ts';
 import { crossJoin, jsonEach } from './db.ts';
 
 /** words w JOIN cards c 에서 DeckItem 을 만들 때 고르는 열(열 이름이 겹치지 않게 w.id / c.word_id) */
-export const ITEM_SELECT = `w.id, w.lemma, w.pos, w.gender, w.plural, w.ipa, w.level, w.gloss_en, w.gloss_ko,
+export const ITEM_SELECT = `w.id, w.lang, w.lemma, w.pos, w.gender, w.plural, w.ipa, w.level, w.gloss_en, w.gloss_ko,
   w.example_de, w.example_ko, w.example_hit, w.image_status, w.seq, w.parts,
   c.word_id, c.state, c.due, c.stability, c.difficulty, c.elapsed_days, c.scheduled_days,
   c.learning_steps, c.reps, c.lapses, c.last_review, c.introduced_at, c.suspended`;
@@ -29,6 +29,7 @@ export function rowToItem(r: Record<string, unknown>): DeckItem {
   return {
     word: {
       id: String(r.id),
+      lang: r.lang === 'en' ? 'en' : 'de',
       lemma: String(r.lemma),
       pos: r.pos as Pos,
       gender: s('gender'),
@@ -42,7 +43,7 @@ export function rowToItem(r: Record<string, unknown>): DeckItem {
       example_hit: s('example_hit'),
       image: r.image_status === 'ok',
       seq: n('seq'),
-      parts: parseParts(r.parts),
+      parts: r.lang === 'en' ? null : parseParts(r.parts), // 합성어 풀이는 독일어 전용
     },
     card: {
       word_id: String(r.word_id),
@@ -68,11 +69,12 @@ export function levelsFor(level: Level): Level[] {
 }
 
 /** settings 표(문자열 값) → Settings */
-export async function loadSettings(db: D1Database): Promise<Settings> {
+export async function loadSettings(db: D1Database, lang: Lang = 'de'): Promise<Settings> {
   const { results } = await db.prepare('SELECT key, value FROM settings').all<{ key: string; value: string }>();
   const m: Record<string, string> = Object.fromEntries(results.map((r) => [r.key, r.value]));
   return {
-    new_per_day: Number(m.new_per_day ?? 5),
+    // 영어는 'en.' 접두 키(없으면 기본 5). 나머지 설정은 두 언어가 함께 쓴다
+    new_per_day: Number(lang === 'en' ? (m['en.new_per_day'] ?? 5) : (m.new_per_day ?? 5)),
     session_max: Number(m.session_max ?? 25),
     level: m.level === 'C1' ? 'C1' : m.level === 'B2' ? 'B2' : 'B1',
     vacation_until: m.vacation_until ?? '',
@@ -117,6 +119,11 @@ export const REST_DUE_CAP = 40;
 /** 「새 단어 더 받기」 한 번 · 하루 최대(D3) */
 export const EXTRA_STEP = 5;
 export const EXTRA_MAX = 20;
+/** day_plans 열쇠: 독일어는 날짜 그대로, 영어는 'YYYY-MM-DD:en' */
+export const planKey = (date: string, lang: Lang = 'de') => (lang === 'en' ? `${date}:en` : date);
+/** 이 언어 단어의 카드를 오늘 학습일 시작 뒤에 처음 배운 수 */
+const introducedSince = (db: D1Database, since: string, lang: Lang) =>
+  db.prepare('SELECT count(*) AS n FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND c.introduced_at >= ?').bind(lang, since);
 /** 오늘 몫 줄을 이만큼 지난 것은 지운다 */
 const PLAN_KEEP_DAYS = 30;
 
@@ -179,29 +186,29 @@ export async function wakeSuspended(db: D1Database, now: Date = new Date()): Pro
 
 /** 새 단어 후보: 안 배운 카드, 레벨 안(또는 내가 넣은 단어), 학습 순서. except = 이미 고른 id(JSON 배열).
  *  비슷한 단어는 같은 날 겹치지 않게(L7): have = 이미 그날 목록·오늘 배운 단어의 표제어. 건너뛴 단어는 다른 날 후보로 남는다 */
-async function freshCandidates(db: D1Database, settings: Settings, n: number, except: string[] = [], have: string[] = []) {
+async function freshCandidates(db: D1Database, settings: Settings, n: number, except: string[] = [], have: string[] = [], lang: Lang = 'de') {
   const levels = levelsFor(settings.level);
   const { results } = await db
     .prepare(
       `SELECT w.id, w.lemma FROM cards c JOIN words w ON w.id = c.word_id
-       WHERE c.state = 0 AND c.suspended = 0 AND (w.level IN (${levels.map(() => '?').join(',')}) OR w.pinned = 1)
+       WHERE c.state = 0 AND c.suspended = 0 AND w.lang = ? AND (${lang === 'en' ? '1 = 1' : `w.level IN (${levels.map(() => '?').join(',')}) OR w.pinned = 1`})
          AND w.id NOT IN (SELECT value FROM ${jsonEach(db, 'j')})
        ORDER BY w.pinned DESC, w.seq, w.lemma LIMIT ?`,
     )
-    .bind(...levels, JSON.stringify(except), n * 6 + 30)
+    .bind(lang, ...(lang === 'en' ? [] : levels), JSON.stringify(except), n * 6 + 30)
     .all<{ id: string; lemma: string }>();
   return pickDistinct(results, have, n);
 }
 
 /** 표제어 모음: 단어 id 목록 + 학습일 시작 뒤에 처음 배운 단어(날짜 지정 시) */
-async function lemmasOf(db: D1Database, ids: string[], since?: string): Promise<string[]> {
+async function lemmasOf(db: D1Database, ids: string[], since?: string, lang: Lang = 'de'): Promise<string[]> {
   const { results } = await db
     .prepare(
       // CAST: Postgres 는 「? IS NOT NULL」 만으로는 자리표시자 형을 못 정한다
       `SELECT w.lemma FROM words w WHERE w.id IN (SELECT value FROM ${jsonEach(db, 'j')})
-       UNION SELECT w.lemma FROM words w JOIN cards c ON c.word_id = w.id WHERE CAST(? AS TEXT) IS NOT NULL AND c.introduced_at >= ?`,
+       UNION SELECT w.lemma FROM words w JOIN cards c ON c.word_id = w.id WHERE CAST(? AS TEXT) IS NOT NULL AND c.introduced_at >= ? AND w.lang = ?`,
     )
-    .bind(JSON.stringify(ids), since ?? null, since ?? '')
+    .bind(JSON.stringify(ids), since ?? null, since ?? '', lang)
     .all<{ lemma: string }>();
   return results.map((r) => r.lemma);
 }
@@ -215,23 +222,21 @@ const readPlan = (db: D1Database, date: string) =>
  * 알림과 앱이 동시에 만들어도 ON CONFLICT 로 먼저 적힌 하나만 남는다.
  * fresh = '' 는 「설정이 바뀌어 다시 정할 목록」(dropPlan) — 더 받은 수(extra)는 남겨 그만큼 더 고른다.
  */
-export async function ensurePlan(db: D1Database, settings: Settings, date: string): Promise<PlanRow> {
+export async function ensurePlan(db: D1Database, settings: Settings, dateOnly: string, lang: Lang = 'de'): Promise<PlanRow> {
+  const date = planKey(dateOnly, lang);
   const row = await readPlan(db, date);
   if (row && row.fresh !== '') return parsePlan(row)!;
   const extra = Number(row?.extra ?? 0) || 0;
-  const introduced = await db
-    .prepare('SELECT count(*) AS n FROM cards WHERE introduced_at >= ?')
-    .bind(studyDayStartUtc(date))
-    .first<{ n: number }>();
+  const introduced = await introducedSince(db, studyDayStartUtc(dateOnly), lang).first<{ n: number }>();
   const n = Math.max(0, settings.new_per_day + extra - Number(introduced?.n ?? 0));
-  const ids = n ? (await freshCandidates(db, settings, n, [], await lemmasOf(db, [], studyDayStartUtc(date)))).map((r) => r.id) : [];
+  const ids = n ? (await freshCandidates(db, settings, n, [], await lemmasOf(db, [], studyDayStartUtc(dateOnly), lang), lang)).map((r) => r.id) : [];
   await db.batch([
     row
       ? db.prepare("UPDATE day_plans SET fresh = ? WHERE day = ? AND fresh = ''").bind(JSON.stringify(ids), date)
       : db
           .prepare('INSERT INTO day_plans(day, fresh, extra, created_at) VALUES (?, ?, 0, ?) ON CONFLICT(day) DO NOTHING')
           .bind(date, JSON.stringify(ids), new Date().toISOString()),
-    db.prepare('DELETE FROM day_plans WHERE day < ?').bind(addDays(date, -PLAN_KEEP_DAYS)),
+    db.prepare('DELETE FROM day_plans WHERE day < ?').bind(addDays(dateOnly, -PLAN_KEEP_DAYS)),
   ]);
   // 다시 읽어 먼저 적힌 쪽을 쓴다. 그사이 다른 쪽이 다시 정하라고 비웠으면(드묾) 방금 고른 목록 그대로
   const again = await readPlan(db, date);
@@ -239,13 +244,14 @@ export async function ensurePlan(db: D1Database, settings: Settings, date: strin
 }
 
 /** 「새 단어 더 받기」(D3): 오늘 목록 뒤에 EXTRA_STEP 개. 하루 EXTRA_MAX 까지. 두 기기가 동시에 눌러도 한 번만(비교 후 쓰기) */
-export async function addExtra(db: D1Database, settings: Settings, now: Date = new Date()): Promise<{ added: number }> {
-  const date = studyDay(now);
+export async function addExtra(db: D1Database, settings: Settings, now: Date = new Date(), lang: Lang = 'de'): Promise<{ added: number }> {
+  const dateOnly = studyDay(now);
+  const date = planKey(dateOnly, lang);
   for (let attempt = 0; attempt < 2; attempt++) {
-    const plan = await ensurePlan(db, settings, date);
+    const plan = await ensurePlan(db, settings, dateOnly, lang);
     const room = Math.min(EXTRA_STEP, EXTRA_MAX - plan.extra);
     if (room <= 0) throw bad('extra_max');
-    const ids = (await freshCandidates(db, settings, room, plan.fresh, await lemmasOf(db, plan.fresh, studyDayStartUtc(date)))).map((r) => r.id);
+    const ids = (await freshCandidates(db, settings, room, plan.fresh, await lemmasOf(db, plan.fresh, studyDayStartUtc(dateOnly), lang), lang)).map((r) => r.id);
     if (!ids.length) return { added: 0 };
     const r = await db
       .prepare('UPDATE day_plans SET fresh = ?, extra = extra + ? WHERE day = ? AND extra = ? AND fresh = ?')
@@ -260,13 +266,14 @@ export async function addExtra(db: D1Database, settings: Settings, now: Date = n
  * v14 L6 「이미 아는 낱말」: 오늘 새 단어 목록에서 그 단어를 빼고 새 후보 하나로 채운다(오늘 새 단어 몫 그대로).
  * 두 기기가 동시에 눌러도 한 번만(비교 후 쓰기). 목록에 없던 단어면 아무것도 안 함
  */
-export async function replaceFresh(db: D1Database, settings: Settings, id: string, now: Date = new Date()): Promise<{ added: string | null }> {
-  const date = studyDay(now);
+export async function replaceFresh(db: D1Database, settings: Settings, id: string, now: Date = new Date(), lang: Lang = 'de'): Promise<{ added: string | null }> {
+  const dateOnly = studyDay(now);
+  const date = planKey(dateOnly, lang);
   for (let attempt = 0; attempt < 2; attempt++) {
-    const plan = await ensurePlan(db, settings, date);
+    const plan = await ensurePlan(db, settings, dateOnly, lang);
     if (!plan.fresh.includes(id)) return { added: null };
     const rest = plan.fresh.filter((x) => x !== id);
-    const [pick] = await freshCandidates(db, settings, 1, plan.fresh, await lemmasOf(db, plan.fresh, studyDayStartUtc(date)));
+    const [pick] = await freshCandidates(db, settings, 1, plan.fresh, await lemmasOf(db, plan.fresh, studyDayStartUtc(dateOnly), lang), lang);
     const next = pick ? [...rest, pick.id] : rest;
     const r = await db
       .prepare('UPDATE day_plans SET fresh = ? WHERE day = ? AND fresh = ?')
@@ -278,8 +285,8 @@ export async function replaceFresh(db: D1Database, settings: Settings, id: strin
 }
 
 /** 설정(하루 새 단어 수 · 레벨)이 바뀌면 오늘 목록을 비운다 → 다음에 열 때 새 설정으로 다시 정함(더 받은 수는 그대로) */
-export function dropPlan(db: D1Database, now: Date = new Date()) {
-  return db.prepare("UPDATE day_plans SET fresh = '' WHERE day = ?").bind(studyDay(now));
+export function dropPlan(db: D1Database, now: Date = new Date(), lang: Lang = 'de') {
+  return db.prepare("UPDATE day_plans SET fresh = '' WHERE day = ?").bind(planKey(studyDay(now), lang));
 }
 
 export interface TodayPlan {
@@ -300,25 +307,25 @@ export interface TodayPlan {
  * 예전엔 「지금까지 마감된 복습」(due <= now)이라 낮·저녁에 카드가 하나씩 풀려 하루 2~3번 덱이 다시 찼다(2026-10-26 실측).
  * 색인: cards_state_due(복습), words PK(새 단어 id), reviews_time·cards_introduced(오늘 수).
  */
-export async function buildToday(db: D1Database, settings: Settings, now: Date = new Date()): Promise<Today> {
+export async function buildToday(db: D1Database, settings: Settings, now: Date = new Date(), lang: Lang = 'de'): Promise<Today> {
   await wakeSuspended(db, now);
   const date = studyDay(now);
   const dayStart = studyDayStartUtc(date);
   const dayEnd = studyDayStartUtc(addDays(date, 1));
-  const plan = await ensurePlan(db, settings, date);
+  const plan = await ensurePlan(db, settings, date, lang);
   const ids = JSON.stringify([...new Set(plan.fresh)]); // json_each 를 앞에 두면 같은 id 가 두 번일 때 행이 겹친다
   const [newDone, reviewed, due, fresh, done, rated, prev] = await db.batch([
-    db.prepare('SELECT count(*) AS n FROM cards WHERE introduced_at >= ?').bind(dayStart),
+    introducedSince(db, dayStart, lang),
     // 오늘 채점 수 · 좋음/다시 = 덱 채점만. 연습에서 틀려 「다시」 된 줄(session_id practice)은 빼고 센다(검토 반영 2026-10-27)
-    db.prepare(`SELECT count(*) AS n FROM reviews WHERE reviewed_at >= ? AND undone = 0 AND ${NOT_PRACTICE('session_id')}`).bind(dayStart),
+    db.prepare(`SELECT count(*) AS n FROM reviews r JOIN words w ON w.id = r.word_id WHERE w.lang = ? AND r.reviewed_at >= ? AND r.undone = 0 AND ${NOT_PRACTICE('r.session_id')}`).bind(lang, dayStart),
     // state != 0 대신 IN (1,2,3): (state, due) 색인을 세 번 타게 하려고
     db
       .prepare(
         `SELECT ${ITEM_SELECT} FROM cards c JOIN words w ON w.id = c.word_id
-         WHERE c.state IN (1, 2, 3) AND c.suspended = 0 AND c.due < ?
+         WHERE c.state IN (1, 2, 3) AND c.suspended = 0 AND c.due < ? AND w.lang = ?
          ORDER BY c.due LIMIT ?`,
       )
-      .bind(dayEnd, DUE_MAX),
+      .bind(dayEnd, lang, DUE_MAX),
     db
       .prepare(
         // json_each 를 맨 앞에 못 박아(CROSS JOIN) words·cards 를 기본키로 한 줄씩 찾는다(IN 부질의였을 땐 cards 를 통째로 훑어 한 번에 1.7만 행)
@@ -331,18 +338,19 @@ export async function buildToday(db: D1Database, settings: Settings, now: Date =
       .prepare(
         `SELECT count(DISTINCT r.word_id) AS n,
                 count(DISTINCT CASE WHEN ${NOT_PRACTICE('r.session_id')} THEN r.word_id END) AS deck
-         FROM reviews r JOIN cards c ON c.word_id = r.word_id
-         WHERE r.reviewed_at >= ? AND r.undone = 0 AND NOT (c.state IN (1, 2, 3) AND c.suspended = 0 AND c.due < ?)`,
+         FROM reviews r JOIN cards c ON c.word_id = r.word_id JOIN words w ON w.id = r.word_id
+         WHERE w.lang = ? AND r.reviewed_at >= ? AND r.undone = 0 AND NOT (c.state IN (1, 2, 3) AND c.suspended = 0 AND c.due < ?)`,
       )
-      .bind(dayStart, dayEnd),
+      .bind(lang, dayStart, dayEnd),
     db
       .prepare(
-        `SELECT coalesce(sum(CASE WHEN rating >= 2 THEN 1 ELSE 0 END), 0) AS good, coalesce(sum(CASE WHEN rating = 1 THEN 1 ELSE 0 END), 0) AS again FROM reviews
-         WHERE reviewed_at >= ? AND undone = 0 AND ${NOT_PRACTICE('session_id')}`,
+        `SELECT coalesce(sum(CASE WHEN r.rating >= 2 THEN 1 ELSE 0 END), 0) AS good, coalesce(sum(CASE WHEN r.rating = 1 THEN 1 ELSE 0 END), 0) AS again
+         FROM reviews r JOIN words w ON w.id = r.word_id
+         WHERE w.lang = ? AND r.reviewed_at >= ? AND r.undone = 0 AND ${NOT_PRACTICE('r.session_id')}`,
       )
-      .bind(dayStart),
+      .bind(lang, dayStart),
     // 오늘 전 마지막 채점(쉰 다음 날인지, v13 L2)
-    db.prepare(`SELECT max(reviewed_at) AS t FROM reviews WHERE reviewed_at < ? AND undone = 0 AND ${NOT_PRACTICE('session_id')}`).bind(dayStart),
+    db.prepare(`SELECT max(r.reviewed_at) AS t FROM reviews r JOIN words w ON w.id = r.word_id WHERE w.lang = ? AND r.reviewed_at < ? AND r.undone = 0 AND ${NOT_PRACTICE('r.session_id')}`).bind(lang, dayStart),
   ]);
   const new_done_today = (newDone.results[0] as { n: number }).n;
   const reviewed_today = (reviewed.results[0] as { n: number }).n;
