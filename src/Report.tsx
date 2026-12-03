@@ -59,7 +59,7 @@ export function ReportButton({ wordId, lemma, children, className = 'revonly' }:
         <TextField placeholder="한 줄 메모(선택)" aria-label="메모" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
         {err && (
           <p className="small report-err" role="alert">
-            보내지 못했어요 · {err}
+            보내지 못했어요, {err}
           </p>
         )}
         <div className="report-act">

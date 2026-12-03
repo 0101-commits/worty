@@ -679,8 +679,9 @@ mark.hit {
 
 /* ───── M1 말해보카식(2026-12-03 밤, 기획 「기존 앱 시안」 1): 학습 화면 한 모양 ─────
    하늘색 바탕 + 둥근 흰 카드 한 장 + 아래 입체 단추. 세션, 넘겨 보기, 연습, 관사 문제가 모두 같은 틀 */
-.app:has(main.ss-page), .app:has(main.practice-page), .app:has(main.q-page) { background: var(--q-bg) no-repeat; background-size: 100% 100dvh; background-color: var(--bg); }
-.ss-head { background: transparent; }
+body:has(main.ss-page), body:has(main.practice-page), body:has(main.q-page) { background: var(--q-bg) no-repeat; background-size: 100% 100dvh; background-color: var(--bg); }
+.app:has(main.ss-page), .app:has(main.practice-page), .app:has(main.q-page) { background: transparent; }
+.ss-head { background: #CFE4FB; }
 .ss-head .k-progress { background: var(--g0); }
 .ss-bar { background: linear-gradient(rgba(243, 244, 249, 0), var(--bg) 28%); border-top: 0; }
 /* 카드 = 말해보카 흰 카드(모서리 22, 옅은 그림자). 겹친 카드도 같은 모양 */

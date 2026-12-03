@@ -20,7 +20,6 @@ import './read.css'
 import './today.css'
 import PushAsk from './PushAsk.tsx'
 
-/** 처음에 보이는 오늘 단어 줄 수(나머지는 「나머지 N개 보기」) */
 
 export default function Today({ onSettings }: { onSettings: (p: Partial<Settings>) => Promise<void> }) {
   // 알림의 빈칸 문제 링크(?first=)는 세션으로 바로
@@ -120,7 +119,7 @@ function StreakCard({ doneToday }: { doneToday: boolean }) {
   const label = thisWeek > 0 ? `이번 주 ${thisWeek}일 공부` : `지난주 ${lastWeek}일 공부, 이번 주는 오늘부터`
   const streak = Math.max(st.data?.streak_days ?? 0, doneToday ? 1 : 0)
   return (
-    <section className="k-card td-streak" aria-label="이번 주">
+    <section className="k-card td-streak" aria-label="연속 학습">
       <IconFlame className="td-flame" size={30} aria-hidden />
       <div className="td-streak-main">
         <p className="td-streak-t">{streak > 0 ? <>연속 학습 <b className="num">{streak}</b>일</> : st.data || doneToday ? label : '이번 주'}</p>

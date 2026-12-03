@@ -155,7 +155,7 @@ function Round(props: { mode: PracticeMode; items: DeckItem[]; pool: PoolWord[];
             <p className="small muted">
               틀린 단어 {wrong.length}
               {/* 0 이면 말 안 함 — 이미 오늘 몫인 단어이거나, 앱을 내리며 보낸 묶음의 답은 못 받는다(검토 반영) */}
-              {moved > 0 ? ` · ${moved}개는 내일·모레 복습에 다시 나와요` : ''}
+              {moved > 0 ? `, ${moved}개는 내일, 모레 복습에 다시 나와요` : ''}
             </p>
             {wrong.map((it) => (
               <a key={it.word.id} className="kv" {...linkTo('/word/' + it.word.id)}>

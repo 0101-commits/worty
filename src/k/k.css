@@ -9,7 +9,8 @@
 .k-btn-medium { min-height: 44px; padding: 0 16px; font-size: var(--fs-sm); }
 .k-btn-large { min-height: 54px; padding: 0 20px; font-size: var(--fs-body); border-radius: 16px; font-weight: 800; }
 .k-wide { width: 100%; }
-.k-btn-primary { background: var(--p50); color: #fff; box-shadow: 0 4px 0 var(--btn-3d); margin-bottom: 4px; }
+.k-btn-primary { background: var(--p50); color: #fff; box-shadow: 0 4px 0 var(--btn-3d); }
+.k-btn-large.k-btn-primary { margin-bottom: 4px; }
 .k-btn-primary:not(:disabled):hover { background: var(--p60); }
 .k-btn-primary:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--btn-3d); }
 .k-btn-secondary { background: var(--g0); color: var(--p60); border: 2px solid var(--p10); }
