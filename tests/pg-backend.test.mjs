@@ -63,6 +63,18 @@ async function seed(db) {
   for (let k = 0; k < 6; k++)
     await db.prepare('INSERT INTO reviews(word_id, rating, reviewed_at, session_id, undone) VALUES (?, ?, ?, ?, 0)')
       .bind(words[20 + k], 1 + (k % 4), iso(-k * DAY - 60_000), k === 2 ? 'practice' : k === 3 ? null : 's1').run();
+  // v15: 영어 단어 3개(하나는 독일어 w0002 와 같은 철자 · 같은 품사 — 고유 색인이 언어까지 보는지) + 배운 카드 하나
+  for (const [i, lemma] of [lem(1), 'thorough', 'deadline'].entries()) {
+    const id = `w${String(41 + i).padStart(4, '0')}`;
+    await db
+      .prepare(`INSERT INTO words(id, lemma, pos, level, level_src, gloss_ko, gloss_status, seq, lang, source, created_at) VALUES (?, ?, 'noun', 'B1', 'mine', ?, 'generated', ?, 'en', 'mine', '2026-10-20 01:02:03')`)
+      .bind(id, lemma, `영어 뜻 ${i}`, 9_000_000_000 + i)
+      .run();
+    await db
+      .prepare('INSERT INTO cards(word_id, state, due, stability, difficulty, reps, lapses, last_review, introduced_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, i === 2 ? 2 : 0, i === 2 ? iso(-3_600_000) : '2026-10-01T00:00:00.000Z', i === 2 ? 4 : 0, i === 2 ? 5 : 0, i === 2 ? 2 : 0, i === 2 ? 2 : 0, i === 2 ? iso(-DAY) : null, i === 2 ? iso(-DAY) : null)
+      .run();
+  }
   await db.prepare("INSERT INTO practice(mode, word_id, correct, at) VALUES ('cloze', ?, 0, ?)").bind(words[21], iso(-3_600_000)).run();
   await db.prepare("INSERT INTO notifications(kind, day, scheduled_at, status, payload_json, action_key) VALUES ('morning', '2026-10-20', ?, 'sent', ?, 'k')")
     .bind(iso(-2 * DAY), JSON.stringify({ flags: 32768, components: [] })).run();
@@ -107,7 +119,7 @@ test('두 DB: 읽기 경로 응답이 같다', async () => {
   await seed(d1);
   await seed(pg);
   const paths = [
-    '/api/today', '/api/words', '/api/words?size=7&page=2', '/api/words?size=5&page=4', '/api/words?state=review', '/api/words?state=new&size=10',
+    '/api/today', '/api/today?lang=en', '/api/words?lang=en', '/api/words/counts?lang=en', '/api/stats?lang=en', '/api/stats/records?lang=en', '/api/settings?lang=en', '/api/words', '/api/words?size=7&page=2', '/api/words?size=5&page=4', '/api/words?state=review', '/api/words?state=new&size=10',
     '/api/words?state=learning', '/api/words?state=done', '/api/words?sort=alpha', '/api/words?sort=learned', '/api/words?level=B2',
     '/api/words?q=house', '/api/words?q=%C3%84rger', '/api/words?q=%25', '/api/words?q=aerger', '/api/words?q=die%20freu', '/api/words?q=%EB%9C%BB%201',
     '/api/words?pos=verb', '/api/words?image=yes', '/api/words?image=no&size=5', '/api/words?weak=1&sort=weak', '/api/words?week=1', '/api/words?state=suspended',
@@ -122,7 +134,7 @@ test('두 DB: 읽기 경로 응답이 같다', async () => {
     assert.deepEqual(scrub(b), scrub(a), p);
   }
   // 무작위 순서 경로: 수와 모음
-  for (const p of ['/api/drill?scope=all&n=50', '/api/drill?scope=week&n=50', '/api/artikel?n=50', '/api/practice?scope=all&n=50', '/api/practice?scope=wrong&n=50', '/api/practice?scope=today&n=50']) {
+  for (const p of ['/api/drill?scope=all&n=50', '/api/drill?scope=all&n=50&lang=en', '/api/practice?scope=all&n=50&lang=en', '/api/practice?scope=wrong&n=50&lang=en', '/api/drill?scope=week&n=50', '/api/artikel?n=50', '/api/practice?scope=all&n=50', '/api/practice?scope=wrong&n=50', '/api/practice?scope=today&n=50']) {
     const ids = (r) => [...(r.body.items ?? []).map((x) => x.word.id)].sort();
     const a = await call(d1, 'GET', p);
     const b = await call(pg, 'GET', p);
@@ -145,6 +157,10 @@ test('두 DB: 쓰기 경로 결과와 표가 같다', async (t) => {
   const steps = [
     ['GET', '/api/today'],
     ['POST', '/api/today/more'],
+    ['GET', '/api/today?lang=en'],
+    ['POST', '/api/today/more?lang=en'],
+    ['PUT', '/api/settings?lang=en', { new_per_day: 7 }],
+    ['GET', '/api/today?lang=en'],
     ['POST', '/api/reviews', { session_id: 'S', reviews: [{ word_id: words[21], rating: 3, reviewed_at: new Date(now).toISOString() }, { word_id: words[0], rating: 1, reviewed_at: new Date(now + 1000).toISOString() }] }],
     ['POST', '/api/reviews', { session_id: 'S', reviews: [{ word_id: words[21], rating: 3, reviewed_at: new Date(now).toISOString() }] }],
     ['POST', '/api/practice', { mode: 'cloze', results: [{ word_id: words[30], correct: false, at: new Date(now).toISOString() }, { word_id: words[22], correct: false, at: new Date(now).toISOString() }, { word_id: words[23], correct: true, at: new Date(now).toISOString() }, { word_id: 'w9999', correct: true, at: new Date(now).toISOString() }] }],
@@ -156,7 +172,7 @@ test('두 DB: 쓰기 경로 결과와 표가 같다', async (t) => {
     ['GET', '/api/admin/review-queue'],
     ['POST', '/api/admin/requests/1', { status: 'added', word_id: words[9] }],
     ['POST', '/api/admin/words', { items: [{ id: words[1], gloss_ko: '새 뜻', checked: true, close_reports: true, changes: [{ field: 'gloss_ko', old: '뜻 1', new: '새 뜻', why: '왜', applied: 1 }] }, { id: words[2], gender: null, example_hit: 'Das' }] }],
-    ['POST', '/api/admin/words/insert', { items: [{ lemma: 'Neuwort', pos: 'noun', level: 'B2', level_src: 'news', gloss_ko: '새' }, { lemma: lem(0), pos: 'verb', level: 'B1', level_src: 'mine' }] }],
+    ['POST', '/api/admin/words/insert', { items: [{ lemma: 'Neuwort', pos: 'noun', level: 'B2', level_src: 'news', gloss_ko: '새' }, { lemma: lem(0), pos: 'verb', level: 'B1', level_src: 'mine' }, { lemma: 'Neuwort', pos: 'noun', level: 'B1', level_src: 'mine', lang: 'en', source: 'mine' }] }],
     ['POST', '/api/admin/news', { day: '2026-10-29', items: [{ key: 'freuen|verb', n: 2, url: 'https://x.test/n' }, { key: `${lem(11)}|noun`, n: 1 }] }],
     ['POST', '/api/admin/skips', { items: [{ key: 'Leo|noun', reason: 'x' }, { key: 'Neu|noun', reason: 'y' }] }],
     ['POST', '/api/admin/reseq'],
