@@ -23,7 +23,7 @@ export default function Artikel() {
   return (
     <>
       <Top title={MODE_NAME.artikel} back="/today" />
-      <main className="page">
+      <main className="page q-page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
         ) : !r.data || r.loading ? (

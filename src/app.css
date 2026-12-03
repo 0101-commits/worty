@@ -7,7 +7,7 @@
 }
 html,
 body {
-  background: #fff;
+  background: var(--bg); /* M1 말해보카 연회색 바탕 */
 }
 /* 앱처럼: 두 번 탭 확대 · 글자 자동 키움 막기(손가락 두 개 확대는 main.tsx) */
 html {
@@ -97,13 +97,13 @@ code {
   max-width: 480px;
   margin: 0 auto;
   min-height: 100dvh;
-  background: #fff;
+  background: var(--bg);
 }
 .top {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: #fff;
+  background: var(--bg);
 }
 .top h2 {
   overflow: hidden;
@@ -232,13 +232,13 @@ code {
   grid-column: 1 / -1;
 }
 .box {
-  background: var(--bg2);
-  border-radius: 16px;
+  background: var(--g0);
+  border-radius: var(--card-r);
+  box-shadow: var(--card-shadow);
   padding: 2px 16px;
 }
 .box.wh {
   background: #fff;
-  border: 1px solid var(--line2);
 }
 .box.pad {
   padding: 14px 16px;

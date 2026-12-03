@@ -36,3 +36,4 @@ export const IconMore =(p: P) => <Svg {...fill(p)}><circle cx="5" cy="12" r="1.8
 export const IconLink = (p: P) => <Svg {...p}><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" /><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></Svg>
 export const IconSend = (p: P) => <Svg {...p}><path d="M21 3 10 14" /><path d="M21 3l-7 18-4-7-7-4z" /></Svg>
 export const IconFlipBackward = (p: P) => <Svg {...p}><path d="M4 8h11a5 5 0 0 1 0 10H8" /><path d="M8 4 4 8l4 4" /></Svg>
+export const IconFlame = (p: P) => <Svg {...fill(p)}><path d="M12.5 2.5c.6 3.3 4.5 5.2 4.5 10a5 5 0 0 1-10 0c0-2.3 1.2-3.9 2.4-4.9.1 1.7.9 2.8 2 3.1-.6-2.9-.2-5.7 1.1-8.2z" /></Svg>
