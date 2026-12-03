@@ -1,10 +1,10 @@
-// 선 아이콘(24 격자, 1.8 선). montage 아이콘 이름을 그대로 받아 화면 코드를 덜 고친다. 꾸밈이라 aria-hidden.
+// 선 아이콘(24 격자, 1.75 선 — D1). montage 아이콘 이름을 그대로 받아 화면 코드를 덜 고친다. 꾸밈이라 aria-hidden.
 import type { SVGProps } from 'react'
 
 type P = SVGProps<SVGSVGElement> & { size?: number }
 function Svg({ size = 24, children, ...rest }: P & { children: React.ReactNode }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...rest}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...rest}>
       {children}
     </svg>
   )

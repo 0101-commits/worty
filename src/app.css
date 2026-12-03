@@ -111,7 +111,7 @@ code {
   white-space: nowrap;
 }
 .page {
-  padding: 4px 16px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom));
+  padding: 4px var(--side) calc(var(--nav-h) + 28px + env(safe-area-inset-bottom));
   display: grid;
   gap: 12px;
   align-content: start;
