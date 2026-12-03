@@ -7,7 +7,8 @@ export const T = {
   // 오늘 화면
   today: '오늘',
   plan: '오늘 몫',
-  planMin: (min: number) => `오늘 몫 · ${min}분`,
+  planCount: (n: number, min: number) => `오늘 ${n}장, 약 ${min}분`,
+  planProgress: (done: number, total: number) => `${total}장 중 ${done}장 끝`,
   planDone: '오늘 몫 끝',
   planEmpty: '오늘 몫이 없어요',
   planEmptyDesc: '복습할 카드도 새 단어도 없어요.',
@@ -23,9 +24,9 @@ export const T = {
   newPlus: '새 단어 +5',
   newPlusNone: '더 받을 새 단어가 없어요. 레벨을 올리면 더 나와요.',
   newPlusFail: '새 단어를 못 받았어요',
-  newPlusNote: (extra: number, max: number) => `내일부터 복습이 그만큼 늘어요${extra > 0 ? ` · 오늘 ${extra}/${max}개 더 받음` : ''}`,
+  newPlusNote: (extra: number, max: number) => `내일부터 복습이 그만큼 늘어요${extra > 0 ? `, 오늘 ${extra}/${max}개 더 받음` : ''}`,
   tomorrow: (n: number | string) => `내일 복습 ${n}`,
-  away: (day: string) => `휴가 · ${day}까지 알림을 쉬어요`,
+  away: (day: string) => `휴가, ${day}까지 알림을 쉬어요`,
 
   // 연습 고르기(바텀시트)
   practiceTitle: '연습',
@@ -68,6 +69,7 @@ export const T = {
   // 카드
   meaningPending: '뜻 준비 중',
   plural: (p: string) => `복수 ${p}`,
+  weak: '약한 단어',
   tapHint: '누르면 뜻 · 밀면 채점',
   keysFlip: '← X · → O · Space 뒤집기 · Z 되돌리기',
   keysChoice: '키보드 1 2 3 4 · 다음 Enter',

@@ -1,17 +1,18 @@
-// 단어(v11): 검색 한 줄 · 꼬리표 한 줄(상태·레벨·품사·그림) · 바로가기(자주 틀림·이번 주) · 순서 · 목록 · 「N개 연습」
+// 단어(v11 · D2 2026-12-03 모카 단어 목록): 큰 제목 「단어 독일어, N개 ▾」 · 회색 검색 칸 · 글자 탭 단어 | 표현 · 줄 목록.
+// 거르기(상태 · 레벨 · 품사 · 그림) · 정렬 · 바로가기(자주 틀림 · 이번 주)는 위 ⋯ 바텀시트로. 줄에는 그림 · 배지 없이 회색 한 줄.
 // 검색은 움라우트를 푼 글자로 맞고(ae = ä), 앞의 der/die/das 는 무시, 한국어 뜻도 찾는다(서버 /api/words).
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
-import { BottomSheet, Button, Chip, ContentBadge, SearchField, Skeleton, TopNavigationButton, SegmentedControl, SegmentedControlItem } from '../k/index.tsx'
-import { IconChevronDown, IconPlus } from '../k/icons.tsx'
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { BottomSheet, Button, SearchField, Skeleton, TopNavigationButton, SegmentedControl, SegmentedControlItem } from '../k/index.tsx'
+import { IconCheck, IconChevronDown, IconChevronRight, IconMore, IconPlus } from '../k/icons.tsx'
 import type { DeckItem, WordsCountsResponse } from '../../shared/api.ts'
-import { api, errorText, imgSrc } from '../api.ts'
+import { api, errorText } from '../api.ts'
 import { num } from '../format.ts'
 import { useDebounced } from '../hooks.ts'
 import { linkTo, navigate } from '../router.ts'
 import { AddWord } from '../AddWord.tsx'
-import { article, dayDiff } from '../format.ts'
+import { dayDiff } from '../format.ts'
 import { EMPTY_FILTER, practiceParams, toQuery, withGroups, type SortKey, type WordsFilter } from '../wordsFilter.ts'
-import { Emoji, ErrorBox, LangSwitch, Lemma, POS_LABEL, Top } from '../ui.tsx'
+import { Emoji, ErrorBox, LangSheet, Lemma, POS_LABEL, SpeakIcon, Top } from '../ui.tsx'
 import { LANG_NAME, useLang } from '../lang.ts'
 import './words.css'
 
@@ -39,11 +40,33 @@ const SHEET_TITLE: Record<SheetKey, string> = { state: '상태', level: '레벨'
 // 상세에 갔다 와도 거르기를 기억한다
 let remembered: WordsFilter = EMPTY_FILTER
 
+/** 줄의 회색 한 줄: 「명사, B1, 6일 뒤 복습」 · 「자주 틀림」 · 「제외」 */
+function metaLine({ word, card }: DeckItem): string {
+  let status: string
+  if (card.suspended) status = '제외'
+  else if (card.lapses >= 2) status = '자주 틀림'
+  else if (card.state === 0) status = '새 단어'
+  else {
+    const d = dayDiff(card.due)
+    status = d <= 0 ? '오늘 복습' : d === 1 ? '내일 복습' : d < 14 ? `${d}일 뒤 복습` : d < 60 ? `${Math.round(d / 7)}주 뒤 복습` : `${Math.round(d / 30)}개월 뒤 복습`
+  }
+  return [POS_LABEL[word.pos] ?? word.pos, word.level, status].join(', ')
+}
+
 export default function Words({ add = '', url = '', open = false }: { add?: string; url?: string; open?: boolean }) {
   const lang = useLang()
   const [f, setF] = useState<WordsFilter>(remembered)
+  // ⋯ 시트: menu = 열림, sheet = 고르는 중인 항목(없으면 항목 목록)
+  const [menu, setMenu] = useState(false)
   const [sheet, setSheet] = useState<SheetKey | null>(null)
+  const closeMenu = useCallback(() => {
+    setMenu(false)
+    setSheet(null)
+  }, [])
+  const [langOpen, setLangOpen] = useState(false)
+  const closeLang = useCallback(() => setLangOpen(false), [])
   const [addOpen, setAddOpen] = useState(open || Boolean(add || url))
+  const closeAdd = useCallback(() => setAddOpen(false), [])
   const [addText, setAddText] = useState(add)
   const dq = useDebounced(f.q.trim(), 300)
   const q = { ...f, q: dq }
@@ -55,6 +78,8 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
   const [error, setError] = useState<string>()
   const [tick, setTick] = useState(0)
   const [counts, setCounts] = useState<WordsCountsResponse | null>(null)
+  // 큰 제목의 「N개」 = 거르기 없는 목록의 전체 수(거르는 중엔 마지막으로 본 수)
+  const allTotal = useRef<number | null>(null)
   const set = (p: Partial<WordsFilter>) => setF((x) => ({ ...x, ...p }))
 
   useEffect(() => {
@@ -71,6 +96,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
     api.words({ ...toQuery(q), page, size: SIZE }).then(
       (r) => {
         if (!live) return
+        if (key === '{}') allTotal.current = r.total
         setList((prev) => ({ key, total: r.total, items: page > 1 && prev?.key === key ? [...prev.items, ...r.items] : r.items }))
         setLoading(false)
       },
@@ -89,72 +115,77 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
   const fresh = list?.key === key ? list : null // 거르기를 바꾼 직후엔 옛 목록을 감춘다
   const filtered = JSON.stringify(toQuery(q)) !== '{}'
   const n = fresh ? Math.min(fresh.total, PRACTICE_MAX) : 0
-  // v14 U7: 연습 단추는 목록 머리 줄 안에(묶음이 있으면 첫 묶음 머리, 거르는 중이면 「N개」 줄)
+  // v14 U7: 연습 단추는 목록 머리 줄 안에(묶음이 있으면 첫 묶음 머리, 거르는 중이면 「N개」 줄). D2: 채운 단추 대신 글자 단추
   const grouped = !filtered
-  const practice = (small = true) =>
+  const practice = () =>
     n > 0 && (
-      <Button size={small ? 'small' : 'medium'} onClick={() => navigate('/drill?' + practiceParams(q, n))}>
+      <Button variant="text" size="medium" className="wd-practice" onClick={() => navigate('/drill?' + practiceParams(q, n))}>
         {num(n)}개 연습
       </Button>
     )
-  const tagLabel = (t: (typeof TAGS)[number]) => {
-    const v = f[t.key] as string
-    return v === 'all' ? t.name : (t.opts.find(([o]) => o === v)?.[1] ?? t.name)
+  const optLabel = (k: SheetKey) => OPTS[k].find(([o]) => o === (f[k] as string))?.[1] ?? ''
+  // 거르는 중인 것 요약(「C1, 자주 틀림」)
+  const summary = [
+    ...TAGS.filter((t) => f[t.key] !== 'all').map((t) => optLabel(t.key)),
+    f.weak && '자주 틀림',
+    f.week && '이번 주',
+    f.sort !== 'seq' && optLabel('sort'),
+  ]
+    .filter(Boolean)
+    .join(', ')
+  const pickShortcut = (p: Partial<WordsFilter>) => {
+    set(p)
+    closeMenu()
   }
 
   return (
     <>
       <Top
-        title="단어"
+        title=""
         actions
         extra={
-          <TopNavigationButton aria-label="단어 넣기" onClick={() => setAddOpen(true)}>
-            <IconPlus />
-          </TopNavigationButton>
+          <>
+            <TopNavigationButton aria-label="단어 넣기" onClick={() => setAddOpen(true)}>
+              <IconPlus />
+            </TopNavigationButton>
+            <TopNavigationButton aria-label="거르기와 정렬" aria-haspopup="dialog" onClick={() => setMenu(true)}>
+              <IconMore />
+            </TopNavigationButton>
+          </>
         }
       />
       <main className="page wd-page">
-        <LangSwitch />
-        {/* v11 4단계: 표현은 기사에서 저장한 것 — 화면은 /expressions */}
-        <SegmentedControl size="small" value="words" onValueChange={(v) => v === 'expr' && navigate('/expressions')} aria-label="단어 · 표현">
-          <SegmentedControlItem value="words">단어</SegmentedControlItem>
-          <SegmentedControlItem value="expr">표현</SegmentedControlItem>
-        </SegmentedControl>
+        <h1 className="k-ltitle">
+          단어
+          <button type="button" className="k-ltitle-btn sm" data-lang-title aria-haspopup="dialog" onClick={() => setLangOpen(true)}>
+            <span className="sr-only">공부할 언어 </span>
+            {LANG_NAME[lang]}
+            {allTotal.current !== null && `, ${num(allTotal.current)}개`}
+            <IconChevronDown size={18} />
+          </button>
+        </h1>
         <SearchField
           size="medium"
-          placeholder={lang === 'en' ? '영어 · 뜻 검색' : '독일어 · 뜻 검색 (ae = ä)'}
+          placeholder={lang === 'en' ? '영어, 뜻 검색' : '독일어, 뜻 검색 (ae = ä)'}
           value={f.q}
           onChange={(e) => set({ q: e.target.value })}
           onReset={() => set({ q: '' })}
           aria-label="단어 검색"
         />
-        <div className="wd-tags" role="group" aria-label="거르기" data-hscroll>
-          {TAGS.map((t) => (
-            <Chip key={t.key} size="small" variant="outlined" active={f[t.key] !== 'all'} aria-haspopup="dialog" onClick={() => setSheet(t.key)}>
-              {tagLabel(t)} <IconChevronDown size={16} />
-            </Chip>
-          ))}
-        </div>
-        <div className="wd-short" role="group" aria-label="바로가기">
-          <Chip size="small" variant="outlined" active={f.weak} aria-pressed={f.weak} onClick={() => set({ weak: !f.weak })}>
-            자주 틀림{counts ? ` ${num(counts.weak)}` : ''}
-          </Chip>
-          <Chip size="small" variant="outlined" active={f.week} aria-pressed={f.week} onClick={() => set({ week: !f.week })}>
-            이번 주{counts ? ` ${num(counts.week)}` : ''}
-          </Chip>
-          {filtered && (
+        {/* v11 4단계: 표현은 기사에서 저장한 것 — 화면은 /expressions */}
+        <SegmentedControl size="small" value="words" onValueChange={(v) => v === 'expr' && navigate('/expressions')} aria-label="단어, 표현">
+          <SegmentedControlItem value="words">단어</SegmentedControlItem>
+          <SegmentedControlItem value="expr">표현</SegmentedControlItem>
+        </SegmentedControl>
+        {fresh && filtered && (
+          <div className="wd-bar">
+            <span className="wd-bar-t">
+              {num(fresh.total)}개{summary && `, ${summary}`}
+            </span>
             <button type="button" className="wd-reset" onClick={() => set({ ...EMPTY_FILTER, sort: f.sort })}>
               거르기 풀기
             </button>
-          )}
-        </div>
-        {fresh && (
-          <div className="wd-bar">
-            <span className="small muted">{num(fresh.total)}개</span>
-            {!grouped && practice()}
-            <button type="button" className="wd-sort" onClick={() => setSheet('sort')}>
-              {SORT_OPTS.find(([o]) => o === f.sort)?.[1]} <IconChevronDown size={16} />
-            </button>
+            {practice()}
           </div>
         )}
 
@@ -164,10 +195,8 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
           <div className="wd-list" aria-busy>
             {Array.from({ length: 6 }, (_, i) => (
               <div className="wd-sk" key={i}>
-                <div className="wd-mid">
-                  <Skeleton variant="text" width="55%" height={18} />
-                  <Skeleton variant="text" width="35%" height={14} />
-                </div>
+                <Skeleton variant="text" width="55%" height={18} />
+                <Skeleton variant="text" width="35%" height={14} />
               </div>
             ))}
           </div>
@@ -204,31 +233,29 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
                       {idx === 0 && practice()}
                     </li>
                   )}
-                  <li>
-                    <a className="wd-row has-img" {...linkTo('/word/' + it.word.id)}>
-                      {it.word.image ? <Thumb id={it.word.id} /> : <Initial word={it.word} />}
-                      <div className="wd-mid">
-                        <Lemma word={it.word} className="wd-w" />
-                        <div className="wd-m">{it.word.gloss_ko ?? '뜻 준비 중'}</div>
-                      </div>
-                      <Pill item={it} />
+                  <li className="wd-li">
+                    <a className="wd-row" {...linkTo('/word/' + it.word.id)}>
+                      <Lemma word={it.word} className="wd-w" />
+                      <span className="wd-m">{it.word.gloss_ko ?? '뜻 준비 중'}</span>
+                      <span className="wd-meta">{metaLine(it)}</span>
                     </a>
+                    <SpeakIcon word={it.word} />
                   </li>
                 </Fragment>
               ))}
             </ul>
             {fresh.items.length < fresh.total && (
               <Button variant="outlined" color="assistive" fullWidth loading={loading} onClick={() => setPager({ key, page: page + 1 })}>
-                더 보기 · {num(fresh.total - fresh.items.length)}개 남음
+                더 보기, {num(fresh.total - fresh.items.length)}개 남음
               </Button>
             )}
           </>
         )}
-
       </main>
 
-      <BottomSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet ? SHEET_TITLE[sheet] : ''}>
-        {sheet && (
+      {/* ⋯ 거르기와 정렬: 항목 줄 → 누르면 같은 시트에서 고르기 줄 → 고르면 닫힘 */}
+      <BottomSheet open={menu} onClose={closeMenu} title={sheet ? SHEET_TITLE[sheet] : '거르기와 정렬'}>
+        {sheet ? (
           <ul className="wd-opts" role="radiogroup" aria-label={SHEET_TITLE[sheet]}>
             {OPTS[sheet].map(([v, label]) => {
               const on = (f[sheet] as string) === v
@@ -241,7 +268,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
                     className={'wd-opt' + (on ? ' on' : '')}
                     onClick={() => {
                       set({ [sheet]: v } as Partial<WordsFilter>)
-                      setSheet(null)
+                      closeMenu()
                     }}
                   >
                     {label as ReactNode}
@@ -250,45 +277,56 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
               )
             })}
           </ul>
+        ) : (
+          <>
+            <ul className="k-list wd-tags" role="group" aria-label="거르기">
+              {TAGS.map((t) => (
+                <li key={t.key}>
+                  <button type="button" className="k-row wd-menu-row" aria-haspopup="true" onClick={() => setSheet(t.key)}>
+                    <span className="k-row-main">{t.name}</span>
+                    <span className="k-row-end">
+                      {optLabel(t.key)}
+                      <IconChevronRight size={20} aria-hidden />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <ul className="k-list" role="group" aria-label="바로가기와 정렬">
+              <li>
+                <button type="button" className="k-row wd-menu-row" aria-pressed={f.weak} onClick={() => pickShortcut({ weak: !f.weak })}>
+                  <span className="k-row-main">자주 틀림{counts ? ` ${num(counts.weak)}` : ''}</span>
+                  {f.weak && <IconCheck className="k-row-end wd-on" size={20} aria-hidden />}
+                </button>
+              </li>
+              <li>
+                <button type="button" className="k-row wd-menu-row" aria-pressed={f.week} onClick={() => pickShortcut({ week: !f.week })}>
+                  <span className="k-row-main">이번 주{counts ? ` ${num(counts.week)}` : ''}</span>
+                  {f.week && <IconCheck className="k-row-end wd-on" size={20} aria-hidden />}
+                </button>
+              </li>
+              <li>
+                <button type="button" className="k-row wd-menu-row" aria-haspopup="true" onClick={() => setSheet('sort')}>
+                  <span className="k-row-main">정렬</span>
+                  <span className="k-row-end">
+                    {optLabel('sort')}
+                    <IconChevronRight size={20} aria-hidden />
+                  </span>
+                </button>
+              </li>
+              {filtered && (
+                <li>
+                  <button type="button" className="k-row wd-menu-row wd-reset-row" onClick={() => pickShortcut({ ...EMPTY_FILTER, sort: f.sort })}>
+                    <span className="k-row-main">거르기 풀기</span>
+                  </button>
+                </li>
+              )}
+            </ul>
+          </>
         )}
       </BottomSheet>
-      <AddWord key={addText + '|' + url} open={addOpen} onClose={() => setAddOpen(false)} initialWord={addText} initialUrl={url} />
+      <LangSheet open={langOpen} onClose={closeLang} />
+      <AddWord key={addText + '|' + url} open={addOpen} onClose={closeAdd} initialWord={addText} initialUrl={url} />
     </>
   )
-}
-
-/** 그림 없는 줄: 빈 칸 대신 관사 색 머리글자(v13 U5) */
-function Initial({ word }: { word: DeckItem['word'] }) {
-  const a = article(word)
-  return (
-    <span className={'wd-ini' + (a === 'der' || a === 'die' || a === 'das' ? ' ' + a : '')} aria-hidden="true">
-      {word.lemma.replace(/^sich\s+/i, '').slice(0, 1).toUpperCase()}
-    </span>
-  )
-}
-
-/** 그림이 있는 단어만 쓰는 작은 그림. 못 받으면 칸째 감춘다(머리글자 칸 없음) */
-function Thumb({ id }: { id: string }) {
-  const [broken, setBroken] = useState(false)
-  if (broken) return null
-  return <img className="wd-th" src={imgSrc(id)} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} />
-}
-
-/** 눈에 띌 때만: 제외 · 자주 틀림 · 오늘 복습 */
-function Pill({ item }: { item: DeckItem }) {
-  const { card } = item
-  if (card.suspended) return <ContentBadge size="xsmall" variant="outlined" color="neutral">제외</ContentBadge>
-  if (card.lapses >= 2)
-    return (
-      <ContentBadge size="xsmall" variant="outlined" color="accent" accentColor="semantic.foreground.negative.primary">
-        자주 틀림
-      </ContentBadge>
-    )
-  if (card.state !== 0 && dayDiff(card.due) <= 0)
-    return (
-      <ContentBadge size="xsmall" variant="solid" color="accent" accentColor="semantic.foreground.brand.primary">
-        오늘 복습
-      </ContentBadge>
-    )
-  return null
 }

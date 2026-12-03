@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { hyphenate } from './hyphen.ts'
 import { animate } from 'motion/react'
-import { Button, ContentBadge, IconButton, SegmentedControl, SegmentedControlItem, TopNavigation, TopNavigationButton, useRegionStore, type ThemeColorsToken } from './k/index.tsx'
-import { IconBell, IconChevronLeft, IconMinus, IconPlus, IconSetting } from './k/icons.tsx'
+import { BottomSheet, Button, ContentBadge, IconButton, SegmentedControl, SegmentedControlItem, TopNavigation, TopNavigationButton, useRegionStore, type ThemeColorsToken } from './k/index.tsx'
+import { IconBell, IconCheck, IconChevronLeft, IconMinus, IconPlus, IconSetting, IconSpeaker } from './k/icons.tsx'
+import { speak } from './tts.ts'
 import type { Lang, Level, Pos, Word } from '../shared/api.ts'
 import { LANG_NAME, setLang, useLang } from './lang.ts'
 import { imgSrc } from './api.ts'
@@ -44,15 +45,19 @@ export function Top({ title, back, actions = false, extra }: { title: ReactNode;
           ) : undefined
         }
         trailingContent={
-          actions ? (
+          actions || extra ? (
             <>
               {extra}
-              <TopNavigationButton aria-label="받은편지함" onClick={() => navigate('/inbox')}>
-                <IconBell />
-              </TopNavigationButton>
-              <TopNavigationButton aria-label="설정" onClick={() => navigate('/settings')}>
-                <IconSetting />
-              </TopNavigationButton>
+              {actions && (
+                <>
+                  <TopNavigationButton aria-label="받은편지함" onClick={() => navigate('/inbox')}>
+                    <IconBell />
+                  </TopNavigationButton>
+                  <TopNavigationButton aria-label="설정" onClick={() => navigate('/settings')}>
+                    <IconSetting />
+                  </TopNavigationButton>
+                </>
+              )}
             </>
           ) : undefined
         }
@@ -104,6 +109,50 @@ export function LangSwitch() {
         </SegmentedControlItem>
       ))}
     </SegmentedControl>
+  )
+}
+
+/** 언어 고르기 바텀시트(D2 S3): 큰 제목 옆 ▾ 를 누르면 뜬다. 오늘 · 단어 화면이 같이 쓴다 */
+export function LangSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const lang = useLang()
+  return (
+    <BottomSheet open={open} onClose={onClose} title="공부할 언어">
+      <ul className="k-list" role="radiogroup" aria-label="공부할 언어">
+        {(['de', 'en'] as const).map((l) => (
+          <li key={l}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={lang === l}
+              className={'k-row lang-opt' + (lang === l ? ' on' : '')}
+              onClick={() => {
+                setLang(l)
+                onClose()
+              }}
+            >
+              <span className="k-row-main">{LANG_NAME[l]}</span>
+              {lang === l && <IconCheck className="k-row-end" aria-hidden />}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </BottomSheet>
+  )
+}
+
+/** 단어 듣기 아이콘 단추(D2): 관사 + 단어를 기기 음성으로. 그 언어 음성이 없으면 안내 */
+export function SpeakIcon({ word }: { word: Pick<Word, 'lemma' | 'pos' | 'gender' | 'lang'> }) {
+  const toast = useToaster()
+  const a = article(word)
+  return (
+    <IconButton
+      size="medium"
+      className="speak-ic"
+      aria-label={`${word.lemma} 듣기`}
+      onClick={() => speak((a ? a + ' ' : '') + word.lemma, word.lang ?? 'de') || toast(`이 기기에 ${LANG_NAME[word.lang ?? 'de']} 음성이 없어요`)}
+    >
+      <IconSpeaker />
+    </IconButton>
   )
 }
 

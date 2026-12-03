@@ -200,7 +200,8 @@ try {
         if (langSpec) {
           // 영어 화면 내용 검사: 언어 고르기에서 영어가 골라져 있고, 독일어 전용(관사 색 · 오늘의 기사)이 없다
           const en = await page.evaluate(() => ({
-            on: [...document.querySelectorAll('[role=radio][aria-checked=true]')].map((e) => e.textContent).join('|'),
+            // D2: 언어 고르기는 큰 제목 ▾(data-lang-title) — 시트가 닫혀 있으면 radio 가 없다
+            on: [...document.querySelectorAll('[role=radio][aria-checked=true], [data-lang-title]')].map((e) => e.textContent).join('|'),
             art: document.querySelectorAll('.td-article, .fc-art, .art.der, .art.die, .art.das').length,
             empty: document.querySelector('.empty h2')?.textContent ?? '',
             emptyP: document.querySelector('.empty p')?.textContent ?? '',
@@ -259,23 +260,32 @@ try {
       }
 
       // 단어(v11): 꼬리표 4개 · 레벨 시트에서 C1 · 검색(ae = ä, 앞 관사 무시) · 자주 틀림 바로가기 · 「N개 연습」
+      // D2: 거르기 · 정렬 · 바로가기는 위 ⋯(「거르기와 정렬」) 바텀시트 안 — 먼저 시트를 연다
       if (vp.name === '390' && scheme === 'light') {
         errors = []
+        const openMenu = async () => {
+          await page.getByRole('button', { name: '거르기와 정렬' }).click()
+          await page.waitForSelector('[aria-modal="true"] .wd-tags')
+        }
         await page.goto(BASE + '#/words', { waitUntil: 'networkidle' })
         await page.reload({ waitUntil: 'networkidle' })
         await page.waitForSelector('.wd-row')
-        const tags = await page.locator('.wd-tags').evaluate((el) => ({ n: el.children.length, sw: el.scrollWidth, cw: el.clientWidth }))
         const all = await page.locator('.wd-row').count()
+        await openMenu()
+        const tags = await page.locator('.wd-tags').evaluate((el) => ({ n: el.children.length, sw: el.scrollWidth, cw: el.clientWidth }))
+        await page.screenshot({ path: join(SHOTS, 'words-menu-390.png') })
         await page.locator('.wd-tags button').nth(1).click()
         await page.getByRole('radio', { name: 'C1' }).click()
         await page.waitForFunction((n) => !document.querySelector('.wd-list[aria-busy]') && document.querySelectorAll('.wd-row').length > 0 && document.querySelectorAll('.wd-row').length < n, all, { timeout: 3000 }).catch(() => undefined)
         const c1 = await page.locator('.wd-row').count()
+        await openMenu()
         await page.locator('.wd-tags button').nth(1).click()
         await page.getByRole('radio', { name: '전체' }).click()
         await page.getByLabel('단어 검색').fill('die gebaeude')
         await page.waitForFunction(() => !document.querySelector('.wd-list[aria-busy]') && document.querySelectorAll('.wd-row').length === 1, null, { timeout: 3000 }).catch(() => undefined)
         const found = await page.locator('.wd-row').allTextContents()
         await page.getByLabel('단어 검색').fill('')
+        await openMenu()
         await page.getByRole('button', { name: /^자주 틀림/ }).click()
         await page.waitForFunction((n) => !document.querySelector('.wd-list[aria-busy]') && document.querySelectorAll('.wd-row').length > 0 && document.querySelectorAll('.wd-row').length < n, all, { timeout: 3000 }).catch(() => undefined)
         const weak = await page.locator('.wd-row').count()

@@ -1,14 +1,15 @@
-// 단어 하나(v11): 단어 · 관사 · ▶ · 뜻 · 칩 · 그림 · 예문 · 「내 기록」(다음 복습 · O · X) · 제외 · 수정 요청
-import { useState } from 'react'
-import { Button, Card, ContentBadge, IconButton, Skeleton } from '../k/index.tsx'
-import { IconPlay } from '../k/icons.tsx'
+// 단어 하나(v11 · D2 2026-12-03 모카 단어 상세): 가운데 정렬 — 큰 그림 · 단어 · 회색 한 줄(발음, 품사, 레벨, 복수) · 뜻 · 가는 줄 · 예문 · 번역 ·
+// 회색 기록 한 줄(다음 복습, 맞음, 틀림). 아래 도구 줄 = 듣기 · 오늘 공부에 넣기(+). 제외 · 수정 요청은 위 ⋯ 바텀시트
+import { useCallback, useState } from 'react'
+import { BottomSheet, Skeleton, TopNavigationButton } from '../k/index.tsx'
+import { IconMore, IconPlus, IconSpeaker } from '../k/icons.tsx'
 import { api, errorText, imgSrc } from '../api.ts'
 import { articleApi } from '../articles.ts'
 import { linkTo } from '../router.ts'
-import { fmtDay } from '../format.ts'
+import { article, fmtDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { ReportButton } from '../Report.tsx'
-import { Example, ErrorBox, LevelBadge, Lemma, POS_LABEL, Top, useToaster } from '../ui.tsx'
+import { Example, ErrorBox, Lemma, POS_LABEL, Top, useToaster } from '../ui.tsx'
 import type { WordDetailResponse } from '../../shared/api.ts'
 import './word-detail.css'
 
@@ -16,18 +17,30 @@ import { speak } from '../tts.ts'
 import { LANG_NAME } from '../lang.ts'
 import { PartsLine } from '../SwipeDeck.tsx'
 
-/** 「다음 복습 11/13 · O 6 · X 1」 — 내부 용어(안정도 · 난이도) 없이 날짜와 O·X 수만 */
+/** 「다음 복습 12/3, 맞음 6, 틀림 1」 — 내부 용어(안정도 · 난이도) 없이 날짜와 맞음 · 틀림 수만 */
 function myRecord(d: WordDetailResponse): string {
   const next = d.card.suspended ? '제외함' : d.card.state === 0 ? '아직 안 봄' : `다음 복습 ${fmtDay(d.card.due)}`
-  return `${next} · O ${d.ox.o} · X ${d.ox.x}`
+  return `${next}, 맞음 ${d.ox.o}, 틀림 ${d.ox.x}`
 }
 
 export default function WordDetail({ id }: { id: string }) {
   const r = useAsync(() => api.word(id), [id])
   const d = r.data
+  const [menu, setMenu] = useState(false)
+  const closeMenu = useCallback(() => setMenu(false), [])
   return (
     <>
-      <Top title="단어" back="/words" />
+      <Top
+        title="단어"
+        back="/words"
+        extra={
+          d && (
+            <TopNavigationButton aria-label="더 보기" aria-haspopup="dialog" onClick={() => setMenu(true)}>
+              <IconMore />
+            </TopNavigationButton>
+          )
+        }
+      />
       <main className="page wdt-page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
@@ -38,14 +51,14 @@ export default function WordDetail({ id }: { id: string }) {
             <Skeleton variant="text" width="80%" height={18} />
           </>
         ) : (
-          <Body key={d.word.id} d={d} reload={r.reload} />
+          <Body key={d.word.id} d={d} reload={r.reload} menu={menu} onMenuClose={closeMenu} />
         )}
       </main>
     </>
   )
 }
 
-function Body({ d, reload }: { d: WordDetailResponse; reload: () => void }) {
+function Body({ d, reload, menu, onMenuClose }: { d: WordDetailResponse; reload: () => void; menu: boolean; onMenuClose: () => void }) {
   const toast = useToaster()
   const [busy, setBusy] = useState(false)
   const [imgBroken, setImgBroken] = useState(false)
@@ -70,6 +83,7 @@ function Body({ d, reload }: { d: WordDetailResponse; reload: () => void }) {
     try {
       await api.suspend(w.id, !d.card.suspended)
       toast(d.card.suspended ? '다시 복습에 넣었어요.' : '복습에서 제외했어요.', 'positive')
+      onMenuClose()
       reload()
     } catch (e) {
       toast(errorText(e), 'negative')
@@ -77,51 +91,67 @@ function Body({ d, reload }: { d: WordDetailResponse; reload: () => void }) {
       setBusy(false)
     }
   }
+  const a = article(w)
+  const listen = () => speak((a ? a + ' ' : '') + w.lemma, w.lang ?? 'de') || toast(`이 기기에 ${LANG_NAME[w.lang ?? 'de']} 음성이 없어요`)
+  // 칩 대신 회색 한 줄: 「[ɛntˈʃaɪ̯dʊŋ], 명사, B1, 복수 Entscheidungen」
+  const sub = [w.ipa, POS_LABEL[w.pos] ?? w.pos, w.level].filter(Boolean).join(', ')
   return (
     <>
-      <Card as="article" className="wdt-card">
+      <article className="wdt">
         {w.image && !imgBroken && <img className="wdt-img" src={imgSrc(w.id)} alt="" draggable={false} onError={() => setImgBroken(true)} />}
-        <div className="wdt-head">
-          <Lemma word={w} className="wdt-lemma" />
-          <IconButton size="medium" aria-label={`${w.lemma} 듣기`} onClick={() => speak((w.pos === 'noun' && w.gender ? w.gender + ' ' : '') + w.lemma, w.lang ?? 'de') || toast(`이 기기에 ${LANG_NAME[w.lang ?? 'de']} 음성이 없어요`)}>
-            <IconPlay />
-          </IconButton>
-        </div>
-        <div className="wdt-mean">{w.gloss_ko ?? '뜻 준비 중'}</div>
+        <Lemma word={w} className="wdt-lemma" />
+        <p className="wdt-sub">
+          {sub}
+          {w.plural && (
+            <>
+              , <span lang="de">복수 {w.plural}</span>
+            </>
+          )}
+        </p>
+        <p className="wdt-mean">{w.gloss_ko ?? '뜻 준비 중'}</p>
         <PartsLine parts={w.parts} className="wdt-parts" />
-        <div className="wdt-chips">
-          <ContentBadge size="xsmall" variant="outlined" color="neutral">{POS_LABEL[w.pos] ?? w.pos}</ContentBadge>
-          <LevelBadge level={w.level} />
-          {w.plural && <span lang="de" className="wdt-plural">복수 {w.plural}</span>}
-        </div>
         {w.example_de && (
-          <p className="wdt-ex">
-            <span lang="de">
-              <Example de={w.example_de} lemma={w.lemma} hit={w.example_hit} />
-            </span>
-            {w.example_ko && <span className="ko">{w.example_ko}</span>}
-          </p>
+          <>
+            <hr className="wdt-hr" />
+            <p className="wdt-ex">
+              <span lang={w.lang === 'en' ? 'en' : 'de'}>
+                <Example de={w.example_de} lemma={w.lemma} hit={w.example_hit} />
+              </span>
+              {w.example_ko && <span className="ko">{w.example_ko}</span>}
+            </p>
+          </>
         )}
-      </Card>
+        <p className="wdt-rec">{myRecord(d)}</p>
+      </article>
 
       <InArticles id={w.id} />
 
-      <Card className="wdt-rec">
-        <h3>내 기록</h3>
-        <p className="wdt-rec-line">{myRecord(d)}</p>
-      </Card>
-
-      <Button fullWidth size="large" loading={busy} disabled={!!today} onClick={studyToday}>
-        {today ?? '오늘 공부에 넣기'}
-      </Button>
-      <div className="wdt-actions">
-        <Button variant="outlined" color="assistive" loading={busy} onClick={toggleSuspend}>
-          {d.card.suspended ? '제외 풀기' : '제외'}
-        </Button>
-        <ReportButton wordId={w.id} lemma={w.lemma} className="k-btn k-btn-tertiary k-btn-medium">
-          수정 요청
-        </ReportButton>
+      <div className="k-dock wdt-tool" role="toolbar" aria-label="단어 도구">
+        <button type="button" className="wdt-tool-btn" aria-label={`${w.lemma} 듣기`} onClick={listen}>
+          <IconSpeaker />
+          <span aria-hidden>듣기</span>
+        </button>
+        <button type="button" className="wdt-tool-btn" disabled={busy || !!today} aria-busy={busy || undefined} onClick={studyToday}>
+          <IconPlus />
+          <span>{today ?? '오늘 공부에 넣기'}</span>
+        </button>
       </div>
+
+      {/* ⋯: 제외(풀기) · 수정 요청. 수정 요청 창(dialog)은 시트 안에 있어 시트를 연 채로 뜬다 */}
+      <BottomSheet open={menu} onClose={onMenuClose} title={<span lang={w.lang === 'en' ? 'en' : 'de'}>{w.lemma}</span>}>
+        <ul className="k-list">
+          <li>
+            <button type="button" className="k-row wdt-menu-row" disabled={busy} onClick={toggleSuspend}>
+              <span className="k-row-main">{d.card.suspended ? '제외 풀기' : '제외'}</span>
+            </button>
+          </li>
+          <li>
+            <ReportButton wordId={w.id} lemma={w.lemma} className="k-row wdt-menu-row">
+              <span className="k-row-main">수정 요청</span>
+            </ReportButton>
+          </li>
+        </ul>
+      </BottomSheet>
     </>
   )
 }
@@ -139,15 +169,15 @@ function InArticles({ id }: { id: string }) {
   const items = r.data?.items ?? []
   if (!items.length) return null
   return (
-    <Card className="wdt-rec">
-      <h3>기사 속 문장</h3>
+    <section className="wdt-arts">
+      <h3 className="k-group-title">기사 속 문장</h3>
       {items.map((x) => (
         <a key={x.article_id} className="wdt-art" {...linkTo(`/article/${x.article_id}`)}>
           <span lang="de">{boldWord(x.de, x.form)}</span>
           <span className="ko">{x.ko}</span>
-          <small>{x.day.slice(5).replace('-', '/')} · {x.title}</small>
+          <small>{x.day.slice(5).replace('-', '/')}, {x.title}</small>
         </a>
       ))}
-    </Card>
+    </section>
   )
 }

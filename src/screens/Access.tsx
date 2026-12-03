@@ -116,14 +116,20 @@ export function AppKeyBox() {
           </form>
         )}
       </div>
-      <div className="kv col">
-        <span>
-          QR 로 다른 기기 들어오기
-          <small className="sub">QR 에는 앱키 대신 5분짜리 한 번용 번호만 실려요</small>
-        </span>
-        <PairQR />
-      </div>
     </>
+  )
+}
+
+/** QR 로 다른 기기 들어오기(D2: 설정에서 앱키와 따로 한 줄 → 시트) */
+export function PairBox() {
+  return (
+    <div className="kv col">
+      <span>
+        QR 로 다른 기기 들어오기
+        <small className="sub">QR 에는 앱키 대신 5분짜리 한 번용 번호만 실려요</small>
+      </span>
+      <PairQR />
+    </div>
   )
 }
 

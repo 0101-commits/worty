@@ -1,4 +1,4 @@
-/* 세션 · 카드 · 퀴즈(기획 v11 5절). 값은 src/k/tokens.css 만 쓴다.
+/* 세션 · 카드 · 퀴즈(기획 v11 5절 · D2 2026-12-03: 카드 상자 없이, 칩 대신 회색 한 줄). 값은 src/k/tokens.css 만 쓴다.
    버튼·링크 = KRDS 파랑, 진도 = 민트. 폰 기준(한 손 엄지): 채점 버튼은 아래 고정 막대 */
 
 /* ── 세션 틀 ── */
@@ -72,13 +72,20 @@
 .sd-stage.stack {
   padding-bottom: 20px; /* 뒤 카드가 아래로 비쳐 보이는 자리 */
 }
+/* D2: 카드는 상자 없이 화면 전체. 넘겨 보기처럼 카드를 겹쳐 보일 때만 테두리로 겹침을 보인다 */
+.sd-stage.stack > .fc {
+  border: 1px solid var(--g10);
+  border-radius: var(--r-xl);
+}
+.sd-stage.stack .fc-body,
+.sd-stage.stack .fc-txt {
+  padding-inline: var(--sp-5);
+}
 .fc {
   position: relative;
   display: flex;
   flex-direction: column;
   background: var(--g0);
-  border: 1px solid var(--g10);
-  border-radius: var(--r-xl);
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
@@ -129,23 +136,8 @@
   justify-content: flex-end; /* U6: 낱말 · 예문을 엄지 닿는 아래쪽으로 */
   align-items: flex-start;
   gap: var(--sp-3);
-  padding: var(--sp-6) var(--sp-5) var(--sp-3);
+  padding: var(--sp-6) 0 var(--sp-3);
 }
-.fc-pos {
-  display: inline-flex;
-  align-items: center;
-  min-height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  background: var(--g5);
-  color: var(--g70);
-}
-.fc-pos.pos-noun { background: var(--m5); color: var(--m70); }
-.fc-pos.pos-verb { background: var(--p5); color: var(--p60); }
-.fc-pos.pos-adj { background: var(--warn-5); color: var(--warn-50); }
-.fc-pos.pos-adv { background: var(--lv-c1-bg); color: var(--lv-c1); }
 .fc-txt .fc-word { align-self: stretch; }
 .fc-txt-ex {
   margin: var(--sp-2) 0 0;
@@ -156,7 +148,7 @@
 }
 .fc-txt-ex b {
   font-weight: 800;
-  color: var(--p60);
+  color: var(--g90);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
@@ -170,7 +162,7 @@
 .fc-txt-hint {
   margin: var(--sp-2) 0 0;
   font-size: var(--fs-sm);
-  color: var(--g50);
+  color: var(--g60);
 }
 
 /* U6: 세션 카드는 머리 막대와 아래 고정 막대 사이를 꽉 채운다. 낱말은 아래쪽(엄지 닿는 곳) */
@@ -207,7 +199,7 @@
 }
 
 .fc-body {
-  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  padding: var(--sp-4) 0 var(--sp-3);
   display: grid;
   gap: var(--sp-2);
 }
@@ -249,34 +241,18 @@
   font-weight: 700;
   letter-spacing: 0;
 }
-.fc-since {
-  flex: none;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--g5);
-  color: var(--g60);
-  white-space: nowrap;
-}
-.fc-since.new {
-  background: var(--m5);
-  color: var(--m70);
-}
-.fc-since.again {
-  background: var(--warn-5);
-  color: var(--warn-50);
-}
 .fc-meta {
+  margin: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
+  min-height: 44px;
   font-size: var(--fs-sm);
+  line-height: 1.4;
   color: var(--g60);
 }
 .fc-mean {
-  margin: var(--sp-1) 0 0;
+  margin: 0;
   font-size: var(--fs-h2);
   line-height: 1.4;
   font-weight: 700;
@@ -665,9 +641,9 @@ mark.hit {
 }
 
 /* ▶ 소리(카드 단어 옆) · 오늘 몫 끝의 표현 복습(v11 4단계) */
-.fc-speak { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--g20); border-radius: 50%; background: var(--g0); color: var(--p50); cursor: pointer; }
-.fc-speak:active { background: var(--p5); }
-.ss-expr { display: flex; flex-direction: column; gap: var(--sp-3); background: var(--g0); border: 1px solid var(--g10); border-radius: 16px; padding: 20px 16px; min-height: 280px; justify-content: center; }
+.fc-speak { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -4px 0; border: 0; border-radius: var(--r-md); background: transparent; color: var(--g70); cursor: pointer; }
+.fc-speak:active { background: var(--g5); }
+.ss-expr { display: flex; flex-direction: column; gap: var(--sp-3); background: var(--g0); padding: 20px 0; min-height: 280px; justify-content: center; }
 .ss-expr .cap { margin: 0; color: var(--m70); font-size: var(--fs-xs); font-weight: 700; }
 .ss-expr .mean { margin: 0; font-size: var(--fs-h2); font-weight: 700; line-height: 1.4; }
 .ss-expr .base { margin: 0; font-size: var(--fs-h3); font-weight: 700; color: var(--p60); }

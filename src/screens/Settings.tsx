@@ -1,15 +1,16 @@
-// 설정: 고치면 바로 저장(PUT /api/settings)
-import { useEffect, useState } from 'react'
-import { Button, ContentBadge, SegmentedControl, SegmentedControlItem, Switch } from '../k/index.tsx'
-import { IconChevronRight, IconSend } from '../k/icons.tsx'
-import type { Settings } from '../../shared/api.ts'
+// 설정: 고치면 바로 저장(PUT /api/settings). D2(2026-12-03): iOS 묶음 목록 — 묶음 제목 · 줄 · 오른쪽 회색 값 · ›, 줄 안 단추는 시트로
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { BottomSheet, SegmentedControl, SegmentedControlItem, Switch } from '../k/index.tsx'
+import { IconCheck, IconChevronRight, IconSend } from '../k/icons.tsx'
+import type { AppKeyState, Settings } from '../../shared/api.ts'
 import { MOCK, api, errorText, type TestNotificationResponse } from '../api.ts'
 import { fmtDay, num, studyDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { disablePush, enablePush, pushSupported, pushSync } from '../push.ts'
 import { linkTo } from '../router.ts'
 import { LEVELS, LEVEL_HINT, Stepper, Top, useToaster } from '../ui.tsx'
-import { AppKeyBox, DeviceList } from './Access.tsx'
+import { AppKeyBox, DeviceList, PairBox } from './Access.tsx'
+import './settings.css'
 
 /** 시험 통 결과를 채널별로: 「디스코드 ○ · 기기 1대 ○」 */
 function channelsText({ discord, push }: Required<Pick<TestNotificationResponse, 'discord' | 'push'>>) {
@@ -42,6 +43,57 @@ export function useTestNotification() {
   return { busy, run }
 }
 
+type SheetKey = 'devices' | 'key' | 'qr' | 'perday' | 'level' | 'evening' | 'evmin'
+const SHEET_TITLE: Record<SheetKey, string> = {
+  devices: '알림 받는 기기',
+  key: '앱키',
+  qr: 'QR 로 다른 기기 들어오기',
+  perday: '하루 새 단어',
+  level: '레벨',
+  evening: '저녁 알림 21:00',
+  evmin: '저녁 알림 최소 남은 카드',
+}
+const EVENING_LABEL: Record<Settings['evening_mode'], string> = { none_today: '오늘 0장일 때만', any_left: '오늘 몫 남으면' }
+
+/** 설정 한 줄(D2 iOS 묶음 목록): 이름 · (회색 설명) · 오른쪽 회색 값 · ›. onClick 이면 시트, href 면 다른 화면 */
+function NavRow({ label, value, meta, onClick, href }: { label: string; value?: ReactNode; meta?: ReactNode; onClick?: () => void; href?: string }) {
+  const inner = (
+    <>
+      <span className="k-row-main">
+        <span>{label}</span>
+        {meta ? <span className="k-row-meta">{meta}</span> : null}
+      </span>
+      <span className="k-row-end">
+        {value}
+        <IconChevronRight size={20} aria-hidden />
+      </span>
+    </>
+  )
+  return (
+    <li>
+      {href ? (
+        <a className="k-row st-row" {...linkTo(href)}>
+          {inner}
+        </a>
+      ) : (
+        <button type="button" className="k-row st-row" aria-haspopup="dialog" onClick={onClick}>
+          {inner}
+        </button>
+      )}
+    </li>
+  )
+}
+
+/** 값만 보이는 줄(누를 것 없음) */
+function ValueRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <li className="k-row st-row">
+      <span className="k-row-main">{label}</span>
+      <span className="k-row-end st-val">{value}</span>
+    </li>
+  )
+}
+
 export default function SettingsScreen({ settings, onChange }: { settings: Settings; onChange: (p: Partial<Settings>) => void }) {
   const test = useTestNotification()
   const today = studyDay()
@@ -52,102 +104,51 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
   const waiting = pending.data ?? 0
   const counts = useAsync(() => api.stats(), []) // 관리: 그림 있는 단어 수(기록 화면에서 옮김)
   const plusDays = (n: number) => studyDay(new Date(Date.now() + n * 86_400_000))
+  const [sheet, setSheet] = useState<SheetKey | null>(null)
+  const closeSheet = useCallback(() => setSheet(null), [])
+  // 줄 오른쪽 값: 알림 받는 기기 수 · 가린 앱키(시트 안 부품이 따로 받아 고친다 — 시트를 닫으면 다시 받는다)
+  const devices = useAsync(() => (MOCK ? Promise.resolve(0) : api.pushDevices().then((r) => r.items.length)), [devTick, sheet === 'devices'])
+  const key = useAsync(() => (MOCK ? Promise.resolve<AppKeyState>({ set: true, hint: 'PX4A', created_at: null, role: 'app' }) : api.appKey()), [sheet === 'key'])
+  const keyValue = key.data ? (key.data.set ? `WORTY-••••-${key.data.hint ?? '••••'}` : '없음') : ''
 
   return (
     <>
-      <Top title="설정" back="/today" />
-      <main className="page">
+      <Top title="" back="/today" />
+      <main className="page st-page">
+        <h1 className="k-ltitle">설정</h1>
         {/* v14 U11: 접속과 알림을 맨 위로 — 알림 받기가 꺼져 있는 것을 바로 보게 */}
-        <h3 className="sec-t">접속과 알림</h3>
-        <div className="box wh">
+        <h3 className="k-group-title">접속과 알림</h3>
+        <ul className="k-list">
           {!MOCK && <PushRow discordOn={settings.discord_on} onDiscordOff={() => onChange({ discord_on: false })} onToggle={() => setDevTick((n) => n + 1)} />}
-          <DeviceList refresh={devTick} />
-          <AppKeyBox />
-        </div>
-        <a className="box wh linkrow" {...linkTo('/setup')}>
-          <span>
-            디스코드 연결
-            <small className="sub">디스코드 웹후크 넣기 · 시험 통</small>
-          </span>
-          <IconChevronRight aria-hidden />
-        </a>
-        <a className="box wh linkrow" {...linkTo('/changes')}>
-          <span>
-            고친 카드
-            <small className="sub">매일 새벽 검토가 바꾼 뜻·예문 · 되돌리기</small>
-          </span>
-          <IconChevronRight aria-hidden />
-        </a>
-        {waiting > 0 && (
-          <a className="box wh linkrow" {...linkTo('/image-review')}>
-            <span>
-              그림 고르기
-              <small className="sub">1년 안에 배울 단어 중 판정이 떨어뜨린 그림을 직접 골라요</small>
-            </span>
-            <span className="row-g">
-              <ContentBadge size="small" variant="solid" color="accent" accentColor="semantic.foreground.brand.primary">{waiting}</ContentBadge>
-              <IconChevronRight aria-hidden />
-            </span>
-          </a>
-        )}
-        <h3 className="sec-t">공부</h3>
-        <div className="box wh">
-          <div className="kv">
-            <span>하루 새 단어</span>
-            <Stepper label="하루 새 단어" value={settings.new_per_day} min={3} max={50} onChange={(v) => onChange({ new_per_day: v })} />
-          </div>
-          <div className="kv col">
-            <span>
-              레벨
-              <small className="sub">{LEVEL_HINT}</small>
-            </span>
-            <SegmentedControl size="small" value={settings.level} onValueChange={(v) => onChange({ level: v as Settings['level'] })}>
-              {LEVELS.map((lv) => (
-                <SegmentedControlItem key={lv} value={lv}>{lv}</SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-          </div>
-        </div>
+          <NavRow label="알림 받는 기기" value={devices.data !== undefined ? `${devices.data}대` : ''} onClick={() => setSheet('devices')} />
+          <NavRow label="앱키" value={<span className="num">{keyValue}</span>} onClick={() => setSheet('key')} />
+          <NavRow label="QR 로 다른 기기 들어오기" onClick={() => setSheet('qr')} />
+          <NavRow label="디스코드 연결" href="/setup" />
+        </ul>
 
-        <h3 className="sec-t">알림</h3>
-        <div className="box wh">
-          <div className="kv"><span>아침 카드</span><b>07:30</b></div>
-          <div className="kv col">
-            <span>
-              저녁 알림 21:00
-              <small className="sub">
-                {settings.evening_mode === 'none_today'
-                  ? `오늘 한 장도 안 했고 오늘 몫이 ${settings.evening_min}장 이상 남았을 때만 · 폰 알림에 「1시간 뒤」`
-                  : `오늘 몫이 ${settings.evening_min}장 이상 남았으면 · 오늘 몫을 다 했으면 안 와요 · 폰 알림에 「1시간 뒤」`}
-              </small>
+        <h3 className="k-group-title">공부</h3>
+        <ul className="k-list">
+          <NavRow label="하루 새 단어" value={<span className="num">{settings.new_per_day}</span>} onClick={() => setSheet('perday')} />
+          <NavRow label="레벨" value={settings.level} onClick={() => setSheet('level')} />
+        </ul>
+
+        <h3 className="k-group-title">알림</h3>
+        <ul className="k-list">
+          <ValueRow label="아침 카드" value={<span className="num">07:30</span>} />
+          <NavRow label="저녁 알림 21:00" value={EVENING_LABEL[settings.evening_mode]} onClick={() => setSheet('evening')} />
+          <NavRow label="저녁 알림 최소 남은 카드" value={<span className="num">{settings.evening_min}장</span>} onClick={() => setSheet('evmin')} />
+          <li className="k-row st-row">
+            <span className="k-row-main">
+              <span>휴가 모드</span>
+              <span className="k-row-meta">{away ? `${fmtDay(settings.vacation_until)}까지 알림을 쉬어요` : '켜면 그날까지 알림을 보내지 않아요'}</span>
             </span>
-            <SegmentedControl
-              size="small"
-              value={settings.evening_mode}
-              onValueChange={(v) => onChange({ evening_mode: v === 'any_left' ? 'any_left' : 'none_today' })}
-            >
-              <SegmentedControlItem value="none_today">오늘 0장일 때만</SegmentedControlItem>
-              <SegmentedControlItem value="any_left">오늘 몫 남으면</SegmentedControlItem>
-            </SegmentedControl>
-          </div>
-          <div className="kv">
-            <span>저녁 알림 최소 남은 카드</span>
-            <Stepper label="저녁 알림 최소 남은 카드" value={settings.evening_min} min={1} max={30} onChange={(v) => onChange({ evening_min: v })} />
-          </div>
-          <div className="kv">
-            <span>
-              휴가 모드
-              <small className="sub">{away ? `${fmtDay(settings.vacation_until)}까지 알림을 쉬어요` : '켜면 그날까지 알림을 보내지 않아요'}</small>
-            </span>
-            <Switch
-              aria-label="휴가 모드"
-              checked={away}
-              onCheckedChange={(on) => onChange({ vacation_until: on ? plusDays(7) : '' })}
-            />
-          </div>
+            <Switch aria-label="휴가 모드" checked={away} onCheckedChange={(on) => onChange({ vacation_until: on ? plusDays(7) : '' })} />
+          </li>
           {away && (
-            <div className="kv">
-              <label htmlFor="vac">마지막 날</label>
+            <li className="k-row st-row">
+              <label className="k-row-main" htmlFor="vac">
+                마지막 날
+              </label>
               <input
                 id="vac"
                 className="date"
@@ -156,39 +157,100 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
                 value={settings.vacation_until}
                 onChange={(e) => e.target.value && onChange({ vacation_until: e.target.value })}
               />
-            </div>
+            </li>
           )}
-          <div className="kv">
-            <span>
-              디스코드로도 받기
-              <small className="sub">
-                {settings.discord_on ? '기기 알림과 함께 디스코드로도 와요' : '기기로 못 받을 때만 디스코드로 와요'}
-              </small>
+          <li className="k-row st-row">
+            <span className="k-row-main">
+              <span>디스코드로도 받기</span>
+              <span className="k-row-meta">{settings.discord_on ? '기기 알림과 함께 디스코드로도 와요' : '기기로 못 받을 때만 디스코드로 와요'}</span>
             </span>
             <Switch aria-label="디스코드로도 받기" checked={settings.discord_on} onCheckedChange={(on) => onChange({ discord_on: on })} />
-          </div>
-          <div className="kv">
-            <span>디스코드 · 기기</span>
-            <Button variant="outlined" color="assistive" size="small" loading={test.busy} leadingContent={<IconSend />} onClick={test.run}>
-              시험 통
-            </Button>
-          </div>
-        </div>
+          </li>
+          <li>
+            <button type="button" className="k-row st-row" disabled={test.busy} aria-busy={test.busy || undefined} onClick={test.run}>
+              <span className="k-row-main">시험 통</span>
+              <span className="k-row-end">
+                디스코드, 기기
+                {test.busy ? <span className="k-spin" aria-hidden /> : <IconSend size={20} aria-hidden />}
+              </span>
+            </button>
+          </li>
+        </ul>
 
-        <h3 className="sec-t">관리</h3>
-        <div className="box wh">
-          <div className="kv">
-            <span>그림 있는 단어</span>
-            <b className="num">{counts.data ? `${num(counts.data.images)} / ${num(counts.data.total_words)}` : '…'}</b>
-          </div>
-        </div>
+        <h3 className="k-group-title">자료</h3>
+        <ul className="k-list">
+          <NavRow label="고친 카드" href="/changes" />
+          {waiting > 0 && <NavRow label="그림 고르기" value={<span className="num">{waiting}</span>} href="/image-review" />}
+          <ValueRow label="그림 있는 단어" value={<span className="num">{counts.data ? `${num(counts.data.images)} / ${num(counts.data.total_words)}` : '…'}</span>} />
+        </ul>
 
-        <h3 className="sec-t">앱 정보</h3>
-        <div className="box wh">
-          <div className="kv"><span>앱 주소</span><b className="url">{location.host}</b></div>
-          <div className="kv"><span>버전</span><b className="num">{__APP_VERSION__}</b></div>
-        </div>
+        <h3 className="k-group-title">앱 정보</h3>
+        <ul className="k-list">
+          <ValueRow label="앱 주소" value={<span className="st-url">{location.host}</span>} />
+          <ValueRow label="버전" value={<span className="num">{__APP_VERSION__}</span>} />
+        </ul>
       </main>
+
+      {/* 줄 안에 있던 단추 · 고르기는 시트 안으로(D2) */}
+      <BottomSheet open={sheet !== null} onClose={closeSheet} title={sheet ? SHEET_TITLE[sheet] : ''}>
+        {sheet === 'devices' && <DeviceList refresh={devTick} />}
+        {sheet === 'key' && <AppKeyBox />}
+        {sheet === 'qr' && <PairBox />}
+        {sheet === 'perday' && (
+          <div className="st-sheet-row">
+            <span>하루 새 단어</span>
+            <Stepper label="하루 새 단어" value={settings.new_per_day} min={3} max={50} onChange={(v) => onChange({ new_per_day: v })} />
+          </div>
+        )}
+        {sheet === 'level' && (
+          <>
+            <p className="st-note">{LEVEL_HINT}</p>
+            <ul className="k-list" role="radiogroup" aria-label="레벨">
+              {LEVELS.map((lv) => (
+                <li key={lv}>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={settings.level === lv}
+                    className={'k-row st-row st-opt' + (settings.level === lv ? ' on' : '')}
+                    onClick={() => {
+                      onChange({ level: lv })
+                      closeSheet()
+                    }}
+                  >
+                    <span className="k-row-main">{lv}</span>
+                    {settings.level === lv && <IconCheck className="k-row-end" size={20} aria-hidden />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {sheet === 'evening' && (
+          <>
+            <SegmentedControl
+              size="small"
+              value={settings.evening_mode}
+              onValueChange={(v) => onChange({ evening_mode: v === 'any_left' ? 'any_left' : 'none_today' })}
+              aria-label="저녁 알림"
+            >
+              <SegmentedControlItem value="none_today">{EVENING_LABEL.none_today}</SegmentedControlItem>
+              <SegmentedControlItem value="any_left">{EVENING_LABEL.any_left}</SegmentedControlItem>
+            </SegmentedControl>
+            <p className="st-note">
+              {settings.evening_mode === 'none_today'
+                ? `오늘 한 장도 안 했고 오늘 몫이 ${settings.evening_min}장 이상 남았을 때만, 폰 알림에 「1시간 뒤」`
+                : `오늘 몫이 ${settings.evening_min}장 이상 남았으면, 오늘 몫을 다 했으면 안 와요, 폰 알림에 「1시간 뒤」`}
+            </p>
+          </>
+        )}
+        {sheet === 'evmin' && (
+          <div className="st-sheet-row">
+            <span>저녁 알림 최소 남은 카드</span>
+            <Stepper label="저녁 알림 최소 남은 카드" value={settings.evening_min} min={1} max={30} onChange={(v) => onChange({ evening_min: v })} />
+          </div>
+        )}
+      </BottomSheet>
     </>
   )
 }
@@ -208,12 +270,12 @@ function PushRow({ discordOn, onDiscordOff, onToggle }: { discordOn: boolean; on
 
   if (!supported)
     return (
-      <div className="kv">
-        <span>
-          이 기기로 받기
-          <small className="sub">이 브라우저는 알림을 못 받아요</small>
+      <li className="k-row st-row">
+        <span className="k-row-main">
+          <span>이 기기로 받기</span>
+          <span className="k-row-meta">이 브라우저는 알림을 못 받아요</span>
         </span>
-      </div>
+      </li>
     )
   const denied = Notification.permission === 'denied'
   const toggle = async (next: boolean) => {
@@ -223,7 +285,7 @@ function PushRow({ discordOn, onDiscordOff, onToggle }: { discordOn: boolean; on
       setOn(next)
       onToggle?.()
       if (next && discordOn) onDiscordOff()
-      toast(next ? (discordOn ? '이 기기로 알림이 와요 · 디스코드 알림은 껐어요' : '이 기기로 알림이 와요') : '이 기기 알림을 껐어요', 'positive')
+      toast(next ? (discordOn ? '이 기기로 알림이 와요, 디스코드 알림은 껐어요' : '이 기기로 알림이 와요') : '이 기기 알림을 껐어요', 'positive')
     } catch (e) {
       toast(e instanceof Error && e.message === 'denied' ? '알림 권한을 받지 못했어요' : errorText(e), 'negative')
     } finally {
@@ -231,14 +293,14 @@ function PushRow({ discordOn, onDiscordOff, onToggle }: { discordOn: boolean; on
     }
   }
   return (
-    <div className="kv">
-      <span>
-        이 기기로 받기
-        <small className="sub">
+    <li className="k-row st-row">
+      <span className="k-row-main">
+        <span>이 기기로 받기</span>
+        <span className="k-row-meta">
           {denied ? '알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요.' : on ? '이 기기로 알림이 와요' : '켜면 이 기기로 알림이 오고 디스코드 알림은 꺼져요'}
-        </small>
+        </span>
       </span>
       <Switch aria-label="이 기기로 받기" checked={Boolean(on)} disabled={on === null || busy || (denied && !on)} onCheckedChange={toggle} />
-    </div>
+    </li>
   )
 }

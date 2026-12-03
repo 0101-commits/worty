@@ -1,0 +1,19 @@
+/* 설정(D2 2026-12-03 iOS 묶음 목록). 토큰은 src/k/tokens.css. 상자 · 테두리 단추 없이 묶음 제목과 줄 */
+.st-page.page { gap: 0; }
+.st-page .k-group-title { margin-top: var(--sp-6); }
+.st-page .k-ltitle + .k-group-title { margin-top: var(--sp-3); }
+.st-row { align-items: center; font-size: var(--fs-body); }
+button.st-row:disabled { cursor: default; opacity: .6; }
+.st-row .k-row-end { gap: 2px; text-align: right; }
+.st-val { color: var(--g60); }
+.st-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55vw; }
+.st-row .date { flex: none; }
+.st-opt.on { font-weight: 700; }
+.st-opt .k-row-end { color: var(--g90); }
+
+/* 시트 안 */
+.st-sheet-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 56px; font-size: var(--fs-body); }
+.st-note { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--g60); }
+
+/* 시트 안에 다시 쓰는 접속 부품(Access.tsx)의 설명 글자: KRDS 대비(g60 이상) */
+.k-sheet .kv .sub { color: var(--g60); font-size: var(--fs-sm); }

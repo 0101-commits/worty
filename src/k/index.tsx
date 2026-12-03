@@ -127,7 +127,8 @@ export function TopNavigation({ leadingContent, trailingContent, children }: { l
   return (
     <header className="k-top">
       <div className="k-top-side">{leadingContent}</div>
-      <h1 className="k-top-title">{children}</h1>
+      {/* 큰 제목(.k-ltitle)을 쓰는 화면은 위 막대 제목을 비운다 — 빈 h1 은 그리지 않는다 */}
+      {children ? <h1 className="k-top-title">{children}</h1> : <span />}
       <div className="k-top-side k-top-end">{trailingContent}</div>
     </header>
   )

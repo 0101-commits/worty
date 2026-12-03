@@ -3,8 +3,8 @@
 // 구조는 21st.dev swipe-deck(ddoemonn, MIT)를 참고해 다시 썼다(Tailwind 없음).
 import { speak } from './tts.ts'
 import type { Lang } from '../shared/api.ts'
-import { IconPlay } from './k/icons.tsx'
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { IconSpeaker } from './k/icons.tsx'
+import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { animate, motion, useMotionValue, useMotionValueEvent, useTransform, type MotionValue } from 'motion/react'
 import { Button, OxBar } from './k/index.tsx'
 import type { DeckItem, Rating, Word, WordPart } from '../shared/api.ts'
@@ -15,7 +15,7 @@ import { T } from './text.ts'
 import { imgSrc } from './api.ts'
 import { article } from './format.ts'
 import { modalOpen } from './screens/Quiz.tsx'
-import { Example, LevelBadge, POS_LABEL, WeakBadge } from './ui.tsx'
+import { Example, POS_LABEL } from './ui.tsx'
 import './screens/session.css'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
@@ -121,7 +121,6 @@ export function CardPicture({ word, onBroken }: { word: Word; onBroken: () => vo
   )
 }
 
-/** 카드 한 면. back = 뜻 · 예문(단어 강조) · 번역. 소개 카드도 뒷면을 쓴다 */
 /** ▶ 소리(폰 독일어 음성). 카드 뒤집기·밀기로 번지지 않게 누름을 여기서 멈춘다 */
 export function SpeakButton({ text, lang = 'de' }: { text: string; lang?: Lang }) {
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
@@ -131,34 +130,45 @@ export function SpeakButton({ text, lang = 'de' }: { text: string; lang?: Lang }
         e.stopPropagation()
         speak(text, lang)
       }}>
-      <IconPlay size={16} />
+      <IconSpeaker size={20} />
     </button>
   )
 }
 
+/**
+ * 카드 한 면(D2: 상자 없이 화면 전체가 카드). 앞면 = 그림 · 단어 · 예문 · 회색 한 줄(품사, 레벨, 며칠 만) · 듣기.
+ * back = 단어 바로 아래 뜻 · 합성어 풀이 · 예문(단어 강조) · 번역. 소개 카드도 뒷면을 쓴다
+ */
 export function CardFace({ item: { word, card }, back }: { item: DeckItem; back: boolean }) {
   const s = sinceLabel(card)
   const [broken, setBroken] = useState(false)
   const pic = word.image && !broken
   const art = article(word)
+  // 칩 대신 회색 글자 한 줄: 「명사, B1, 6일 만」
+  const bits: ReactNode[] = [POS_LABEL[word.pos] ?? word.pos, word.level, s.text]
+  if (isWeak(card)) bits.push(T.weak)
+  if (word.plural) bits.push(<span lang="de">{T.plural(word.plural)}</span>)
   const meta = (
-    <div className="fc-meta">
+    <p className="fc-meta">
+      <span>
+        {bits.map((b, i) => (
+          <Fragment key={i}>
+            {i > 0 && ', '}
+            {b}
+          </Fragment>
+        ))}
+      </span>
       <SpeakButton text={(art ? art + ' ' : '') + word.lemma} lang={word.lang} />
-      <span className={'fc-since ' + s.tone}>{s.text}</span>
-      {pic && <span>{POS_LABEL[word.pos] ?? word.pos}</span>}
-      <LevelBadge level={word.level} />
-      {isWeak(card) && <WeakBadge />}
-      {word.plural && <span lang="de">{T.plural(word.plural)}</span>}
-    </div>
+    </p>
   )
   const mean = back && <p className="fc-mean">{word.gloss_ko ?? T.meaningPending}</p>
   if (!pic) {
-    // 글 카드(v14 U8): 품사 색 꼬리표 · 낱말 · 예문이 주인공 · 합성어 풀이
+    // 글 카드(v14 U8): 낱말 · 예문이 주인공 · 합성어 풀이
     return (
       <>
         <div className="fc-txt">
-          <span className={'fc-pos pos-' + word.pos}>{POS_LABEL[word.pos] ?? word.pos}</span>
           <CardWord word={word} fit />
+          {mean}
           {word.example_de && (
             <p className="fc-txt-ex" lang="de">
               <Example de={word.example_de} lemma={word.lemma} hit={word.example_hit} />
@@ -170,7 +180,6 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
         <div className="fc-body">
           <PartsLine parts={word.parts} />
           {meta}
-          {mean}
         </div>
       </>
     )
@@ -181,17 +190,17 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
       <div className="fc-body">
         {/* 낱말은 한 줄 전체(v13 U1: ▶·칩이 같은 줄에 있어 글자 칸이 2/3뿐이었다) */}
         <CardWord word={word} className={back ? 'sm' : ''} fit />
-        {back && <PartsLine parts={word.parts} />}
-        {meta}
         {mean}
-        {back && word.example_de && (
+        {back && <PartsLine parts={word.parts} />}
+        {word.example_de && (
           <p className="fc-ex">
             <span lang="de">
               <Example de={word.example_de} lemma={word.lemma} hit={word.example_hit} />
             </span>
-            {word.example_ko && <span className="ko">{word.example_ko}</span>}
+            {back && word.example_ko && <span className="ko">{word.example_ko}</span>}
           </p>
         )}
+        {meta}
       </div>
     </>
   )
