@@ -5,7 +5,8 @@ import { IconChevronRight } from '../k/icons.tsx'
 import { articleApi, type Article, type ArticleRow } from '../articles.ts'
 import { errorText } from '../api.ts'
 import { navigate } from '../router.ts'
-import { ErrorBox, Top, useToaster } from '../ui.tsx'
+import { Emoji, ErrorBox, Top, useToaster } from '../ui.tsx'
+import { setLang, useLang } from '../lang.ts'
 import './read.css'
 
 const minutes = (w: number) => Math.max(2, Math.round(w / 35))
@@ -14,6 +15,7 @@ export function statusText(a: Pick<Article, 'status' | 'quiz_score'>) {
 }
 
 export default function Read() {
+  const lang = useLang()
   const toast = useToaster()
   const [t, setT] = useState<Awaited<ReturnType<typeof articleApi.today>> | null>(null)
   const [list, setList] = useState<ArticleRow[]>([])
@@ -37,7 +39,7 @@ export default function Read() {
     return () => {
       live = false
     }
-  }, [boot])
+  }, [boot, lang])
 
   const more = async () => {
     setBusy(true)
@@ -53,6 +55,21 @@ export default function Read() {
   }
 
   const a = t?.article
+  // 기사는 독일어 기사뿐 — 영어에는 기사도 저장한 표현도 없다
+  if (lang === 'en')
+    return (
+      <>
+        <Top title="읽기" actions />
+        <main className="page read-home">
+          <div className="empty">
+            <Emoji name="study" size={120} />
+            <h2>영어 읽기 기사는 아직 없어요</h2>
+            <p>읽기 기사는 독일어로만 들어와요. 독일어로 바꾸면 오늘의 기사를 읽을 수 있어요.</p>
+            <Button size="small" onClick={() => setLang('de')}>독일어 읽기로</Button>
+          </div>
+        </main>
+      </>
+    )
   return (
     <>
       <Top title="읽기" actions />

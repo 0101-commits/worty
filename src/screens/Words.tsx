@@ -12,7 +12,7 @@ import { linkTo, navigate } from '../router.ts'
 import { AddWord } from '../AddWord.tsx'
 import { dayDiff } from '../format.ts'
 import { EMPTY_FILTER, practiceParams, toQuery, withGroups, type SortKey, type WordsFilter } from '../wordsFilter.ts'
-import { Emoji, ErrorBox, LangSheet, Lemma, POS_LABEL, SpeakIcon, Top } from '../ui.tsx'
+import { Emoji, ErrorBox, LangSheet, Lemma, POS_LABEL, SpeakIcon, hasLevel, posText, Top } from '../ui.tsx'
 import { LANG_NAME, useLang } from '../lang.ts'
 import './words.css'
 
@@ -50,7 +50,7 @@ function metaLine({ word, card }: DeckItem): string {
     const d = dayDiff(card.due)
     status = d <= 0 ? '오늘 복습' : d === 1 ? '내일 복습' : d < 14 ? `${d}일 뒤 복습` : d < 60 ? `${Math.round(d / 7)}주 뒤 복습` : `${Math.round(d / 30)}개월 뒤 복습`
   }
-  return [POS_LABEL[word.pos] ?? word.pos, word.level, status].join(', ')
+  return [posText(word), hasLevel(word) ? word.level : '', status].filter(Boolean).join(', ')
 }
 
 export default function Words({ add = '', url = '', open = false }: { add?: string; url?: string; open?: boolean }) {
@@ -81,6 +81,11 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
   // 큰 제목의 「N개」 = 거르기 없는 목록의 전체 수(거르는 중엔 마지막으로 본 수)
   const allTotal = useRef<number | null>(null)
   const set = (p: Partial<WordsFilter>) => setF((x) => ({ ...x, ...p }))
+  // 영어 단어는 레벨 · 품사를 모른 채 들어와 있다 → 거르기에서 빼고, 독일어에서 켜 둔 값이 남지 않게 푼다
+  const tags = lang === 'en' ? TAGS.filter((t) => t.key !== 'level' && t.key !== 'pos') : TAGS
+  useEffect(() => {
+    if (lang === 'en') setF((x) => (x.level === 'all' && x.pos === 'all' ? x : { ...x, level: 'all', pos: 'all' }))
+  }, [lang])
 
   useEffect(() => {
     remembered = f
@@ -126,7 +131,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
   const optLabel = (k: SheetKey) => OPTS[k].find(([o]) => o === (f[k] as string))?.[1] ?? ''
   // 거르는 중인 것 요약(「C1, 자주 틀림」)
   const summary = [
-    ...TAGS.filter((t) => f[t.key] !== 'all').map((t) => optLabel(t.key)),
+    ...tags.filter((t) => f[t.key] !== 'all').map((t) => optLabel(t.key)),
     f.weak && '자주 틀림',
     f.week && '이번 주',
     f.sort !== 'seq' && optLabel('sort'),
@@ -205,7 +210,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
             <Emoji name="study" size={120} />
             <h2>{filtered ? '찾는 단어가 없어요' : '단어가 아직 없어요'}</h2>
             <p>{filtered ? `철자를 바꾸거나 거르기를 풀어 보세요. ${LANG_NAME[lang]}와 뜻 모두 찾아요.` : '단어를 넣으면 여기에 보여요.'}</p>
-            {filtered && dq && (
+            {filtered && dq && lang === 'de' && (
               <Button
                 size="small"
                 onClick={() => {
@@ -280,7 +285,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
         ) : (
           <>
             <ul className="k-list wd-tags" role="group" aria-label="거르기">
-              {TAGS.map((t) => (
+              {tags.map((t) => (
                 <li key={t.key}>
                   <button type="button" className="k-row wd-menu-row" aria-haspopup="true" onClick={() => setSheet(t.key)}>
                     <span className="k-row-main">{t.name}</span>

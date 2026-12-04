@@ -73,6 +73,11 @@ export const POS_LABEL: Record<Pos, string> = {
   conj: '접속사', pron: '대명사', num: '수사', phrase: '표현', other: '기타',
 }
 
+/** 품사 글자. 영어로 넣은 단어는 품사를 모른 채 「기타」로 들어와 있다 → 사실처럼 보이지 않게 빈 글자 */
+export const posText = (w: { pos: Pos; lang?: string }): string => (w.lang === 'en' && w.pos === 'other' ? '' : (POS_LABEL[w.pos] ?? w.pos))
+/** 영어에는 레벨(B1~C1)이 없다(독일어 덱 전용 기준) → 영어 단어에선 레벨을 보이지 않는다 */
+export const hasLevel = (w: { lang?: string }): boolean => w.lang !== 'en'
+
 export const LEVELS: Level[] = ['B1', 'B2', 'C1']
 export const LEVEL_HINT = '고른 레벨까지의 단어가 B1 → B2 → C1 순서로 나와요'
 // 레벨 칩 색: montage 토큰 안에서 관사(der 파랑·die 빨강·das 초록)·채점 색과 겹치지 않게 cyan → violet → pink

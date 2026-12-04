@@ -88,7 +88,7 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
     return () => {
       live = false
     }
-  }, [needKey, joining, boot, toast])
+  }, [needKey, joining, boot, toast, lang])
 
   const page = route.parts[0] ?? 'today'
   // 처음 온 사람은 시작하기로

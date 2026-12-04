@@ -7,10 +7,12 @@ import { useAsync } from '../hooks.ts'
 import { linkTo, navigate } from '../router.ts'
 import { EMPTY_FILTER, practiceParams } from '../wordsFilter.ts'
 import { ErrorBox, LEVELS, LevelBadge, Lemma, Top } from '../ui.tsx'
+import { LANG_NAME, useLang } from '../lang.ts'
 import './stats.css'
 
 export default function Stats() {
-  const r = useAsync(() => api.records(), [])
+  const lang = useLang()
+  const r = useAsync(() => api.records(), [lang])
   const d = r.data
   return (
     <>
@@ -32,16 +34,19 @@ export default function Stats() {
   )
 }
 
-function summary(w: RecordsResponse['week']): string {
-  if (w.reviews === 0) return '이번 주는 아직 기록이 없어요'
+function summary(w: RecordsResponse['week'], lang: 'de' | 'en'): string {
+  // 공부한 날 수는 두 언어 합이라, 이 언어 기록이 없으면 날 수만 남지 않게 말을 바꾼다
+  if (w.reviews === 0) return w.days > 0 ? `이번 주 ${LANG_NAME[lang]}는 아직 기록이 없어요` : '이번 주는 아직 기록이 없어요'
   return `이번 주 ${w.days}일, ${num(w.reviews)}장, 정답률 ${Math.round((w.correct / w.reviews) * 100)}%`
 }
 
 function Body({ d }: { d: RecordsResponse }) {
+  const lang = useLang()
   const monthNo = Number(d.month.month.slice(5))
+  const all = LEVELS.reduce((a, lv) => ({ learned: a.learned + d.progress[lv].learned, total: a.total + d.progress[lv].total }), { learned: 0, total: 0 })
   return (
     <>
-      <h2 className="st-sum">{summary(d.week)}</h2>
+      <h2 className="st-sum">{summary(d.week, lang)}</h2>
 
       <Card>
         <div className="st-row-h">
@@ -85,7 +90,15 @@ function Body({ d }: { d: RecordsResponse }) {
       <Card>
         <h3>진도</h3>
         <div className="st-prog">
-          {LEVELS.map((lv) => {
+          {/* 영어 단어에는 레벨이 없다 → 한 줄 「전체」. 독일어는 단어가 없는 레벨 줄을 감춘다 */}
+          {lang === 'en' ? (
+            <div className="st-prog-row">
+              <span className="st-prog-all">전체</span>
+              <ProgressBar value={all.total ? all.learned / all.total : 0} label="영어 진도" />
+              <span className="st-prog-n num">{num(all.learned)} / {num(all.total)}</span>
+            </div>
+          ) : null}
+          {(lang === 'en' ? [] : LEVELS.filter((lv) => d.progress[lv].total > 0)).map((lv) => {
             const p = d.progress[lv]
             return (
               <div className="st-prog-row" key={lv}>

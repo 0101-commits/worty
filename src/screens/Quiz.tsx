@@ -7,7 +7,7 @@ import { IconPlay } from '../k/icons.tsx'
 import type { DeckItem, PoolWord } from '../../shared/api.ts'
 import { checkWrite, withArticle, type Choice, type ChoiceQ, type MatchQ, type WriteQ } from '../practice.ts'
 import { T } from '../text.ts'
-import { Example, Lemma, LevelBadge, POS_LABEL } from '../ui.tsx'
+import { Example, Lemma, LevelBadge, POS_LABEL, hasLevel, posText } from '../ui.tsx'
 import { speak } from '../tts.ts'
 import { LANG_NAME, getLang } from '../lang.ts'
 import './session.css'
@@ -70,7 +70,7 @@ export function WordLine({ w, tag }: { w: PoolWord; tag?: string }) {
   return (
     <p className="pline">
       {tag && <span className="ptag">{tag}</span>}
-      <Lemma word={w} /> <span className="small muted">{POS_LABEL[w.pos]}</span> <span>{w.gloss_ko}</span>
+      <Lemma word={w} /> <span className="small muted">{posText(w)}</span> <span>{w.gloss_ko}</span>
     </p>
   )
 }
@@ -156,13 +156,13 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
               <Lemma word={w} />
             </p>
             <p className="small muted center">
-              {POS_LABEL[w.pos]} <LevelBadge level={w.level} />
+              {posText(w)} {hasLevel(w) && <LevelBadge level={w.level} />}
             </p>
           </>
         ) : (
           <>
             <p className="pword ko">{w.gloss_ko}</p>
-            <p className="small muted center">{POS_LABEL[w.pos]}</p>
+            <p className="small muted center">{posText(w)}</p>
           </>
         )}
       </div>
@@ -244,7 +244,7 @@ export function WriteView({ q, onAnswer, onNext }: ViewProps<WriteQ>) {
         </div>
         <p className="pword ko">{w.gloss_ko}</p>
         <p className="small muted center">
-          {POS_LABEL[w.pos]} <LevelBadge level={w.level} />
+          {posText(w)} {hasLevel(w) && <LevelBadge level={w.level} />}
           {hint && (
             <>
               {' · '}
