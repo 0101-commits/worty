@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react'
 import { Button, Card, OxBar, ProgressBar, Skeleton } from '../k/index.tsx'
 import { articleApi, type SavedExpr } from '../articles.ts'
 import { errorText } from '../api.ts'
-import { ErrorBox, Top, useToaster } from '../ui.tsx'
+import { Emoji, ErrorBox, Top, useToaster } from '../ui.tsx'
+import { setLang, useLang } from '../lang.ts'
 import './read.css'
 
 export default function Expressions() {
+  const lang = useLang()
   const toast = useToaster()
   const [items, setItems] = useState<SavedExpr[] | null>(null)
   const [due, setDue] = useState<SavedExpr[]>([])
@@ -21,7 +23,7 @@ export default function Expressions() {
       setItems(a.items)
       setDue(b.items)
     }, (e) => setErr(errorText(e)))
-  }, [boot])
+  }, [boot, lang])
 
   const grade = async (rating: 1 | 3) => {
     const x = due[k]
@@ -68,6 +70,22 @@ export default function Expressions() {
             )}
           </Card>
           {shown ? <OxBar onX={() => grade(1)} onO={() => grade(3)} /> : null}
+        </main>
+      </>
+    )
+
+  // 저장한 표현은 독일어 기사에서만 모은다 — 영어에는 없다
+  if (lang === 'en')
+    return (
+      <>
+        <Top title="저장한 표현" back="/words" />
+        <main className="page">
+          <div className="empty">
+            <Emoji name="study" size={120} />
+            <h2>영어 표현은 아직 없어요</h2>
+            <p>독일어 기사에서 모은 표현은 독일어에서 볼 수 있어요.</p>
+            <Button size="small" onClick={() => setLang('de')}>독일어로 바꾸기</Button>
+          </div>
         </main>
       </>
     )

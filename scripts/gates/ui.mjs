@@ -19,7 +19,7 @@ const VITE = join(ROOT, 'node_modules/vite/bin/vite.js')
 
 const ROUTES = ['/onboarding', '/today', '/session', '/session?more=1', '/deck', '/practice?mode=cloze&scope=week&n=10', '/practice?mode=match&scope=week&n=10', '/practice?mode=meaning&scope=all&n=10', '/practice?mode=meaning_rev&scope=all&n=10', '/words', '/word/w004', '/stats', '/inbox', '/settings', '/setup', '/drill?scope=week&n=10', '/artikel', '/changes', '/words?add=Ermittlung&url=https%3A%2F%2Fwww.dw.com%2Fde%2Fx', '/read', '/article/1', '/expressions',
   // v15: 영어 화면. 접두 en: = 기기 언어를 영어로, en0: = 영어 단어 0개(첫 사용 빈 화면). 언어는 localStorage 라 gate 가 설정하고 다시 불러온다. 꼭 맨 뒤(다시 불러오면 목업 상태가 처음으로 돌아감)
-  'en:/today', 'en0:/today', 'en:/words', 'en:/session', 'en:/practice?mode=meaning&scope=all&n=10']
+  'en:/today', 'en0:/today', 'en:/words', 'en:/session', 'en:/practice?mode=meaning&scope=all&n=10', 'en:/read', 'en:/expressions', 'en:/stats', 'en:/settings', 'en:/word/e005']
 const VIEWPORTS = [
   { name: '390', width: 390, height: 844 },
   { name: '1280', width: 1280, height: 800 },

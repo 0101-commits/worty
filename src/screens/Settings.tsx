@@ -9,6 +9,7 @@ import { useAsync } from '../hooks.ts'
 import { disablePush, enablePush, pushSupported, pushSync } from '../push.ts'
 import { linkTo } from '../router.ts'
 import { LEVELS, LEVEL_HINT, Stepper, Top, useToaster } from '../ui.tsx'
+import { useLang } from '../lang.ts'
 import { AppKeyBox, DeviceList, PairBox } from './Access.tsx'
 import './settings.css'
 
@@ -95,6 +96,7 @@ function ValueRow({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export default function SettingsScreen({ settings, onChange }: { settings: Settings; onChange: (p: Partial<Settings>) => void }) {
+  const lang = useLang()
   const test = useTestNotification()
   const today = studyDay()
   const away = settings.vacation_until !== '' && settings.vacation_until >= today
@@ -129,7 +131,7 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
         <h3 className="k-group-title">공부</h3>
         <ul className="k-list">
           <NavRow label="하루 새 단어" value={<span className="num">{settings.new_per_day}</span>} onClick={() => setSheet('perday')} />
-          <NavRow label="레벨" value={settings.level} onClick={() => setSheet('level')} />
+          {lang === 'de' && <NavRow label="레벨" value={settings.level} onClick={() => setSheet('level')} />}
         </ul>
 
         <h3 className="k-group-title">알림</h3>

@@ -7,10 +7,12 @@ import { REQ_TEXT } from '../shared/request.ts'
 import { api, errorText } from './api.ts'
 import { linkTo } from './router.ts'
 import { useToaster } from './ui.tsx'
+import { setLang, useLang } from './lang.ts'
 
 const STATUS: Record<RequestStatus, string> = { queued: '내일 아침 전', added: '카드 만듦', exists: '이미 있음, 앞으로', rejected: '제외' }
 
 export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { open: boolean; onClose: () => void; initialWord?: string; initialUrl?: string }) {
+  const lang = useLang()
   const [word, setWord] = useState(initialWord)
   const [url, setUrl] = useState(initialUrl)
   const [busy, setBusy] = useState(false)
@@ -37,6 +39,14 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
       setBusy(false)
     }
   }
+  // 넣은 단어는 독일어 카드 만들기 작업이 처리한다 → 영어에서 넣으면 영어 단어가 독일어 단어로 들어간다. 영어에선 막는다
+  if (lang === 'en')
+    return (
+      <BottomSheet open={open} onClose={onClose} title="단어 넣기">
+        <p className="small muted">영어 단어는 아직 여기서 넣을 수 없어요. 기사에서 만난 단어 넣기는 독일어에서만 쓸 수 있어요.</p>
+        <Button fullWidth size="large" onClick={() => { setLang('de'); onClose() }}>독일어로 바꾸기</Button>
+      </BottomSheet>
+    )
   return (
     <BottomSheet open={open} onClose={onClose} title="기사에서 만난 단어 넣기">
       <div className="aw-form">

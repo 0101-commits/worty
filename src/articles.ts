@@ -1,5 +1,6 @@
 // 오늘의 기사 · 저장한 표현(v11 4단계): 서버 길 + 목업 자료 + 폰 독일어 음성(D6 결정: 폰 내장 음성)
-import { MOCK, request } from './api.ts'
+import { MOCK, request, withLang } from './api.ts'
+import { getLang } from './lang.ts'
 import type { AddFromArticleResponse } from '../shared/api.ts'
 
 export type Gloss = { form: string; lemma: string; pos: string; gender: 'der' | 'die' | 'das' | null; gloss_ko: string; level: string }
@@ -21,14 +22,14 @@ export type SavedExpr = { id: number; article_id: number | null; base: string; m
 const mock = <T,>(v: T) => Promise.resolve(structuredClone(v))
 
 export const articleApi = {
-  today: () => (MOCK ? mock(MOCK_TODAY) : request<{ day: string; article: Article | null; is_today: boolean; more_left: number }>('GET', '/api/articles/today')),
-  list: () => (MOCK ? mock({ items: MOCK_LIST }) : request<{ items: ArticleRow[] }>('GET', '/api/articles?limit=30')),
+  today: () => (MOCK ? mock(getLang() === 'en' ? { ...MOCK_TODAY, article: null, is_today: false, more_left: 0 } : MOCK_TODAY) : request<{ day: string; article: Article | null; is_today: boolean; more_left: number }>('GET', withLang('/api/articles/today'))),
+  list: () => (MOCK ? mock({ items: getLang() === 'en' ? [] : MOCK_LIST }) : request<{ items: ArticleRow[] }>('GET', withLang('/api/articles?limit=30'))),
   one: (id: number) => (MOCK ? mock(MOCK_TODAY.article) : request<Article>('GET', `/api/articles/${id}`)),
-  more: () => (MOCK ? mock({ article: null, reason: 'none' as const }) : request<{ article: Article | null; reason?: 'limit' | 'none' }>('POST', '/api/articles/more')),
+  more: () => (MOCK ? mock({ article: null, reason: 'none' as const }) : request<{ article: Article | null; reason?: 'limit' | 'none' }>('POST', withLang('/api/articles/more'))),
   progress: (id: number, body: { opened?: boolean; done?: boolean; quiz_score?: number }) =>
     MOCK ? mock({ ok: true }) : request<{ ok: boolean }>('POST', `/api/articles/${id}/progress`, body),
-  exprs: () => (MOCK ? mock({ items: MOCK_EXPRS }) : request<{ items: SavedExpr[] }>('GET', '/api/expressions')),
-  exprDue: (limit = 10) => (MOCK ? mock({ items: MOCK_EXPRS }) : request<{ items: SavedExpr[] }>('GET', `/api/expressions/due?limit=${limit}`)),
+  exprs: () => (MOCK ? mock({ items: getLang() === 'en' ? [] : MOCK_EXPRS }) : request<{ items: SavedExpr[] }>('GET', withLang('/api/expressions'))),
+  exprDue: (limit = 10) => (MOCK ? mock({ items: getLang() === 'en' ? [] : MOCK_EXPRS }) : request<{ items: SavedExpr[] }>('GET', withLang(`/api/expressions/due?limit=${limit}`))),
   saveExprs: (article_id: number, items: Array<{ base: string; meaning_ko: string; sentence?: string }>) =>
     MOCK ? mock({ saved: items.length }) : request<{ saved: number }>('POST', '/api/expressions', { article_id, items }),
   delExpr: (id: number) => (MOCK ? mock({ ok: true }) : request<{ ok: boolean }>('DELETE', `/api/expressions/${id}`)),

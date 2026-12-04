@@ -16,7 +16,7 @@
 }
 .wd-practice.k-btn-text { min-height: 44px; font-size: var(--fs-sm); }
 
-.wd-list { display: grid; margin: 0; padding: 0 var(--sp-4); list-style: none; background: var(--g0); border-radius: var(--card-r); box-shadow: var(--card-shadow); } /* M1: 말해보카 흰 카드 */
+.wd-list { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0 var(--sp-4); list-style: none; background: var(--g0); border-radius: var(--card-r); box-shadow: var(--card-shadow); } /* M1: 말해보카 흰 카드 */
 .wd-li { display: flex; align-items: flex-start; gap: var(--sp-2); border-bottom: 1px solid var(--g10); }
 .wd-row {
   flex: 1;
@@ -35,9 +35,9 @@
 .wd-sk { display: grid; gap: 6px; min-height: 64px; padding: 12px 0; border-bottom: 1px solid var(--g10); align-content: center; }
 .wd-list li:last-child.wd-li { border-bottom: 0; }
 /* 묶음 머리(v13 U5) */
-.wd-group { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-4) 0 0; border-bottom: 1px solid var(--g10); }
-.wd-group h3 { margin: 0; padding-bottom: var(--sp-2); font-size: var(--fs-sm); font-weight: 700; color: var(--g60); }
-.wd-group .wd-practice { margin-bottom: 2px; }
+.wd-group { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--sp-2); min-width: 0; padding: var(--sp-4) 0 0; border-bottom: 1px solid var(--g10); }
+.wd-group h3 { flex: 1 1 auto; min-width: 0; margin: 0; overflow-wrap: anywhere; padding-bottom: var(--sp-2); font-size: var(--fs-sm); font-weight: 700; color: var(--g60); }
+.wd-group .wd-practice { flex: none; margin-bottom: 2px; }
 .wd-list li:first-child.wd-group { padding-top: 0; }
 .wd-w { font-size: var(--fs-body); line-height: 1.35; overflow-wrap: anywhere; }
 .wd-w .art { font-size: 0.8em; }

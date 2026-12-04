@@ -74,6 +74,8 @@ const EN_SEED: Array<[lemma: string, pos: Word['pos'], ipa: string, ko: string, 
   ['reluctant', 'adj', '[rɪˈlʌktənt]', '내키지 않는', 'He was reluctant to ask for help.', '그는 도움을 청하기를 망설였어요.'],
   ['deadline', 'noun', '[ˈdedlaɪn]', '마감 기한', 'The deadline is next Friday.', '마감은 다음 주 금요일이에요.'],
   ['outcome', 'noun', '[ˈaʊtkʌm]', '결과', 'Nobody expected such an outcome.', '아무도 그런 결과를 예상하지 못했어요.'],
+  ['perk', 'noun', '', '특전, 혜택, 복지 혜택(회사가 직원에게 주는 부가 이익)', 'One perk of the job is free lunch.', '이 일의 좋은 점은 무료 점심이에요.'],
+  ['look forward to', 'phrase', '', '~을 기대하다, 기다리다', 'I look forward to meeting you.', '만나 뵙기를 기대하고 있어요.'],
 ]
 
 const words: Word[] = SEED.map(([lemma, pos, gender, plural, ipa, ko, en, de, deKo, level], i) => ({
@@ -96,15 +98,16 @@ const words: Word[] = SEED.map(([lemma, pos, gender, plural, ipa, ko, en, de, de
 }))
 
 words.push(
-  ...EN_SEED.map(([lemma, pos, ipa, ko, example, exampleKo], i): Word => ({
+  ...EN_SEED.map(([lemma, , ipa, ko, example, exampleKo], i): Word => ({
     id: `e${String(i + 1).padStart(3, '0')}`,
     lang: 'en',
     lemma,
-    pos,
+    // 실제 모카 가져오기 값처럼: 품사는 모르는 「기타」, 레벨은 자리표시 B2(scripts/import-moca.mjs enRow)
+    pos: /\s/.test(lemma) ? 'phrase' : 'other',
     gender: null,
     plural: null,
     ipa,
-    level: 'B1',
+    level: 'B2',
     gloss_en: null,
     gloss_ko: ko,
     example_de: example,
@@ -215,7 +218,7 @@ function wordsList(q: URLSearchParams): WordsResponse {
   return { total: all.length, page, size, items: all.slice((page - 1) * size, page * size) }
 }
 
-function records(): RecordsResponse {
+function records(lang: Lang = 'de'): RecordsResponse {
   const t = new Date(Date.now() + 5 * 3_600_000)
   const todayStr = t.toISOString().slice(0, 10)
   const days: Array<{ day: string; count: number }> = []
@@ -223,14 +226,15 @@ function records(): RecordsResponse {
     const day = todayStr.slice(0, 8) + String(d).padStart(2, '0')
     days.push({ day, count: d % 7 === 3 ? 0 : d === t.getUTCDate() ? 9 : 4 + ((d * 7) % 15) })
   }
-  const weak = words.map(item).filter((it) => it.card.lapses >= 2).sort((a, b) => b.card.lapses - a.card.lapses)
+  const weak = visible(lang).map(item).filter((it) => it.card.lapses >= 2).sort((a, b) => b.card.lapses - a.card.lapses)
   const forecast = [12, 7, 16, 9, 5, 11, 4].map((count, i) => ({ day: new Date(t.getTime() + i * DAY).toISOString().slice(0, 10), count }))
   return {
-    week: { days: 5, reviews: 84, correct: 76 },
+    // 영어: 공부한 날은 두 언어 합, 장 수는 영어만(아직 영어로 채점한 적 없음)
+    week: lang === 'en' ? { days: 5, reviews: 0, correct: 0 } : { days: 5, reviews: 84, correct: 76 },
     month: { month: todayStr.slice(0, 7), days },
     weak: weak.map((it) => ({ id: it.word.id, lemma: it.word.lemma, pos: it.word.pos, gender: it.word.gender, level: it.word.level, gloss_ko: it.word.gloss_ko, x: it.card.lapses })),
     forecast,
-    progress: { B1: { learned: 1120, total: 2400 }, B2: { learned: 322, total: 2800 }, C1: { learned: 40, total: 2700 } },
+    progress: lang === 'en' ? { B1: { learned: 0, total: 0 }, B2: { learned: 2, total: 728 }, C1: { learned: 0, total: 0 } } : { B1: { learned: 1120, total: 2400 }, B2: { learned: 322, total: 2800 }, C1: { learned: 40, total: 2700 } },
   }
 }
 
@@ -336,8 +340,8 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
   }
   if (p === '/api/reviews' && method === 'POST') return applyReviews(body as ReviewsRequest)
   if (p === '/api/words') return wordsList(url.searchParams)
-  if (p === '/api/words/counts') return { weak: cards.filter((c) => c.lapses >= 2).length, week: cards.filter((c) => (c.introduced_at ?? '') > ago(7)).length }
-  if (p === '/api/stats/records') return records()
+  if (p === '/api/words/counts') return { weak: cards.filter((c) => c.lapses >= 2).length, week: cards.filter((c) => (c.introduced_at ?? '') > ago(7)).length, learning: 14, new_per_day: 5 }
+  if (p === '/api/stats/records') return records(langOf(url.searchParams))
   if (method === 'POST' && /^\/api\/word\/[\w-]+\/known$/.test(p)) return { ok: true, due: iso(new Date(now().getTime() + 7 * 86_400_000)), added: null }
   if (/^\/api\/word\/[\w-]+\/today$/.test(p) && method === 'POST') {
     const c = cards.find((x) => x.word_id === p.split('/')[3])

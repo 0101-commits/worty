@@ -177,7 +177,7 @@ let inflight: Promise<unknown> = Promise.resolve()
 // 앱을 열 때 오늘 덱을 설정과 동시에 미리 받아 둔다(왕복 한 번 ≈ 0.4초 줄임 — 한국 접속이 미국 LA 를 거침).
 // 오늘 화면이 곧 열리면 그대로 쓰고, 15초가 지나면 버린다(다른 화면을 보다 돌아오면 새로 받음).
 /** 영어일 때만 ?lang=en 을 붙인다(독일어 요청은 예전과 같은 주소) */
-const withLang = (path: string) => (getLang() === 'en' ? path + (path.includes('?') ? '&' : '?') + 'lang=en' : path)
+export const withLang = (path: string) => (getLang() === 'en' ? path + (path.includes('?') ? '&' : '?') + 'lang=en' : path)
 let todayPrefetch: { at: number; lang: string; p: Promise<TodayResponse> } | null = null
 export function prefetchToday() {
   const lang = getLang()
@@ -240,10 +240,11 @@ export const api = {
   inbox: () => request<InboxResponse>('GET', '/api/inbox'),
   /** 알림 링크(?n=)로 열었을 때 한 번(A4) */
   markOpened: (n: number) => request<{ ok: boolean }>('POST', `/api/notifications/${n}/open`),
-  settings: () => request<Settings>('GET', '/api/settings'),
+  // 영어는 하루 새 단어 수가 따로(en.new_per_day) → 고른 언어를 같이 보낸다(안 보내면 영어 화면의 설정이 독일어 값을 읽고 쓴다)
+  settings: () => request<Settings>('GET', withLang('/api/settings')),
   saveSettings: (patch: Partial<Settings>) => {
     todayPrefetch = null // 하루 새 단어·레벨이 바뀌면 미리 받은 덱은 옛 설정 기준
-    return request<Settings>('PUT', '/api/settings', patch)
+    return request<Settings>('PUT', withLang('/api/settings'), patch)
   },
   testNotification: () => request<TestNotificationResponse>('POST', '/api/test-notification'),
   webhook: () => request<WebhookStatus>('GET', '/api/webhook'),

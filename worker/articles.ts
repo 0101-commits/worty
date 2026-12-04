@@ -6,6 +6,7 @@ import { applyRating } from './fsrs.ts';
 import type { Env } from './env.ts';
 import { bad, HttpError } from './http.ts';
 import { kstDay } from './time.ts';
+import { langOf } from './stats.ts';
 
 interface Ctx { req: Request; env: Env; url: URL; params: string[] }
 type Handler = (c: Ctx) => Promise<Response>;
@@ -56,8 +57,10 @@ async function full(db: D1Database, row: ArticleRow) {
 }
 
 /** 오늘 기사: 오늘(KST) main → 없으면(주말·11시 전) 가장 최근 main. 남은 「한 편 더」 수 함께 */
-const today: Handler = async ({ env }) => {
+const today: Handler = async ({ env, url }) => {
   const day = kstDay();
+  // 기사는 독일어 기사뿐 — 영어에는 기사가 없다(v15 후속, 12-04)
+  if (langOf(url) === 'en') return json({ day, article: null, is_today: false, more_left: 0 });
   const row = await env.DB.prepare(`SELECT * FROM articles WHERE role = 'main' AND day <= ? ORDER BY day DESC, id DESC LIMIT 1`).bind(day).first<ArticleRow>();
   const opened = await env.DB.prepare(`SELECT COUNT(*) AS n FROM articles WHERE role = 'extra' AND day = ? AND status <> 'ready'`).bind(day).first<{ n: number }>();
   const ready = await env.DB.prepare(`SELECT COUNT(*) AS n FROM articles WHERE role = 'extra' AND day = ? AND status = 'ready'`).bind(day).first<{ n: number }>();
@@ -66,6 +69,7 @@ const today: Handler = async ({ env }) => {
 };
 
 const list: Handler = async ({ env, url }) => {
+  if (langOf(url) === 'en') return json({ items: [] });
   const limit = Math.min(60, Math.max(1, Number(url.searchParams.get('limit')) || 30));
   const r = await env.DB.prepare(
     `SELECT ${LIST_COLS}, (SELECT COUNT(*) FROM expressions e WHERE e.article_id = articles.id) AS saved
@@ -98,7 +102,8 @@ const progress: Handler = async ({ env, req, params }) => {
 };
 
 /** 「한 편 더」: 오늘 준비된 extra 중 점수 높은 것 하나를 연다(하루 MORE_PER_DAY 편) */
-const more: Handler = async ({ env }) => {
+const more: Handler = async ({ env, url }) => {
+  if (langOf(url) === 'en') return json({ article: null, reason: 'none' });
   const day = kstDay();
   const opened = await env.DB.prepare(`SELECT COUNT(*) AS n FROM articles WHERE role = 'extra' AND day = ? AND status <> 'ready'`).bind(day).first<{ n: number }>();
   if (Number(opened?.n ?? 0) >= MORE_PER_DAY) return json({ article: null, reason: 'limit' });
@@ -118,7 +123,9 @@ type ExprRow = {
 };
 const EXPR_COLS = 'id, article_id, base, meaning_ko, sentence, created_at, state, due, reps, lapses, last_review';
 
-const exprList: Handler = async ({ env }) => {
+// 저장한 표현은 독일어 기사에서만 모은다 → 영어에는 없다(lang=en 이면 빈 목록)
+const exprList: Handler = async ({ env, url }) => {
+  if (langOf(url) === 'en') return json({ items: [] });
   const r = await env.DB.prepare(`SELECT ${EXPR_COLS} FROM expressions ORDER BY id DESC LIMIT 500`).all();
   return json({ items: r.results });
 };
@@ -146,6 +153,7 @@ const exprDelete: Handler = async ({ env, params }) => {
 
 /** 오늘 복습할 표현(새 것 포함), limit 개 */
 const exprDue: Handler = async ({ env, url }) => {
+  if (langOf(url) === 'en') return json({ items: [] });
   const limit = Math.min(20, Math.max(1, Number(url.searchParams.get('limit')) || 3));
   const r = await env.DB.prepare(`SELECT ${EXPR_COLS} FROM expressions WHERE due <= ? ORDER BY state, due LIMIT ?`).bind(new Date().toISOString(), limit).all();
   return json({ items: r.results });
@@ -175,8 +183,9 @@ const exprGrade: Handler = async ({ env, req, params }) => {
 
 /** 단어 상세 「기사 속 문장」: 공부 자료 낱말 목록에 이 단어(기본형)가 있는 기사에서 그 꼴이 든 문장, 최근 3개 */
 const wordArticles: Handler = async ({ env, params }) => {
-  const w = await env.DB.prepare('SELECT lemma FROM words WHERE id = ?').bind(params[0]).first<{ lemma: string }>();
+  const w = await env.DB.prepare('SELECT lemma, lang FROM words WHERE id = ?').bind(params[0]).first<{ lemma: string; lang: string }>();
   if (!w) throw new HttpError(404, 'no_word');
+  if (w.lang !== 'de') return json({ items: [] }); // 기사는 독일어뿐 — 철자가 같은 영어 단어에 엉뚱한 문장을 붙이지 않는다
   const lemma = w.lemma.replace(/^sich\s+/i, '');
   const r = await env.DB.prepare(`SELECT id, day, title, lesson FROM articles WHERE lesson LIKE ? ORDER BY day DESC, id DESC LIMIT 10`)
     .bind(`%"lemma":${JSON.stringify(lemma).replace(/[%_]/g, '')}%`)
