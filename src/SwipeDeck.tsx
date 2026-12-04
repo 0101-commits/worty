@@ -15,7 +15,7 @@ import { T } from './text.ts'
 import { imgSrc } from './api.ts'
 import { article } from './format.ts'
 import { modalOpen } from './screens/Quiz.tsx'
-import { Example, POS_LABEL } from './ui.tsx'
+import { Emoji, Example, POS_LABEL } from './ui.tsx'
 import './screens/session.css'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
@@ -167,6 +167,8 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
     return (
       <>
         <div className="fc-txt">
+          {/* M1: 그림 없는 낱말은 보르티가 그림 자리에(말해보카 카드처럼 위 그림 + 아래 낱말, 빈 곳 줄이기) */}
+          <Emoji name={back ? 'happy' : 'think'} size={132} className="fc-txt-pic" />
           <CardWord word={word} fit />
           {mean}
           {word.example_de && (

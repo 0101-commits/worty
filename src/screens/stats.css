@@ -17,10 +17,10 @@
   font-style: normal;
 }
 .st-pad { background: none; }
-.st-cal i.l1 { background: var(--m5); color: var(--m70); }
-.st-cal i.l2 { background: var(--m20); color: var(--m70); }
-.st-cal i.l3 { background: var(--m40); color: var(--g90); }
-.st-cal i.l4 { background: var(--m50); color: #fff; }
+.st-cal i.l1 { background: var(--p5); color: var(--p60); }
+.st-cal i.l2 { background: var(--p10); color: var(--p60); }
+.st-cal i.l3 { background: var(--p20); color: var(--p70); }
+.st-cal i.l4 { background: var(--p50); color: #fff; }
 
 .st-weak { list-style: none; margin: 0; padding: 0; display: grid; }
 .st-weak-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 52px; border-bottom: 1px solid var(--g10); color: inherit; text-decoration: none; }
@@ -33,7 +33,7 @@
 .st-fc-col { display: grid; justify-items: center; gap: 4px; }
 .st-fc-col b { font-size: var(--fs-sm); }
 .st-fc-bar { display: flex; align-items: flex-end; width: 100%; max-width: 32px; height: 96px; border-radius: var(--r-md); background: var(--g5); overflow: hidden; }
-.st-fc-bar i { display: block; width: 100%; background: var(--m50); min-height: 2px; border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.st-fc-bar i { display: block; width: 100%; background: var(--p50); min-height: 2px; border-radius: var(--r-sm) var(--r-sm) 0 0; }
 .st-fc-d { font-size: var(--fs-xs); color: var(--g60); white-space: nowrap; }
 
 .st-prog { display: grid; gap: var(--sp-3); }

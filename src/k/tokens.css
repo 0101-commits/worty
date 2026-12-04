@@ -1,5 +1,7 @@
-/* Worty × KRDS 바탕 토큰(v11, 2026-11-02 · v15 디자인 D1 2026-12-03: 모카처럼 줄과 큰 글자).
-   D1: 포인트 색은 파랑 하나 — 민트, 레벨 색은 먹색과 회색으로 다시 가리킴. 상자 대신 가는 줄(g10), 그림자 없음, 글자 4단계(28, 24, 17, 15. 13은 탭과 배지만).
+/* Worty × KRDS 바탕 토큰(v11, 2026-11-02 · D1 2026-12-03 · 말해보카식 M1 2026-12-03 밤).
+   M1(기획 「기존 앱 시안」 F1~F4): 말해보카 짜임을 거의 그대로 — 연회색 바탕(#F3F4F9) 위 둥근 흰 카드, 보라 입체 단추, 학습 화면은 하늘색 바탕.
+   포인트 색 = 보라(F2, D1 의 「파랑 하나」를 풂). 흰 글자가 4.5:1 을 넘게 말해보카 보라 #9488F7 보다 한 단 진한 #6A5AE0(5.06:1, F4).
+   글자 4단계(28, 24, 17, 15. 13은 탭과 배지만)는 D1 그대로.
    KRDS(대한민국 정부 디자인 시스템) 글꼴·글자 척도·색 단계·간격을 따르고, 학습 표시에만 민트를 쓴다.
    - 버튼·링크·초점 = KRDS 파랑(primary-50 #256EF4) · 학습 진도·배운 표시 = 민트(보르티 색)
    - 기본 글자 17px · 줄 간격 150% 이상 · 기사 본문 19px/175% · 누르는 곳 48px 이상
@@ -13,10 +15,11 @@
 
 :root {
   /* KRDS 기본(파랑) */
-  --p5: #ECF2FE; --p10: #D8E5FD; --p20: #B1CEFB; --p40: #6A9EF7; --p50: #256EF4; --p60: #0B50D0; --p70: #083891;
+  /* M1: 이름은 KRDS 그대로 두고 값만 보라 계열로(p40 은 꾸밈 전용, 글자에 쓰지 않음) */
+  --p5: #F0EEFE; --p10: #E2DEFB; --p20: #C9C1F9; --p40: #9488F7; --p50: #6A5AE0; --p60: #5847C9; --p70: #3F2FA8;
   /* KRDS 회색 */
   --g0: #FFFFFF; --g5: #F4F5F6; --g10: #E6E8EA; --g20: #CDD1D5; --g30: #B1B8BE; --g40: #8A949E;
-  --g50: #6D7882; --g60: #58616A; --g70: #464C53; --g80: #33363D; --g90: #1E2124;
+  --g50: #5E6478; --g60: #58616A; --g70: #464C53; --g80: #33363D; --g90: #1E2124;
   /* 학습 표시(옛 민트 이름) — D1 부터 먹색, 회색 단계. 진도와 배운 표시는 색 대신 진하기로 */
   --m5: #EEF0F2; --m20: #CDD1D5; --m40: #8A949E; --m50: #1E2124; --m70: #1E2124;
   /* 뜻 색 */
@@ -30,7 +33,16 @@
   --fs-display: 28px; --fs-h1: 24px; --fs-h2: 24px; --fs-h3: 17px; --fs-body: 17px; --fs-sm: 15px; --fs-xs: 13px;
   --fs-read: 19px; --lh: 1.5; --lh-read: 1.75;
   /* 모양 */
-  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px;
+  --r-sm: 6px; --r-md: 8px; --r-lg: 14px; --r-xl: 20px;
+  /* M1 말해보카 부품 값 */
+  --card-r: 22px; --card-shadow: 0 2px 10px rgba(80, 70, 160, .07);
+  --btn-3d: #4F40C2; --btn-soft-3d: #C9C1F9;
+  --q-bg: linear-gradient(#CFE4FB, #E6F0FC 55%, #F3F4F9);
+  --q-prog: #4C8DF6;
+  --iv: #0E7A6E; --iv-late: #B54A12; --hl-bg: #D6F5EF; --hl: #0E7A6E;
+  --day-on-bg: #FFF1B8; --day-on: #8A5C00; --day-off: #EEF0F6;
+  --lvtab-bg: #E9ECF4; --lvtab: #5E6278;
+  --tab-off: #6B7085;
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
   --tap: 48px;
   --elev: none;
@@ -38,7 +50,7 @@
   --side: 20px;
 
   /* 옛 화면 이름(app.css)을 KRDS 값으로 다시 가리킨다 — 화면을 새로 쓰기 전에도 전체가 KRDS 로 보이게 */
-  --bg: var(--g5); --bg2: #EEF0F2; --paper: var(--g0);
+  --bg: #F3F4F9; --bg2: #EAECF3; --paper: var(--g0);
   --ink: var(--g90); --ink2: var(--g70); --ink3: var(--g50);
   --line: var(--g10); --line2: var(--g10);
   --accent: var(--p50); --accent-ink: var(--p60); --accent-bg: var(--p5); --accent-mid: var(--p40); --accent-light: var(--p10);
@@ -49,7 +61,7 @@
   --r: var(--r-lg);
   --nav-h: 60px;
   /* app.css 에 남은 montage 이름 */
-  --semantic-line-brand-strong: rgba(37, 110, 244, 0.45);
+  --semantic-line-brand-strong: rgba(106, 90, 224, 0.45);
   --semantic-foreground-accent-violet: var(--lv-c1);
   --semantic-foreground-accent-pink: #C2378B;
   --semantic-surface-brand-primary: var(--p50);

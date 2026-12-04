@@ -124,7 +124,7 @@ export function DiscordConnect() {
     <div className="hook">
       <div className="row-g">
         {chip}
-        <span className="small">{s.set ? '아침 07:30 · 저녁 21:00 에 이 채널로 보내요.' : '알림 받을 채널의 웹후크 주소가 필요해요.'}</span>
+        <span className="small">{s.set ? '아침 07:30, 저녁 21:00 에 이 채널로 보내요.' : '알림 받을 채널의 웹후크 주소가 필요해요.'}</span>
       </div>
       {s.set && !open ? (
         <Button variant="outlined" color="assistive" size="small" onClick={() => setOpen(true)}>
@@ -155,7 +155,7 @@ function failText(r: WebhookSaveResponse): string {
   if (r.status === 'secret_in_use') return '서버 비밀값이 이미 쓰이고 있어요.'
   if (/^(401|403|404)\b/.test(e)) return '디스코드가 이 웹후크를 몰라요. 새로 복사해 주세요.'
   if (/^429\b/.test(e)) return '디스코드가 잠시 막았어요. 조금 뒤에 다시 해 주세요.'
-  return `시험 통이 안 갔어요 · ${(e || r.status).slice(0, 60)}`
+  return `시험 통이 안 갔어요, ${(e || r.status).slice(0, 60)}`
 }
 
 function WebhookForm({ onSaved }: { onSaved: () => void }) {

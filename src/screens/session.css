@@ -676,3 +676,39 @@ mark.hit {
 
 /* 연습 화면은 위 제목이 문제 꼴 이름이라 카드 속 꼬리표(빈칸, 짝 등)를 숨긴다 */
 .practice-page .q-tag { display: none; }
+
+/* ───── M1 말해보카식(2026-12-03 밤, 기획 「기존 앱 시안」 1): 학습 화면 한 모양 ─────
+   하늘색 바탕 + 둥근 흰 카드 한 장 + 아래 입체 단추. 세션, 넘겨 보기, 연습, 관사 문제가 모두 같은 틀 */
+body:has(main.ss-page), body:has(main.practice-page), body:has(main.q-page) { background: var(--q-bg) no-repeat; background-size: 100% 100dvh; background-color: var(--bg); }
+.app:has(main.ss-page), .app:has(main.practice-page), .app:has(main.q-page) { background: transparent; }
+.ss-head { background: #CFE4FB; }
+.ss-head .k-progress { background: var(--g0); }
+.ss-bar { background: linear-gradient(rgba(243, 244, 249, 0), var(--bg) 28%); border-top: 0; }
+/* 카드 = 말해보카 흰 카드(모서리 22, 옅은 그림자). 겹친 카드도 같은 모양 */
+.fc, .sd-stage.stack > .fc { border: 0; border-radius: var(--card-r); box-shadow: var(--card-shadow); }
+.fc-body, .fc-txt { padding-inline: var(--sp-5); }
+.fc-pic, .ss-flip .fc-pic { background: #fff; }
+/* 빈 곳 줄이기: 그림 없는 카드는 낱말과 예문을 카드 가운데로(D2 는 아래로 몰아 위 절반이 비었다) */
+.fc-txt { justify-content: center; align-items: center; text-align: center; }
+.fc-txt .fc-row { justify-content: center; }
+.fc-stp { border-radius: 14px; }
+/* 문제 카드 */
+.pcard { border: 0; border-radius: var(--card-r); box-shadow: var(--card-shadow); padding: var(--sp-5); min-height: 200px; align-content: center; }
+.q-tag { display: inline-block; justify-self: start; padding: 3px 10px; border-radius: 8px; background: var(--lvtab-bg); color: var(--lvtab); font-weight: 800; }
+.q-hint { border: 0; background: var(--p5); color: var(--p60); font-weight: 700; }
+/* 보기 = 말해보카 흰 둥근 단추(연보라 테두리 2px) */
+.popt { border: 2px solid var(--p10); border-radius: 16px; font-weight: 700; min-height: 54px; }
+.popt:hover:not(:disabled) { border-color: var(--p40); }
+.popt.ok { border-color: var(--ok-50); }
+.popt.ng { border-color: var(--bad-50); }
+.q-art-btn { min-height: 64px; border-radius: 18px; }
+.blank { border-bottom-color: var(--p40); }
+.ss-end .k-card, .ss-expr { border-radius: var(--card-r); }
+.ss-expr { padding: var(--sp-5); box-shadow: var(--card-shadow); }
+mark.hit { background: var(--hl-bg); color: var(--hl); }
+.fc-txt-pic { align-self: center; margin-bottom: var(--sp-2); }
+/* 그림 카드: 그림은 정사각으로 채우고(위아래 흰 띠 없앰), 낱말과 예문은 남은 칸 가운데 */
+.ss-flip .fc-pic { flex: 0 1 auto; aspect-ratio: 1 / 1; min-height: 140px; }
+.ss-flip .fc-pic img { object-fit: cover; }
+.ss-flip .fc-pic + .fc-body { flex: 1 1 auto; align-content: center; }
+.fc-txt-pic { width: min(180px, 46%); height: auto; }

@@ -17,7 +17,7 @@ function Row({ c, onRevert, busy = false }: { c: ChangeItem; onRevert?: () => vo
         <a {...linkTo('/word/' + c.word_id)} lang="de">
           <b>{c.lemma}</b>
         </a>
-        <span className="small muted">{FIELD[c.field] ?? c.field} · {fmtDate(c.at)}</span>
+        <span className="small muted">{FIELD[c.field] ?? c.field}, {fmtDate(c.at)}</span>
       </div>
       {c.field !== 'note' && (
         <p className="diff">
@@ -27,7 +27,7 @@ function Row({ c, onRevert, busy = false }: { c: ChangeItem; onRevert?: () => vo
       {c.why && <p className="small muted">{c.why}</p>}
       {c.applied === 1 &&
         (c.reverted_at ? (
-          <span className="small muted">되돌림 · {fmtDate(c.reverted_at)}</span>
+          <span className="small muted">되돌림, {fmtDate(c.reverted_at)}</span>
         ) : (
           onRevert && (
             <Button size="small" variant="outlined" color="assistive" loading={busy} onClick={onRevert}>
@@ -101,17 +101,17 @@ export default function Changes() {
           <>
             {flagged.length > 0 && (
               <>
-                <h3 className="sec-t">확인 필요 · {flagged.length}</h3>
+                <h3 className="sec-t">확인 필요 {flagged.length}</h3>
                 <ul className="box wh chg">
                   {flagged.map((c) => <Row key={c.id} c={c} />)}
                 </ul>
               </>
             )}
-            <h3 className="sec-t">고친 것 · {applied.length}</h3>
+            <h3 className="sec-t">고친 것 {applied.length}</h3>
             {[...byDay].map(([day, list]) => (
               <details className="fold" key={day}>
                 <summary>
-                  {day} · {list.length}건
+                  {day}, {list.length}건
                 </summary>
                 <ul className="box wh chg">
                   {list.map((c) => <Row key={c.id} c={c} busy={busy === c.id} onRevert={() => revert(c)} />)}

@@ -228,3 +228,25 @@
   gap: 8px;
   width: 100%;
 }
+
+/* ───── M1 말해보카 홈(2026-12-03 밤, F3) ───── */
+.td-streak { flex-direction: row; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); }
+.td-flame { flex: none; color: #F2763A; margin-top: 2px; }
+.td-streak-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.td-streak-t { margin: 0; font-size: var(--fs-body); font-weight: 700; }
+.td-streak-t b { font-size: var(--fs-h1); font-weight: 800; }
+.td-days { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; justify-items: center; }
+.td-days li { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--day-off); color: var(--g60); font-size: var(--fs-xs); font-weight: 700; }
+.td-days li.on { background: var(--day-on-bg); color: var(--day-on); font-weight: 800; }
+.td-days li.now:not(.on) { box-shadow: inset 0 0 0 2px var(--p40); color: var(--p60); }
+.td-days li.future { background: #F7F8FB; }
+.td-hero { align-items: stretch; gap: var(--sp-3); }
+.td-hero-pic { align-self: center; }
+.td-hero-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.td-hero-t { margin: 0 0 2px; font-size: var(--fs-h1); font-weight: 800; line-height: 1.3; }
+.td-hero > .td-hero-t { text-align: center; }
+.td-hero > .td-sub { text-align: center; }
+.td-ring { flex: none; width: 76px; height: 76px; border-radius: 50%; background: conic-gradient(var(--p50) 0 var(--pct), var(--p5) var(--pct) 100%); display: grid; place-items: center; }
+.td-ring i { width: 60px; height: 60px; border-radius: 50%; background: var(--g0); display: grid; place-items: center; font-style: normal; font-weight: 800; color: var(--p60); font-size: var(--fs-sm); }
+.td-chev.up { transform: rotate(180deg); }
+.td-more { margin-top: 0; }

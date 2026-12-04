@@ -75,3 +75,12 @@
 .ex-card { min-height: 260px; justify-content: center; }
 .ex-mean { margin: 0; font-size: var(--fs-h2); font-weight: 700; }
 .ex-base { margin: 0; font-size: var(--fs-h3); font-weight: 700; color: var(--p60); }
+
+/* ───── M1 말해보카식(2026-12-03 밤): 상자 = 둥근 흰 카드, 고르기 단추 = 연보라 테두리 흰 단추 ───── */
+.rd-row, .art-text, .art-one { border: 0; border-radius: var(--card-r); box-shadow: var(--card-shadow); }
+.rd-list { background: var(--g0); border-radius: var(--card-r); box-shadow: var(--card-shadow); padding: 0 var(--sp-4); }
+.rd-list li:last-child button { border-bottom: 0; }
+.art-ex button, .art-opts button { border: 2px solid var(--p10); border-radius: 16px; }
+.ex-list { background: var(--g0); border-radius: var(--card-r); box-shadow: var(--card-shadow); padding: 0 var(--sp-4); }
+.ex-list li:last-child { border-bottom: 0; }
+.ex-list:empty { display: none; }

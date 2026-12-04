@@ -2,8 +2,8 @@
 // 그 밖(복습만 · 이번 주 · 오늘의 기사 · 표현 복습 · +10개 · 연습)은 목록 아래 줄로.
 // 오늘 몫 = 오늘 학습일(04:00 경계)이 끝나기 전에 마감되는 복습 + 아침에 정한 새 단어 — 세션은 #/session 에서 한 번에.
 import { useCallback, useEffect, useState } from 'react'
-import { BottomSheet, Button, Chip, ProgressBar, SegmentedControl, SegmentedControlItem, Skeleton, Switch } from '../k/index.tsx'
-import { IconChevronDown, IconChevronLeft, IconChevronRight } from '../k/icons.tsx'
+import { BottomSheet, Button, Chip, SegmentedControl, SegmentedControlItem, Skeleton, Switch } from '../k/index.tsx'
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconFlame } from '../k/icons.tsx'
 import type { DeckItem, PracticeMode, Settings, TodayResponse } from '../../shared/api.ts'
 import { api, errorText } from '../api.ts'
 import { fmtDay, studyDay } from '../format.ts'
@@ -20,8 +20,6 @@ import './read.css'
 import './today.css'
 import PushAsk from './PushAsk.tsx'
 
-/** 처음에 보이는 오늘 단어 줄 수(나머지는 「나머지 N개 보기」) */
-const LIST_FIRST = 10
 
 export default function Today({ onSettings }: { onSettings: (p: Partial<Settings>) => Promise<void> }) {
   // 알림의 빈칸 문제 링크(?first=)는 세션으로 바로
@@ -51,6 +49,8 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
           </button>
         </h1>
         <PushAsk />
+        {/* M1 말해보카 홈(F3): 연속 학습 카드 → 오늘 공부 큰 카드 → 기사, 더 하기 줄 */}
+        <StreakCard doneToday={(d?.plan.done ?? 0) > 0} />
         {noWords ? (
           <div className="empty">
             <Emoji name="study" size={120} />
@@ -65,7 +65,6 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
           <Skeleton variant="rectangle" width="100%" height={184} radius={12} />
         )}
         <ul className="k-list td-more">
-          <WeekRow doneToday={(d?.plan.done ?? 0) > 0} />
           {/* 오늘의 기사 · 표현은 독일어 기사에서 온 것 */}
           {lang === 'de' && <ArticleSlot />}
           {!noWords && (
@@ -92,11 +91,22 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
   )
 }
 
+/** 오늘 몫 고리(M1, 말해보카 「0/17」): 끝낸 장 / 오늘 몫 */
+function Ring({ done, total }: { done: number; total: number }) {
+  const pct = Math.round((done / Math.max(1, total)) * 100)
+  return (
+    <div className="td-ring" style={{ ['--pct' as string]: `${pct}%` }} role="img" aria-label={T.planProgress(done, total)}>
+      <i className="num">{done}/{total}</i>
+    </div>
+  )
+}
+
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일']
 const addDay = (day: string, n: number) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10)
 
-/** 이번 주 줄(v14 U13): 월~일 점 7개, 공부한 날은 채움. 기록은 /api/stats 의 heat(학습일별 채점 수) */
-function WeekRow({ doneToday }: { doneToday: boolean }) {
+/** 연속 학습 카드(M1, 말해보카 홈 맨 위): 불꽃 + 「연속 학습 N일」 + 월~일 동그라미, 공부한 날은 노랑.
+ *  기록은 /api/stats 의 heat(학습일별 채점 수)와 streak_days */
+function StreakCard({ doneToday }: { doneToday: boolean }) {
   const lang = useLang()
   const st = useAsync(() => api.stats(), [lang])
   const today = studyDay()
@@ -107,18 +117,23 @@ function WeekRow({ doneToday }: { doneToday: boolean }) {
   const thisWeek = days.filter((x) => studied(x.day)).length
   const lastWeek = Array.from({ length: 7 }, (_, i) => addDay(monday, i - 7)).filter(studied).length
   const label = thisWeek > 0 ? `이번 주 ${thisWeek}일 공부` : `지난주 ${lastWeek}일 공부, 이번 주는 오늘부터`
+  const streak = Math.max(st.data?.streak_days ?? 0, doneToday ? 1 : 0)
   return (
-    <li className="k-row td-week" aria-label="이번 주">
-      <span className="k-row-main">{st.data || doneToday ? label : '이번 주'}</span>
-      <ol className="td-dots">
-        {days.map(({ w, day }) => (
-          <li key={day} className={(studied(day) ? 'on ' : '') + (day === today ? 'now ' : '') + (day > today ? 'future' : '')}>
-            <i aria-hidden />
-            <span className="sr-only">{w}{studied(day) ? ' 공부함' : day > today ? '' : ' 안 함'}</span>
-          </li>
-        ))}
-      </ol>
-    </li>
+    <section className="k-card td-streak" aria-label="연속 학습">
+      <IconFlame className="td-flame" size={30} aria-hidden />
+      <div className="td-streak-main">
+        <p className="td-streak-t">{streak > 0 ? <>연속 학습 <b className="num">{streak}</b>일</> : st.data || doneToday ? label : '이번 주'}</p>
+        {streak > 0 && <p className="td-sub">{label}</p>}
+        <ol className="td-days">
+          {days.map(({ w, day }) => (
+            <li key={day} className={(studied(day) ? 'on ' : '') + (day === today ? 'now ' : '') + (day > today ? 'future' : '')}>
+              <span aria-hidden>{w}</span>
+              <span className="sr-only">{w}{studied(day) ? ' 공부함' : day > today ? '' : ' 안 함'}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   )
 }
 
@@ -241,40 +256,39 @@ function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: 
       exprN > 0 && `표현 ${exprN}`,
     ].filter(Boolean)
     const items = orderToday(d)
-    const shown = all ? items : items.slice(0, LIST_FIRST)
+    const shown = all ? items : []
     return (
       <>
-        <section className="td-sum" aria-label={T.plan}>
-          <p className="td-sum-t">{T.planCount(left, minutesFor(left, d.sec_per_card))}</p>
-          {steps.length > 0 && <p className="td-sub">{steps.join(', ')}</p>}
+        {/* M1 오늘 공부 큰 카드: 보르티 + 제목과 단계 + 오른쪽 고리(끝낸 장 / 오늘 몫) + 입체 시작 단추 */}
+        <section className="k-card td-hero" aria-label={T.plan}>
+          <Emoji name="study" size={112} className="td-hero-pic" />
+          <div className="td-hero-row">
+            <div className="td-sum">
+              <h2 className="td-hero-t">오늘 공부</h2>
+              {steps.length > 0 && <p className="td-sub">{steps.join(', ')}</p>}
+              <p className="td-sub">{T.planCount(left, minutesFor(left, d.sec_per_card))}</p>
+            </div>
+            <Ring done={done} total={total} />
+          </div>
           {/* 쉰 다음 날 복습 상한(v13 L2) */}
           {d.plan.deferred ? <p className="td-sub">쉰 다음 날이라 복습은 40장까지, 나머지 {d.plan.deferred}장은 내일부터</p> : null}
-          {done > 0 && (
-            <div className="td-prog">
-              <ProgressBar value={done / Math.max(1, total)} label={`${T.plan} ${total}장 중 ${done}장 끝`} />
-              <span className="td-sub num">{T.planProgress(done, total)}</span>
-            </div>
-          )}
           {awayNote}
-        </section>
-        <ul className="k-list td-words" aria-label="오늘 볼 단어">
-          {shown.map((it) => (
-            <WordRow key={it.word.id} it={it} />
-          ))}
-          {items.length > shown.length && (
-            <li>
-              <button type="button" className="k-row td-all" onClick={() => setAll(true)}>
-                <span className="k-row-main">나머지 {items.length - shown.length}개 보기</span>
-                <IconChevronDown className="k-row-end" size={20} aria-hidden />
-              </button>
-            </li>
-          )}
-        </ul>
-        <div className="k-dock">
           <Button fullWidth size="large" onClick={() => navigate('/session')}>
             {done > 0 ? T.resume : T.start}
           </Button>
-        </div>
+        </section>
+        {/* 오늘 볼 단어는 접힌 줄 하나(F3: 홈은 말해보카 짜임, 단어 목록은 단어 탭) */}
+        <ul className="k-list td-words" aria-label="오늘 볼 단어">
+          <li>
+            <button type="button" className="k-row td-all" aria-expanded={all} onClick={() => setAll(!all)}>
+              <span className="k-row-main">오늘 볼 단어 {items.length}개</span>
+              <IconChevronDown className={'k-row-end td-chev' + (all ? ' up' : '')} size={20} aria-hidden />
+            </button>
+          </li>
+          {shown.map((it) => (
+            <WordRow key={it.word.id} it={it} />
+          ))}
+        </ul>
         {(d.fresh.length > 0 || reviewOnly) && reviewOnlyRow}
       </>
     )
@@ -284,8 +298,9 @@ function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: 
   const ended = total > 0
   return (
     <>
-      <section className="td-sum" aria-label={T.plan}>
-        <p className="td-sum-t">{ended ? T.planDone : T.planEmpty}</p>
+      <section className="k-card td-hero" aria-label={T.plan}>
+        <Emoji name={ended ? 'party' : 'happy'} size={112} className="td-hero-pic" />
+        <h2 className="td-hero-t">{ended ? T.planDone : T.planEmpty}</h2>
         {ended ? (
           <p className="td-sub td-ox">
             {T.o} <b className="num">{d.ratings.good}</b>, {T.x} <b className="num">{d.ratings.again}</b>, <Tomorrow />
@@ -294,15 +309,13 @@ function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: 
           <p className="td-sub">{reviewOnly ? T.planEmptyReviewOnly : T.planEmptyDesc}</p>
         )}
         {awayNote}
-      </section>
-      {exprN > 0 && (
-        // 카드는 끝났어도 오늘 표현 복습이 남았으면 세션으로(카드가 없으면 표현부터)
-        <div className="k-dock">
+        {exprN > 0 && (
+          // 카드는 끝났어도 오늘 표현 복습이 남았으면 세션으로(카드가 없으면 표현부터)
           <Button fullWidth size="large" onClick={() => navigate('/session')}>
             표현 복습 {exprN}개
           </Button>
-        </div>
-      )}
+        )}
+      </section>
       {reviewOnly
         ? reviewOnlyRow
         : extra < extra_max && (

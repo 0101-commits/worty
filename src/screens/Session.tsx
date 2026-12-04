@@ -303,7 +303,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
             <Emoji name={ox.x <= ox.o / 4 ? 'happy' : 'study'} size={104} />
             <h1>{total === 0 ? (today ? T.planEmpty : T.moreEmpty) : today ? T.planDone : T.sessionMore}</h1>
             {s.pending.length + eox.o + eox.x > 0 && (
-              <p className="ss-ox" aria-label={`${T.srO} ${ox.o} · ${T.srX} ${ox.x}`}>
+              <p className="ss-ox" aria-label={`${T.srO} ${ox.o}, ${T.srX} ${ox.x}`}>
                 <span className="o">
                   {T.o} <b className="num">{ox.o}</b>
                 </span>
@@ -316,7 +316,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
             {!today && wrong.length > 0 && (
               <div className="pgloss">
                 <p className="small muted">
-                  틀린 단어 {wrong.length} · {T.practiceNote}
+                  틀린 단어 {wrong.length}개. {T.practiceNote}
                 </p>
                 {wrong.map((it) => (
                   <a key={it.word.id} className="kv" {...linkTo('/word/' + it.word.id)}>
@@ -379,7 +379,7 @@ function ExprStep({ x, onGrade }: { x: SavedExpr; onGrade: (rating: 1 | 3) => vo
   return (
     <>
       <section className="ss-expr" data-testid="expr">
-        <p className="cap">저장한 표현 · 뜻을 보고 떠올려 보세요</p>
+        <p className="cap">저장한 표현, 뜻을 보고 떠올려 보세요</p>
         <p className="mean">{x.meaning_ko}</p>
         {shown ? (
           <>

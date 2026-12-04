@@ -1,5 +1,5 @@
 // 화면 게이트: 목업 자료(VITE_MOCK=1)로 빌드 → vite preview → 모든 경로를 390·1280, light·dark 로 연다.
-// 검사: 가로 넘침 0 · 화면보다 넓은 요소 0 · 콘솔 오류 0 · body 바탕 흰색(다크 선호에서도) · 세션 카드 오른쪽 밀기 1번에 진행 수 증가 · 세션 끝까지.
+// 검사: 가로 넘침 0 · 화면보다 넓은 요소 0 · 콘솔 오류 0 · body 바탕 연회색 #F3F4F9(다크 선호에서도) · 세션 카드 오른쪽 밀기 1번에 진행 수 증가 · 세션 끝까지.
 // 사용: npm run gate   (Playwright 는 economic-site 에 설치된 것을 빌려 쓴다)
 // 여러 작업 폴더(worktree)에서 같이 돌리면 GATE_PORT=4174 처럼 포트를 나눈다(같은 포트면 남의 미리보기를 검사하게 된다)
 import { spawn, spawnSync } from 'node:child_process'
@@ -193,7 +193,7 @@ try {
         const problems = []
         if (m.sw > m.cw) problems.push(`가로 넘침 ${m.sw}>${m.cw}`)
         if (m.wide.length) problems.push('넓은 요소 ' + m.wide.join(' | '))
-        if (m.bg !== 'rgb(255, 255, 255)') problems.push('body 바탕 ' + m.bg)
+        if (m.bg !== 'rgb(243, 244, 249)') problems.push('body 바탕 ' + m.bg) // M1: 말해보카 연회색 바탕(#F3F4F9), 다크 선호에서도 같은 밝은 바탕
         if (errors.length) problems.push('콘솔 오류 ' + errors.join(' | '))
         if (m.smallInputs.length) problems.push('16px 미만 입력칸 ' + m.smallInputs.join(' | '))
         if (m.brokenEmoji.length) problems.push('안 그려진 이모티콘 ' + m.brokenEmoji.join(' | '))
