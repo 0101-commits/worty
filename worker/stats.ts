@@ -61,11 +61,14 @@ export async function records({ env, url }: Ctx): Promise<Response> {
   const since = monday < monthStart ? monday : monthStart;
   const forecastEnd = addDays(today, 7);
   const [days, due, weak] = await env.DB.batch([
-    // 날짜별 채점 수와 X(다시) 수. 학습일 = 한국 시각 − 4시간의 날짜
+    // 날짜별 채점 수와 X(다시) 수. 학습일 = 한국 시각 − 4시간의 날짜.
+    // 장 수(n)·X 는 고른 언어만, 공부한 날(total > 0)은 두 언어 합(이어 공부한 날은 언어를 가리지 않는다, 사용자 결정)
     env.DB.prepare(
-      `SELECT ${dayOf(env.DB, 'reviewed_at', 9 - DAY_START_H)} AS day, count(*) AS n, sum(CASE WHEN rating = 1 THEN 1 ELSE 0 END) AS x
-       FROM reviews WHERE reviewed_at >= ? AND undone = 0 AND (session_id IS NULL OR session_id != 'practice') GROUP BY day ORDER BY day`,
-    ).bind(studyDayStartUtc(since)),
+      `SELECT ${dayOf(env.DB, 'r.reviewed_at', 9 - DAY_START_H)} AS day, count(*) AS total,
+         sum(CASE WHEN w.lang = ? THEN 1 ELSE 0 END) AS n, sum(CASE WHEN w.lang = ? AND r.rating = 1 THEN 1 ELSE 0 END) AS x
+       FROM reviews r JOIN words w ON w.id = r.word_id
+       WHERE r.reviewed_at >= ? AND r.undone = 0 AND (r.session_id IS NULL OR r.session_id != 'practice') GROUP BY day ORDER BY day`,
+    ).bind(lang, lang, studyDayStartUtc(since)),
     // 앞으로 7학습일 안에 올 카드(밀린 카드 포함) — 날짜별
     env.DB.prepare(
       `SELECT ${dayOf(env.DB, 'c.due', 9 - DAY_START_H)} AS day, count(*) AS n
@@ -78,14 +81,14 @@ export async function records({ env, url }: Ctx): Promise<Response> {
        WHERE w.lang = ? AND c.lapses >= ${WEAK_MIN} ORDER BY c.lapses DESC, c.last_review DESC, w.seq LIMIT 8`,
     ).bind(lang),
   ]);
-  const perDay = new Map(rows(days).map((r) => [String(r.day), { n: num(r.n), x: num(r.x) }]));
+  const perDay = new Map(rows(days).map((r) => [String(r.day), { total: num(r.total), n: num(r.n), x: num(r.x) }]));
 
   let weekDays = 0;
   let weekReviews = 0;
   let weekX = 0;
   for (const [d, v] of perDay) {
     if (d < monday || d > today) continue;
-    weekDays++;
+    if (v.total > 0) weekDays++;
     weekReviews += v.n;
     weekX += v.x;
   }
