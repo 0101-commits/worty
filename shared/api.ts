@@ -312,6 +312,8 @@ export interface AdminWordsRequest {
     plural?: string | null;
     level?: Level;
     news_rank?: number | null;
+    /** 1 = 새 카드 맨 앞 · 0 = 보통 순서 */
+    pinned?: 0 | 1;
     /** 검토함 → checked_at = 지금 */
     checked?: boolean;
     /** 뜻이 바뀜 → 그림 다시 그리기(image_status = 'none') */

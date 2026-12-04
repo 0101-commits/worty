@@ -53,6 +53,9 @@ test('patchWords: 예전 규칙(gloss_ko 만 → generated) · 잘못된 값 400
   await assert.rejects(patchWords(db, [{ id: 'w0001', level: 'A1' }]), /bad level/);
   await assert.rejects(patchWords(db, [{ id: 'w0001', gender: 'm' }]), /bad gender/);
   await assert.rejects(patchWords(db, [{ id: 'w0001', news_rank: 0 }]), /bad news_rank/);
+  await patchWords(db, [{ id: 'w0001', pinned: 1 }]);
+  assert.equal(row(db, 'SELECT pinned FROM words').pinned, 1);
+  await assert.rejects(patchWords(db, [{ id: 'w0001', pinned: true }]), /bad pinned/);
   await assert.rejects(patchWords(db, [{ id: 'w0001', changes: [{ field: 'lemma', old: 'a', new: 'b', applied: 1 }] }]), /bad change/);
 });
 
