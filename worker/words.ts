@@ -78,6 +78,11 @@ export async function patchWords(db: D1Database, items: AdminWordsRequest['items
       if (it.news_rank !== null && !(Number.isInteger(it.news_rank) && it.news_rank > 0)) throw bad('bad news_rank');
       put('news_rank', it.news_rank);
     }
+    // 새 카드 맨 앞(1) · 보통 순서(0). 모카 가져오기가 덱에 이미 있는 단어를 앞으로 당길 때 쓴다
+    if (it.pinned !== undefined) {
+      if (it.pinned !== 0 && it.pinned !== 1) throw bad('bad pinned');
+      put('pinned', it.pinned);
+    }
     // 예문 속 표제어 낱말(W1): 'gebe|auf' · '-'. 예문이 바뀌면(이번에 안 줬으면) 지운다 — 옛 예문의 낱말이 남지 않게
     if (it.example_hit !== undefined) {
       if (it.example_hit !== null && (typeof it.example_hit !== 'string' || !/^(-|[A-Za-zÄÖÜäöüß]{1,40}(\|[A-Za-zÄÖÜäöüß]{1,40}){0,3})$/.test(it.example_hit))) throw bad('bad example_hit');
