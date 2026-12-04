@@ -89,6 +89,7 @@ export function enRow(item) {
   };
 }
 
+const CHUNK = 50; // 묶음 하나 = 문장 100개 + 표 전체 읽기. Worker CPU 한도에 걸린 적이 있어 작게
 const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
 async function main() {
@@ -110,7 +111,20 @@ async function main() {
     return backup.items.filter((i) => i.group_code === g.group_code && clean(i.title));
   };
   if (APPLY) requireEnv();
-  const report = { file: FILE, apply: APPLY, de: null, en: null };
+  if (APPLY && !OUT) throw new Error('--apply 에는 --out=기록.json 이 있어야 한다(되돌릴 때 쓸 id 기록, 저장소 밖에)');
+  const report = { file: FILE, apply: APPLY, at: new Date().toISOString(), de: null, en: null };
+  // 묶음마다 기록을 다시 쓴다 — 중간에 멈춰도 넣은 id 범위가 남는다
+  const save = () => OUT && writeFileSync(OUT, JSON.stringify(report, null, 1));
+  const insertAll = async (items, ranges) => {
+    let n = 0;
+    for (const c of chunks(items, CHUNK)) {
+      const r = await api('/api/admin/words/insert', { method: 'POST', body: { items: c } });
+      n += r.inserted;
+      ranges.push({ sent: c.length, inserted: r.inserted, first_id: r.first_id, last_id: r.last_id });
+      save();
+    }
+    return n;
+  };
 
   if (DE) {
     const rows = group(DE).map(deRow);
@@ -144,9 +158,13 @@ async function main() {
       pinItems: pin, addItems: add.map((r) => r.row), dropped: rows.filter((r) => r.dropped).map((r) => [r.row.lemma, r.dropped]),
     };
     if (APPLY) {
-      for (const c of chunks(pin.map((p) => ({ id: p.id, pinned: 1 })), 500)) await api('/api/admin/words', { method: 'POST', body: { items: c } });
-      report.de.inserted = 0;
-      for (const c of chunks(add.map((r) => r.row), 200)) report.de.inserted += (await api('/api/admin/words/insert', { method: 'POST', body: { items: c } })).inserted;
+      // 옛 Worker 는 pinned 를 모르고 200 · updated 0 을 돌려준다 → 센 값이 안 맞으면 멈춘다
+      let pinned = 0;
+      for (const c of chunks(pin.map((p) => ({ id: p.id, pinned: 1 })), CHUNK)) pinned += (await api('/api/admin/words', { method: 'POST', body: { items: c } })).updated;
+      report.de.pinned = pinned;
+      save();
+      if (pinned !== pin.length) throw new Error(`고정 표시 ${pinned}/${pin.length} — Worker 가 pinned 를 받는 판인지 확인`);
+      report.de.inserted = await insertAll(add.map((r) => r.row), (report.de.ranges = []));
     }
   }
 
@@ -155,15 +173,14 @@ async function main() {
     report.en = {
       group: EN, total: rows.length, phrases: rows.filter((r) => r.pos === 'phrase').length,
       withExample: rows.filter((r) => r.example_de).length, withGlossEn: rows.filter((r) => r.gloss_en).length,
-      dupInFile: rows.length - new Set(rows.map((r) => `${r.lemma}|${r.pos}`)).size, addItems: rows,
+      dupInFile: rows.length - new Set(rows.map((r) => `${r.lemma}|${r.pos}`)).size,
+      dupItems: rows.filter((r, i) => rows.findIndex((x) => x.lemma === r.lemma && x.pos === r.pos) !== i),
+      addItems: rows,
     };
-    if (APPLY) {
-      report.en.inserted = 0;
-      for (const c of chunks(rows, 200)) report.en.inserted += (await api('/api/admin/words/insert', { method: 'POST', body: { items: c } })).inserted;
-    }
+    if (APPLY) report.en.inserted = await insertAll(rows, (report.en.ranges = []));
   }
 
-  if (OUT) writeFileSync(OUT, JSON.stringify(report, null, 1));
+  save();
   const brief = (x) => x && Object.fromEntries(Object.entries(x).filter(([k]) => !/Items$|^dropped$/.test(k)));
   console.log(JSON.stringify({ apply: APPLY, de: brief(report.de), en: brief(report.en) }, null, 1));
 }
