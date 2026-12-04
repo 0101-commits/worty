@@ -468,7 +468,8 @@ const putSettings: Handler = async ({ req, env, url }) => {
   };
   intIn('new_per_day', 1, 50);
   intIn('session_max', 5, 100);
-  if ('level' in body) {
+  // 레벨은 독일어 덱 전용 키 — 영어 요청은 독일어 값을 바꾸지 않게 무시
+  if ('level' in body && lang !== 'en') {
     if (body.level !== 'B1' && body.level !== 'B2' && body.level !== 'C1') throw bad('level must be B1|B2|C1');
     updates.push(['level', body.level]);
   }
