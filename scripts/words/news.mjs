@@ -64,7 +64,7 @@ async function requests(index, keys) {
   const q = (await api('/api/admin/requests?status=queued')).items;
   log.requests = { queued: q.length, added: 0, exists: 0, rejected: 0 };
   if (!q.length) return;
-  const got = acceptRequests(await askJson(requestPrompt(q.map((r) => ({ id: r.id, text: r.text })))), q.map((r) => r.id));
+  const got = acceptRequests(await askJson(requestPrompt(q.map((r) => ({ id: r.id, text: r.text, ...(r.meaning ? { meaning_ko: r.meaning } : {}) })))), q.map((r) => r.id));
   const have = lowerKeys(keys.items);
   const settle = [];
   const fresh = [];
@@ -86,7 +86,9 @@ async function requests(index, keys) {
       req: r.id, key,
       row: {
         lemma: o.lemma, pos: o.pos, gender: o.gender, plural: o.plural, level: cefr3(raw) ?? o.level, level_src: 'mine',
-        gloss_ko: o.gloss_ko, gloss_status: 'generated', example_de: o.example_de, example_ko: o.example_ko, example_src: 'gen',
+        // 판 4 과제 10: 사용자가 친 뜻이 있으면 그 뜻(gloss_status mine = 검토 작업이 안 덮음), 설명은 words.memo 로
+        gloss_ko: r.meaning || o.gloss_ko, gloss_status: r.meaning ? 'mine' : 'generated', ...(r.memo ? { memo: r.memo } : {}),
+        example_de: o.example_de, example_ko: o.example_ko, example_src: 'gen',
         scene_en: o.scene_en, news_rank: index ? (own(index.leipzig, key) ?? null) : null, pinned: 1,
         ...gramOfFacts(own(index?.facts, key), o.pos),
       },

@@ -16,7 +16,7 @@ import type {
   WordRequestItem,
   WordsResponse,
 } from '../shared/api.ts'
-import { foldDe, searchTerm } from '../shared/search.ts'
+import { foldDe, formKey, formTerm, searchTerm } from '../shared/search.ts'
 
 const DAY = 86_400_000
 const now = () => new Date()
@@ -83,6 +83,19 @@ const EN_SEED: Array<[lemma: string, pos: Word['pos'], ipa: string, ko: string, 
   ['look forward to', 'phrase', '', '~을 기대하다, 기다리다', 'I look forward to meeting you.', '만나 뵙기를 기대하고 있어요.'],
 ]
 
+// 판 4 문법 칸 견본(scripts/words/gram.mjs 가 원본에서 채우는 꼴). forms 는 검색(과제 11)용
+export const MOCK_GRAM: Record<string, { gram: NonNullable<Word['gram']>; forms: string }> = {
+  "zunehmen": { gram: {"k":"v","p3":"nimmt zu","pret":"nahm zu","pp":"zugenommen","aux":"h","pres":["nehme zu","nimmst zu","nimmt zu","nehmen zu","nehmt zu","nehmen zu"],"sep":"zu","strong":1}, forms: "|nimmt zu|nimmt|nahm zu|nahm|zugenommen|nehme zu|nehme|nimmst zu|nimmst|nehmen zu|nehmen|nehmt zu|nehmt|" },
+  "verschieben": { gram: {"k":"v","p3":"verschiebt","pret":"verschob","pp":"verschoben","aux":"h","pres":["verschiebe","verschiebst","verschiebt","verschieben","verschiebt","verschieben"],"insep":"ver","strong":1}, forms: "|verschiebt|verschob|verschoben|verschiebe|verschiebst|verschoben|" },
+  "nachvollziehen": { gram: {"k":"v","p3":"vollzieht nach","pret":"vollzog nach","pp":"nachvollzogen","aux":"h","pres":["vollziehe nach","vollziehst nach","vollzieht nach","vollziehen nach","vollzieht nach","vollziehen nach"],"sep":"nach","strong":1}, forms: "|vollzieht nach|vollzieht|vollzog nach|vollzog|nachvollzogen|" },
+  "beantragen": { gram: {"k":"v","p3":"beantragt","pret":"beantragte","pp":"beantragt","aux":"h","pres":["beantrage","beantragst","beantragt","beantragen","beantragt","beantragen"],"insep":"be"}, forms: "|beantragt|beantragte|beantrage|beantragst|" },
+  "sich beschweren": { gram: {"k":"v","p3":"beschwert","pret":"beschwerte","pp":"beschwert","aux":"h","pres":["beschwere","beschwerst","beschwert","beschweren","beschwert","beschweren"],"insep":"be"}, forms: "|beschwert|beschwerte|beschwere|beschwerst|" },
+  "bewältigen": { gram: {"k":"v","p3":"bewältigt","pret":"bewältigte","pp":"bewältigt","aux":"h","insep":"be"}, forms: "|bewältigt|bewältigte|" },
+  "Leistungsbilanzüberschuss": { gram: {"k":"n","gen":"Leistungsbilanzüberschusses"}, forms: "|leistungsbilanzüberschusses|leistungsbilanzüberschüsse|" },
+  "Vertrag": { gram: {"k":"n","gen":"Vertrags"}, forms: "|vertrags|vertrages|verträge|verträgen|" },
+  "Entscheidung": { gram: {"k":"n","gen":"Entscheidung"}, forms: "|entscheidungen|" },
+}
+
 const words: Word[] = SEED.map(([lemma, pos, gender, plural, ipa, ko, en, de, deKo, level], i) => ({
   id: `w${String(i + 1).padStart(3, '0')}`,
   lang: 'de' as const,
@@ -102,6 +115,7 @@ const words: Word[] = SEED.map(([lemma, pos, gender, plural, ipa, ko, en, de, de
   ...(lemma === 'allerdings' ? { parts: [{ p: 'all', ko: '모든' }, { p: 'er' }, { p: 'dings', ko: '것' }] } : {}),
   ...(lemma === 'Leistungsbilanzüberschuss' ? { parts: [{ p: 'Leistungs', ko: '성과' }, { p: 'bilanz', ko: '수지' }, { p: 'überschuss', ko: '흑자' }] } : {}),
   ...(lemma === 'zunehmen' ? { example_hit: 'zugenommen' } : {}),
+  gram: MOCK_GRAM[lemma]?.gram ?? null,
 }))
 
 words.push(
@@ -218,13 +232,23 @@ function wordsList(q: URLSearchParams): WordsResponse {
     .filter((it) => !q.get('image') || (q.get('image') === 'yes') === it.word.image)
     .filter((it) => q.get('weak') !== '1' || it.card.lapses >= 2)
     .filter((it) => q.get('week') !== '1' || (it.card.introduced_at ?? '') > ago(7))
-    .filter((it) => !text || norm(it.word.lemma).includes(text) || (it.word.gloss_ko ?? '').includes(raw.trim()))
+    .filter((it) => !text || norm(it.word.lemma).includes(text) || (it.word.gloss_ko ?? '').includes(raw.trim()) || formHit(it.word.lemma, raw) !== undefined)
     .filter((it) => q.get('sort') !== 'learned' || it.card.introduced_at)
   const sort = q.get('sort')
   if (sort === 'learned') all.sort((a, b) => (b.card.introduced_at ?? '').localeCompare(a.card.introduced_at ?? ''))
   if (sort === 'weak') all.sort((a, b) => b.card.lapses - a.card.lapses)
   if (sort === 'alpha') all.sort((a, b) => a.word.lemma.replace(/^sich /, '').toLowerCase().localeCompare(b.word.lemma.replace(/^sich /, '').toLowerCase()))
-  return { total: all.length, page, size, items: all.slice((page - 1) * size, page * size) }
+  const items = all.slice((page - 1) * size, page * size).map((it) => {
+    const hit = text && !norm(it.word.lemma).includes(text) ? formHit(it.word.lemma, raw) : undefined
+    return hit ? { ...it, form_hit: hit } : it
+  })
+  return { total: all.length, page, size, items }
+}
+
+/** 활용형으로 맞은 꼴(서버 markFormHits 와 같은 규칙) */
+const formHit = (lemma: string, raw: string) => {
+  const t = formTerm(raw)
+  return t ? (MOCK_GRAM[lemma]?.forms ?? '').split('|').find((f) => f && norm(f) === t) : undefined
 }
 
 function records(lang: Lang = 'de'): RecordsResponse {
@@ -360,8 +384,11 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
   }
   if (p === '/api/lookup') {
     const f = (url.searchParams.get('form') ?? '').toLowerCase()
-    const hit = words.filter((w) => f && (w.lemma.toLowerCase() === f || f.startsWith(w.lemma.toLowerCase().slice(0, Math.max(4, w.lemma.length - 2)))))
-    return { items: hit.slice(0, 3).map((w) => ({ id: w.id, lemma: w.lemma, pos: w.pos, gender: w.gender, gloss_ko: w.gloss_ko, level: w.level, learned: (cards.find((c) => c.word_id === w.id)?.reps ?? 0) > 0, suspended: false })) }
+    const fk = formKey(f)
+    const base = (w: Word) => w.lemma.toLowerCase().replace(/^sich /, '')
+    const byLemma = words.filter((w) => w.lang === 'de' && f && (base(w) === f || f.startsWith(base(w).slice(0, Math.max(4, base(w).length - 2)))))
+    const byForm = words.filter((w) => fk && !byLemma.includes(w) && (MOCK_GRAM[w.lemma]?.forms ?? '').includes(`|${fk}|`))
+    return { items: [...byLemma, ...byForm].slice(0, 3).map((w) => ({ id: w.id, lemma: w.lemma, pos: w.pos, gender: w.gender, gloss_ko: w.gloss_ko, level: w.level, learned: (cards.find((c) => c.word_id === w.id)?.reps ?? 0) > 0, suspended: false, gram: w.gram ?? null, ...(byForm.includes(w) ? { via: fk } : {}) })) }
   }
   if (/^\/api\/articles\/\d+\/add-word$/.test(p) && method === 'POST') return { ok: true, mode: 'new', id: 'w900', created: true }
   if (/^\/api\/word\/[\w-]+\/suspend$/.test(p) && method === 'POST') {
@@ -392,8 +419,8 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
   }
   if (p === '/api/requests' && method === 'GET') return { items: requests }
   if (p === '/api/requests' && method === 'POST') {
-    const b = body as { text: string; url?: string }
-    requests.unshift({ id: requests.length + 1, text: b.text, url: b.url ?? null, created_at: iso(now()), status: 'queued', word_id: null, lemma: null, note: null, learned: false })
+    const b = body as { text: string; url?: string; meaning?: string; memo?: string }
+    requests.unshift({ id: requests.length + 1, text: b.text, url: b.url ?? null, created_at: iso(now()), status: 'queued', word_id: null, lemma: null, note: null, meaning: b.meaning ?? null, memo: b.memo ?? null, learned: false })
     return { ok: true, id: requests.length, duplicate: false }
   }
   if (p === '/api/admin/pending-review') return { items: pendingReview }

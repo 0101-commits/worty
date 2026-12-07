@@ -6,6 +6,8 @@ import { tl } from './lang.ts'
 import { findWord } from '../shared/cloze.ts'
 import { isWeak, shuffle } from './deck.ts'
 import { MODE_NAME } from './text.ts'
+import { articleWhy, articleWhyText, endingRule } from '../shared/gender.ts'
+import { partsLine } from '../shared/gram.ts'
 
 export interface ModeInfo {
   title: string
@@ -36,6 +38,8 @@ export interface ChoiceQ {
   choices: Choice[]
   /** 예문 빈칸: 빈칸 앞 · 예문 속 실제 꼴 · 빈칸 뒤 */
   cloze?: { before: string; hit: string; after: string }
+  /** 판 4: 보기가 예문 꼴(기본형 아님) */
+  form?: true
 }
 /** 짝 맞추기: 단어 3~5개, 왼쪽 독일어 · 오른쪽 뜻(따로 섞음). 짝 판정은 id 로 */
 export interface MatchQ {
@@ -85,7 +89,7 @@ const glossParts = (g: string | null) => new Set((g ?? '').split(/[,·;/]/).map(
 const overlaps = (a: Set<string>, b: Set<string>) => [...a].some((g) => b.has(g))
 
 /** 카드 단어 → 보기 재료 꼴 */
-export const poolOf = (w: DeckItem['word']): PoolWord => ({ id: w.id, lemma: w.lemma, pos: w.pos, gender: w.gender, gloss_ko: w.gloss_ko, lang: w.lang })
+export const poolOf = (w: DeckItem['word']): PoolWord => ({ id: w.id, lemma: w.lemma, pos: w.pos, gender: w.gender, gloss_ko: w.gloss_ko, lang: w.lang, gram: w.gram ?? null, plural: w.plural })
 
 /**
  * 오답 3개: 같은 품사 먼저, 모자라면 다른 품사. 정답과 표제어 · 뜻 조각이 겹치는 것, 서로 같은 글은 뺀다.
@@ -96,13 +100,16 @@ export function distractors(
   pool: PoolWord[],
   text: (w: PoolWord) => string | null,
   rand: () => number = Math.random,
+  prefer: (p: PoolWord) => boolean = () => false,
 ): Choice[] | null {
   const w = item.word
   const ans = glossParts(w.gloss_ko)
   const answerText = text(w)
   if (!answerText) return null
   const ok = (p: PoolWord) => p.id !== w.id && fold(bare(p.lemma)) !== fold(bare(w.lemma)) && !overlaps(glossParts(p.gloss_ko), ans)
-  const same = shuffle(pool.filter((p) => p.pos === w.pos && ok(p)), rand)
+  // 판 4 과제 13: 앞말만 다른 동사, 같은 끝말 명사를 먼저(섞은 뒤 앞으로 모음)
+  const mixed = shuffle(pool.filter((p) => p.pos === w.pos && ok(p)), rand)
+  const same = [...mixed.filter(prefer), ...mixed.filter((p) => !prefer(p))]
   const other = shuffle(pool.filter((p) => p.pos !== w.pos && ok(p)), rand)
   const seen = new Set([answerText])
   const out: Choice[] = []
@@ -123,7 +130,15 @@ export function makeQuestion(mode: ChoiceQ['mode'], item: DeckItem, pool: PoolWo
     if (!w.example_de) return null
     const cloze = clozeParts(w.example_de, w.lemma, w.example_hit)
     if (!cloze) return null
-    const wrong = distractors(item, pool, (p) => p.lemma, rand)
+    const prefer = preferFor(w)
+    // 판 4 과제 13: 예문 꼴(zugenommen)이면 보기 넷을 같은 꼴로. 하나라도 그 꼴이 없으면 기본형 보기로
+    const slot = cloze.hit.toLowerCase() !== bare(w.lemma).toLowerCase() ? slotOf(w, cloze.hit) : null
+    const right = slot ? formAt(w, slot) : null
+    if (slot && right) {
+      const asForm = distractors(item, pool, (p) => formAt(p, slot), rand, prefer)
+      if (asForm) return { mode, item, cloze, form: true, choices: shuffle([{ id: w.id, text: right, word: poolOf(w) }, ...asForm], rand) }
+    }
+    const wrong = distractors(item, pool, (p) => p.lemma, rand, prefer)
     return wrong ? { mode, item, cloze, choices: shuffle([{ id: w.id, text: w.lemma, word: poolOf(w) }, ...wrong], rand) } : null
   }
   if (!w.gloss_ko) return null
@@ -236,4 +251,85 @@ export function checkWrite(item: DeckItem, input: string): boolean {
   if (sameWrite(bare(w.lemma), got) && (!art || !genders.length || genders.includes(art))) return true
   const plurals = w.plural ? w.plural.split(/[,/;]/).map((p) => p.replace(/^\s*(der|die|das)\s+/i, '')).filter((p) => p.trim()) : []
   return plurals.some((p) => sameWrite(p, got)) && (!art || art === 'die')
+}
+
+// ── 판 4 과제 13~15: 보기를 예문 꼴로, 오답 순서, 「왜」 한 줄, 쓰기에서 활용형 받기 ──
+
+/** 예문 속 꼴이 문법 칸의 어느 자리인지(동사 세 기본형, 현재 칸, 명사 2격, 복수) */
+export type Slot = { k: 'p3' | 'pret' | 'pp' | 'gen' | 'pl' } | { k: 'pres'; i: number }
+const SLOT_KO: Record<Slot['k'], string> = { p3: '3인칭 현재', pret: '과거', pp: '과거분사', pres: '현재', gen: '2격', pl: '복수' }
+const PRES_KO = ['ich', 'du', 'er/sie/es', 'wir', 'ihr', 'sie/Sie']
+const low = (s: string | null | undefined) => (s ?? '').trim().toLowerCase()
+
+export function slotOf(w: Pick<PoolWord, 'gram' | 'plural' | 'pos'>, hit: string): Slot | null {
+  const h = low(hit)
+  const g = w.gram
+  if (!h || !g) return null
+  if (g.k === 'v') {
+    // 두 조각(nimmt … zu)으로 갈린 예문은 앞 조각만 빈칸이라 앞말만 다른 보기와 같아진다 → 한 낱말 꼴만
+    if (low(g.pp) === h) return { k: 'pp' }
+    if (!g.sep && low(g.p3) === h) return { k: 'p3' }
+    if (!g.sep && low(g.pret) === h) return { k: 'pret' }
+    const i = g.sep ? -1 : (g.pres ?? []).findIndex((x) => low(x) === h)
+    return i >= 0 ? { k: 'pres', i } : null
+  }
+  if (low(g.gen) === h && low(w.plural) !== h) return { k: 'gen' }
+  if (w.pos === 'noun' && low(w.plural) === h) return { k: 'pl' }
+  return null
+}
+
+/** 그 자리의 꼴(없으면 null) */
+export function formAt(w: Pick<PoolWord, 'gram' | 'plural'>, s: Slot): string | null {
+  const g = w.gram
+  if (s.k === 'pl') return w.plural?.split(/[,/;]/)[0].trim() || null
+  if (!g) return null
+  if (g.k === 'n') return s.k === 'gen' ? g.gen ?? null : null
+  if (s.k === 'pres') return g.sep ? null : g.pres?.[s.i] ?? null
+  if (s.k === 'gen') return null
+  const f = g[s.k]
+  return f && !(g.sep && s.k !== 'pp') ? f : null
+}
+
+const VPRE = ['zurück', 'zusammen', 'weiter', 'durch', 'über', 'unter', 'nach', 'fest', 'fort', 'hin', 'her', 'los', 'mit', 'vor', 'weg', 'auf', 'aus', 'bei', 'ein', 'an', 'ab', 'um', 'zu', 'miss', 'emp', 'ent', 'ver', 'zer', 'be', 'er', 'ge']
+/** 앞말을 뗀 동사 뿌리(zunehmen, annehmen → nehmen) */
+export const verbRoot = (lemma: string) => {
+  const b = bare(lemma).toLowerCase()
+  const p = VPRE.find((x) => b.startsWith(x) && b.length - x.length >= 4)
+  return p ? b.slice(p.length) : b
+}
+
+/** 먼저 고를 오답: 앞말만 다른 동사, 같은 끝말 명사(-ung, -heit …) */
+export function preferFor(w: Pick<PoolWord, 'lemma' | 'pos'>): (p: PoolWord) => boolean {
+  if (w.pos === 'verb') {
+    const r = verbRoot(w.lemma)
+    return (p) => p.pos === 'verb' && verbRoot(p.lemma) === r
+  }
+  if (w.pos === 'noun') {
+    const e = endingRule(w.lemma)?.end
+    return (p) => Boolean(e) && p.pos === 'noun' && endingRule(p.lemma)?.end === e
+  }
+  return () => false
+}
+
+/** 「왜」 한 줄: 예문 꼴이면 무슨 꼴인지, 명사는 관사 규칙, 동사는 세 기본형 */
+export function whyLine(w: Pick<PoolWord, 'lemma' | 'pos' | 'gender' | 'gram' | 'plural'> & { parts?: DeckItem['word']['parts'] }, hit?: string | null, pool: PoolWord[] = []): string | null {
+  const s = hit ? slotOf(w, hit) : null
+  const lookup = (l: string) => pool.find((p) => p.lemma === l)?.gender ?? null
+  if (s) {
+    const name = s.k === 'pres' ? `${PRES_KO[s.i]} 현재` : SLOT_KO[s.k]
+    const tail = w.pos === 'verb' ? partsLine(w.gram) : null
+    return `${low(hit) === low(formAt(w, s)) ? formAt(w, s) : hit} = ${bare(w.lemma)}의 ${name}${tail ? ` (${tail})` : ''}`
+  }
+  if (w.pos === 'noun') return articleWhyText(articleWhy({ lemma: w.lemma, gender: w.gender, pos: 'noun', parts: w.parts }, lookup), w.gender)
+  return partsLine(w.gram)
+}
+
+/** 쓰기: 기본형 대신 활용형(nahm, zugenommen, Pläne)으로 쓴 꼴이면 그 꼴. 아니면 null */
+export function writeForm(item: DeckItem, input: string): string | null {
+  const w = item.word
+  const g = w.gram
+  if (!g) return null
+  const got = input.trim().replace(/^(der|die|das)\s+/i, '')
+  const cands = g.k === 'v' ? [g.p3, g.pret, g.pp, ...(g.pres ?? [])] : [g.gen ?? '', ...(w.plural ? [w.plural] : [])]
+  return cands.find((f) => f && sameWrite(f, got)) ?? null
 }

@@ -156,3 +156,107 @@ test('색인 v4: facts.gm 에 문법, 새 단어 넣기가 gram 과 forms 를 �
   assert.deepEqual(JSON.parse(row.gram), { k: 'n', gen: 'Planes' });
   await assert.rejects(insertWords(db, [{ lemma: 'X', pos: 'noun', level: 'B1', level_src: 'news', forms: 'bad' }]), /bad forms/);
 });
+
+test('과제 11: 활용형으로 찾고 맞은 꼴을 적는다', async () => {
+  const { register } = await import('node:module');
+  register('data:text/javascript,' + encodeURIComponent(`
+export async function resolve(spec, ctx, next) {
+  if (spec === 'cloudflare:workers') return { url: 'data:text/javascript,export class DurableObject { constructor(s, e) { this.ctx = s; this.env = e; } }', shortCircuit: true };
+  return next(spec, ctx);
+}`));
+  crypto.subtle.timingSafeEqual ??= (a, b) => Buffer.from(a).equals(Buffer.from(b));
+  const { default: worker } = await import('../worker/index.ts');
+  const { formTerm } = await import('../shared/search.ts');
+  assert.equal(formTerm('nimmt … zu'), 'nimmt zu');
+  assert.equal(formTerm('die Pläne'), 'plaene');
+  const db = fakeD1();
+  addWord(db, { id: 'w0001', lemma: 'zunehmen', pos: 'verb' });
+  addWord(db, { id: 'w0002', lemma: 'Plan', pos: 'noun' });
+  addWord(db, { id: 'w0003', lemma: 'nehmen', pos: 'verb' });
+  await patchWords(db, [{ id: 'w0001', forms: '|nimmt zu|nimmt|nahm zu|nahm|zugenommen|' }, { id: 'w0002', forms: '|planes|pläne|' }]);
+  const env = { DB: db, IMG: { get: async () => null }, API_TOKEN: 't', SCHED: { idFromName: () => 'x', get: () => ({ ensure: async () => ({}) }) } };
+  const get = async (q) => {
+    const res = await worker.fetch(new Request('https://x.test/api/words?q=' + encodeURIComponent(q), { headers: { authorization: 'Bearer t' } }), env, { waitUntil() {} });
+    return (await res.json()).items.map((it) => [it.word.lemma, it.form_hit ?? null]);
+  };
+  assert.deepEqual(await get('nahm'), [['zunehmen', 'nahm']]);
+  assert.deepEqual(await get('nimmt … zu'), [['zunehmen', 'nimmt zu']]);
+  assert.deepEqual(await get('Pläne'), [['Plan', 'pläne']]);
+  assert.deepEqual(await get('Plaene'), [['Plan', 'pläne']]);
+  assert.deepEqual((await get('nehmen')).map((x) => x[0]).sort(), ['nehmen', 'zunehmen'], 'zunehmen 은 표제어 일부로 맞음(form_hit 없음)');
+  assert.deepEqual(await get('nah'), [], '활용형은 낱말 통째로만');
+});
+
+test('과제 10: 넣기 뜻과 설명, 활용형으로 기본형 찾기', async () => {
+  const { addRequest, listRequests } = await import('../worker/words.ts');
+  const { lookup } = await import('../worker/study.ts');
+  const db = fakeD1();
+  addWord(db, { id: 'w0001', lemma: 'zunehmen', pos: 'verb' });
+  addWord(db, { id: 'w0002', lemma: 'Plan', pos: 'noun', gender: 'der' });
+  await patchWords(db, [{ id: 'w0001', gram: verbGram(zunehmen), forms: '|nimmt zu|nimmt|nahm zu|nahm|zugenommen|' }, { id: 'w0002', gram: { k: 'n', gen: 'Plans' }, forms: '|plans|pläne|' }]);
+  const nahm = await lookup(db, 'nahm');
+  assert.equal(nahm.items[0].lemma, 'zunehmen');
+  assert.equal(nahm.items[0].via, 'nahm');
+  assert.equal(nahm.items[0].gram.pp, 'zugenommen');
+  assert.equal((await lookup(db, 'nimmt … zu')).items[0]?.lemma, 'zunehmen');
+  const pl = await lookup(db, 'Pläne');
+  assert.equal(pl.items[0].lemma, 'Plan');
+  const plan = await lookup(db, 'plan');
+  assert.equal(plan.items[0].lemma, 'Plan');
+  assert.equal(plan.items[0].via, undefined, '표제어로 맞으면 via 없음');
+  await addRequest(db, { text: 'Ermittlung', meaning: '  수사 ', memo: '경찰이 하는 것\r\n\r\n\r\n기사에서' });
+  await addRequest(db, { text: 'Ermittlung', memo: '덧붙임' });
+  const [r] = await listRequests(db, 'queued', 5);
+  assert.equal(r.meaning, '수사');
+  assert.equal(r.memo, '덧붙임');
+  await assert.rejects(addRequest(db, { text: 'Wort', meaning: '<b>x</b>' }), /bad_text/);
+  await assert.rejects(addRequest(db, { text: 'Wort', memo: 'x'.repeat(501) }), /bad_text/);
+});
+
+test('shared/gram: 세 기본형 줄, 2격 줄, 현재형 나누기, 바뀐 모음', async () => {
+  const { partsLine, genLine, splitForm, changedVowels } = await import('../shared/gram.ts');
+  const g = verbGram(zunehmen);
+  assert.equal(partsLine(g), 'nimmt zu, nahm zu, hat zugenommen');
+  assert.equal(partsLine({ k: 'n', gen: 'Plans' }), null);
+  assert.equal(genLine({ k: 'n', gen: 'Plans' }, 'der'), 'des Plans');
+  assert.equal(genLine({ k: 'n', gen: 'Entscheidung' }, 'die'), 'der Entscheidung');
+  assert.deepEqual(splitForm('nimmt zu', g), { stem: 'nimm', end: 't', sep: 'zu' });
+  assert.deepEqual(splitForm('nehmen zu', g), { stem: 'nehm', end: 'en', sep: 'zu' });
+  assert.deepEqual(changedVowels('nimm', 'zunehmen', g), [1]);
+  assert.deepEqual(changedVowels('nehm', 'zunehmen', g), []);
+  assert.equal(partsLine({ k: 'v', p3: 'geht', pret: 'ging', pp: 'gegangen', aux: 's' }), 'geht, ging, ist gegangen');
+});
+
+test('과제 13~15: 예문 꼴 보기, 오답 순서, 왜 한 줄, 쓰기 활용형', async () => {
+  const { makeQuestion, slotOf, formAt, preferFor, verbRoot, whyLine, writeForm, checkWrite } = await import('../src/practice.ts');
+  const g = verbGram(zunehmen);
+  const W = (id, lemma, pos, gram, extra = {}) => ({ id, lemma, pos, gender: null, gloss_ko: '뜻' + id, lang: 'de', gram, plural: null, ...extra });
+  const zu = W('a', 'zunehmen', 'verb', g, { example_de: 'Ich habe im Urlaub zugenommen.', example_hit: 'zugenommen', example_ko: 'x', level: 'B1', ipa: null, image: false, seq: 1, parts: null, gloss_en: null });
+  assert.deepEqual(slotOf(zu, 'zugenommen'), { k: 'pp' });
+  assert.equal(slotOf(zu, 'nimmt'), null, '두 조각 동사의 앞 조각은 자리 없음');
+  assert.equal(verbRoot('annehmen'), 'nehmen');
+  const vg = (p3, pret, pp, extra = {}) => ({ k: 'v', p3, pret, pp, aux: 'h', ...extra });
+  const pool = [
+    W('b', 'annehmen', 'verb', vg('nimmt an', 'nahm an', 'angenommen', { sep: 'an' })),
+    W('c', 'abnehmen', 'verb', vg('nimmt ab', 'nahm ab', 'abgenommen', { sep: 'ab' })),
+    W('d', 'verschieben', 'verb', vg('verschiebt', 'verschob', 'verschoben', { insep: 'ver' })),
+    W('e', 'beantragen', 'verb', vg('beantragt', 'beantragte', 'beantragt', { insep: 'be' })),
+    W('f', 'laufen', 'verb', null),
+  ];
+  assert.equal(preferFor(zu)(pool[0]), true);
+  assert.equal(preferFor(zu)(pool[2]), false);
+  const q = makeQuestion('cloze', { word: zu, card: {} }, pool, () => 0.3);
+  assert.equal(q.form, true);
+  const texts = q.choices.map((c) => c.text).sort();
+  assert.ok(texts.includes('zugenommen') && texts.includes('angenommen') && texts.includes('abgenommen'), texts.join());
+  const q2 = makeQuestion('cloze', { word: zu, card: {} }, pool.slice(2), () => 0.3);
+  assert.equal(q2.form, undefined, '예문 꼴 보기가 모자라면(laufen 문법 없음) 기본형 보기');
+  assert.ok(q2.choices.some((c) => c.text === 'zunehmen'));
+  assert.equal(formAt(pool[2], { k: 'pp' }), 'verschoben');
+  assert.equal(whyLine(zu, 'zugenommen'), 'zugenommen = zunehmen의 과거분사 (nimmt zu, nahm zu, hat zugenommen)');
+  assert.equal(whyLine({ lemma: 'Entscheidung', pos: 'noun', gender: 'die', gram: null, plural: null }), '-ung로 끝나는 명사는 대개 die');
+  assert.equal(writeForm({ word: zu }, 'nahm zu'), 'nahm zu');
+  assert.equal(writeForm({ word: zu }, 'zugenommen'), 'zugenommen');
+  assert.equal(writeForm({ word: zu }, 'nehmen'), null);
+  assert.equal(checkWrite({ word: zu }, 'zugenommen'), false, '기본형 판정은 그대로');
+});

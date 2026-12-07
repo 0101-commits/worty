@@ -110,7 +110,7 @@ test('연습 재료: 범위 · 틀린 단어(마지막 결과가 틀림) · 보�
   assert.equal((await practiceItems(db, s, 'week', 10, NOON)).items.length, 3);
   const all = await practiceItems(db, s, 'all', 10, NOON);
   assert.equal(all.pool.length, 3 + 8, '배운 3 + 안 배운 B1 8');
-  assert.deepEqual(Object.keys(all.pool[0]).sort(), ['gender', 'gloss_ko', 'id', 'lemma', 'pos']);
+  assert.deepEqual(Object.keys(all.pool[0]).sort(), ['gender', 'gloss_ko', 'gram', 'id', 'lemma', 'plural', 'pos']);
 
   await savePractice(db, { mode: 'cloze', results: [
     { word_id: 'r1', correct: false, at: '2026-10-26T03:00:00Z' },

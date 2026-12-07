@@ -3,3 +3,7 @@
 -- forms = 검색용 활용형 '|nimmt zu|nimmt|nahm|…|'(소문자). 「nahm」으로 zunehmen 을 찾는다(shared/search.ts).
 ALTER TABLE words ADD COLUMN gram TEXT;
 ALTER TABLE words ADD COLUMN forms TEXT;
+-- 판 4 과제 10(넣기 전체 화면): 사용자가 친 뜻과 설명. 뜻이 있으면 새벽 작업이 그 뜻으로 카드를 만들고, 설명은 words.memo 로 옮긴다
+ALTER TABLE word_requests ADD COLUMN meaning TEXT;
+ALTER TABLE word_requests ADD COLUMN memo TEXT;
+ALTER TABLE words ADD COLUMN memo TEXT;

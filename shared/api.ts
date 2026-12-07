@@ -167,7 +167,7 @@ export type PracticeMode = 'cloze' | 'match' | 'meaning' | 'meaning_rev' | 'writ
 /** wrong = 연습에서 마지막으로 틀린 단어(최근 30일) */
 export type PracticeScope = DrillScope | 'wrong';
 /** 보기(오답) 재료 — 배운 단어 위주, 모자라면 안 배운 같은 레벨 단어 */
-export type PoolWord = Pick<Word, 'id' | 'lemma' | 'pos' | 'gender' | 'gloss_ko' | 'lang'>;
+export type PoolWord = Pick<Word, 'id' | 'lemma' | 'pos' | 'gender' | 'gloss_ko' | 'lang'> & Partial<Pick<Word, 'gram' | 'plural'>>;
 /** GET /api/practice?scope=&n= */
 export interface PracticeResponse {
   items: DeckItem[];
@@ -192,13 +192,16 @@ export interface WordsResponse {
   total: number;
   page: number;
   size: number;
-  items: DeckItem[];
+  /** form_hit = 표제어가 아니라 활용형으로 맞았을 때 그 꼴(판 4 과제 11, 「nahm」 → zunehmen) */
+  items: Array<DeckItem & { form_hit?: string }>;
 }
 
 /** GET /api/word/:id */
 export interface WordDetailResponse extends DeckItem {
   /** 그림 장면(영어 한 줄). 매일 작업이 새 장면을 못 쓰면 이것으로 그린다 */
   scene_en: string | null;
+  /** 판 4 과제 10: 넣을 때 쓴 설명(여러 줄) */
+  memo?: string;
   reviews:Array<{ id: number; rating: Rating; reviewed_at: string; scheduled_days: number }>;
   /** 채점 횟수: X = 다시(틀림) · O = 그 밖(맞힘). 되돌린 채점은 뺀다 */
   ox: { o: number; x: number };
@@ -369,6 +372,9 @@ export interface WordRequestItem {
   /** 카드가 된 단어의 표제어 */
   lemma: string | null;
   note: string | null;
+  /** 판 4 과제 10: 사용자가 친 뜻(있으면 그 뜻으로 카드를 만든다)과 설명 */
+  meaning?: string | null;
+  memo?: string | null;
   /** 그 단어를 이미 배우는 중(새 카드 아님) */
   learned: boolean;
 }
@@ -395,6 +401,9 @@ export interface LookupItem {
   level: string;
   learned: boolean;
   suspended: boolean;
+  /** 판 4: 문법 칸과, 활용형(forms)으로 맞았으면 그 꼴 */
+  gram?: WordGram | null;
+  via?: string;
 }
 export interface LookupResponse {
   items: LookupItem[];

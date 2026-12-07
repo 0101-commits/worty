@@ -41,6 +41,8 @@
 .wd-list li:first-child.wd-group { padding-top: 0; }
 .wd-w { font-size: var(--fs-body); line-height: 1.35; overflow-wrap: anywhere; }
 .wd-w .art { font-size: 1em; }
+.wd-hit { font-size: 13px; color: var(--g70); }
+.wd-hit b { font-weight: 600; color: var(--prefix); }
 .wd-m { font-size: var(--fs-body); line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wd-meta { font-size: var(--fs-sm); color: var(--g60); }
 
@@ -85,3 +87,20 @@
 .aw-req { align-items: center; min-height: 48px; padding: var(--sp-2) 0; }
 .aw-req a.k-row-main { color: var(--g90); text-decoration: underline; text-decoration-color: var(--g30); text-underline-offset: 3px; }
 .aw-reqs li:last-child { border-bottom: 0; }
+
+/* 판 4 과제 10: 단어 추가 전체 화면(모카 「단어 추가」 짜임). 위 막대(닫기, 제목, 저장) + 칸 + 기본형 안내 */
+.aw-page { position: fixed; inset: 0; z-index: 45; background: var(--g0); display: flex; flex-direction: column; animation: k-up .2s ease-out; }
+.aw-top { flex: none; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: var(--sp-2); min-height: 56px; padding: 0 var(--sp-3); padding-top: env(safe-area-inset-top, 0px); border-bottom: 1px solid var(--g10); }
+.aw-top h2 { margin: 0; text-align: center; font-size: var(--fs-body); font-weight: 700; }
+.aw-top-gap { width: 44px; }
+.aw-body { flex: 1; overflow: auto; width: min(560px, 100%); margin: 0 auto; padding: var(--sp-3) var(--sp-5) calc(var(--sp-6) + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: var(--sp-3); }
+.aw-row-memo { align-items: flex-start; padding-top: 14px; }
+.aw-memo { resize: vertical; min-height: 72px; line-height: 1.5; font-family: inherit; }
+.aw-base { background: var(--gram-bg); border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: 4px; }
+.aw-base p { margin: 0; font-size: var(--fs-body); }
+.aw-base a { color: var(--g90); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--g30); display: inline-flex; align-items: center; min-height: 44px; }
+.aw-base-k { font-size: var(--fs-sm); color: var(--g60); }
+.aw-via { font-size: var(--fs-sm); color: var(--g70); }
+.aw-gram { color: var(--g80); }
+.aw-note { font-size: var(--fs-sm) !important; color: var(--g70); }
+.aw-h { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); font-weight: 700; color: var(--g70); }

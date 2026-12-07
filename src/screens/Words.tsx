@@ -4,7 +4,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BottomSheet, Button, SearchField, Skeleton, TopNavigationButton, SegmentedControl, SegmentedControlItem } from '../k/index.tsx'
 import { IconCheck, IconChevronRight, IconMore, IconPlus } from '../k/icons.tsx'
-import type { DeckItem, WordsCountsResponse } from '../../shared/api.ts'
+import type { DeckItem, WordsCountsResponse, WordsResponse } from '../../shared/api.ts'
 import { api, errorText } from '../api.ts'
 import { num } from '../format.ts'
 import { useDebounced } from '../hooks.ts'
@@ -71,7 +71,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
   const key = JSON.stringify(toQuery(q))
   const [pager, setPager] = useState({ key, page: 1 })
   const page = pager.key === key ? pager.page : 1
-  const [list, setList] = useState<{ key: string; items: DeckItem[]; total: number } | null>(null)
+  const [list, setList] = useState<{ key: string; items: WordsResponse['items']; total: number } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>()
   const [tick, setTick] = useState(0)
@@ -235,6 +235,11 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
                   <li className="wd-li">
                     <a className="wd-row" {...linkTo('/word/' + it.word.id)}>
                       <Lemma word={it.word} className="wd-w" />
+                      {it.form_hit && (
+                        <span className="wd-hit">
+                          <b lang="de">{it.form_hit}</b>의 기본형
+                        </span>
+                      )}
                       <span className="wd-m">{it.word.gloss_ko ?? '뜻 준비 중'}</span>
                       <span className="wd-meta">{metaLine(it)}</span>
                     </a>

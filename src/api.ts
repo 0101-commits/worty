@@ -263,8 +263,8 @@ export const api = {
   },
   /** 본문 낱말(활용형)로 단어장 찾기 */
   lookup: (form: string) => request<LookupResponse>('GET', '/api/lookup?' + qs({ form })),
-  addRequest: (text: string, url?: string) =>
-    request<{ ok: boolean; id: number; duplicate: boolean }>('POST', '/api/requests', { text, ...(url ? { url } : {}) }),
+  addRequest: (text: string, url?: string, meaning?: string, memo?: string) =>
+    request<{ ok: boolean; id: number; duplicate: boolean }>('POST', '/api/requests', { text, ...(url ? { url } : {}), ...(meaning ? { meaning } : {}), ...(memo ? { memo } : {}) }),
   /** 100개씩, before(번호)를 주면 그보다 앞의 것 */
   changes: (before?: number) => request<ChangesResponse>('GET', '/api/changes' + (before ? `?before=${before}` : '')),
   revertChange: (id: number) => request<{ ok: boolean }>('POST', `/api/changes/${id}/revert`),

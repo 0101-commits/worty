@@ -1,7 +1,7 @@
 // 더 공부하기(기획 v8 과제 4): 연습 재료 고르기 · 결과 적기.
 // 결과는 practice 표에 적고, 틀린 단어는 「아직 잘 모르는 단어」로 — 카드에 「다시」 채점(2026-10-27 기능 검토, D4 「FSRS 미반영」을 바꿈).
 import type { Card, Lang, PracticeMode, PracticeResponse, PracticeResultsRequest, PracticeSaveResponse, Settings } from '../shared/api.ts';
-import { ITEM_SELECT, PRACTICE_SESSION, levelsFor, rowToItem } from './deck.ts';
+import { ITEM_SELECT, PRACTICE_SESSION, levelsFor, parseGram, rowToItem } from './deck.ts';
 import { WEAK_LAPSES, applyRating } from './fsrs.ts';
 import { bad } from './http.ts';
 import { addDays, studyDay, studyDayStartUtc } from './time.ts';
@@ -56,18 +56,19 @@ export async function practiceItems(
     items,
     db
       .prepare(
-        `SELECT w.id, w.lemma, w.pos, w.gender, w.gloss_ko FROM words w JOIN cards c ON c.word_id = w.id
+        `SELECT w.id, w.lemma, w.pos, w.gender, w.gloss_ko, w.plural, w.gram FROM words w JOIN cards c ON c.word_id = w.id
          WHERE c.state IN (1, 2, 3) AND w.lang = ? AND w.gloss_ko IS NOT NULL ORDER BY random() LIMIT ?`,
       )
       .bind(lang, POOL_LEARNED),
     db
       .prepare(
-        `SELECT w.id, w.lemma, w.pos, w.gender, w.gloss_ko FROM words w JOIN cards c ON c.word_id = w.id
+        `SELECT w.id, w.lemma, w.pos, w.gender, w.gloss_ko, w.plural, w.gram FROM words w JOIN cards c ON c.word_id = w.id
          WHERE c.state = 0 AND w.lang = ? AND w.gloss_ko IS NOT NULL${lang === 'en' ? '' : ` AND w.level IN (${levels.map(() => '?').join(',')})`} ORDER BY w.seq LIMIT ?`,
       )
       .bind(lang, ...(lang === 'en' ? [] : levels), POOL_MORE),
   ]);
-  const plain = (r: D1Result) => (r.results as Record<string, unknown>[]).map((x) => ({ ...x }));
+  // 판 4 과제 13: 보기를 예문 꼴로 바꾸려고 문법 칸(gram)과 복수형도 싣는다
+  const plain = (r: D1Result) => (r.results as Record<string, unknown>[]).map((x) => ({ ...x, gram: parseGram(x.gram) }));
   return {
     items: (it.results as Record<string, unknown>[]).map(rowToItem),
     pool: [...plain(learned), ...plain(more)] as PracticeResponse['pool'],
