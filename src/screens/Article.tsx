@@ -9,6 +9,7 @@ import { navigate } from '../router.ts'
 import type { LookupItem } from '../../shared/api.ts'
 import { ErrorBox, Top, useToaster } from '../ui.tsx'
 import './read.css'
+import { hyphenate } from '../hyphen.ts'
 
 const STEPS = ['미리보기', '본문', '표현', '퀴즈']
 
@@ -95,7 +96,7 @@ function Preview({ a, onNext }: { a: Art; onNext: () => void }) {
           <ul className="art-key">
             {key.map((g) => (
               <li key={g.lemma}>
-                <b lang="de">{g.gender ? <span className={`g-${g.gender}`}>{g.gender} </span> : null}{g.lemma}</b>
+                <b lang="de">{g.gender ? <span className={`g-${g.gender}`}>{g.gender} </span> : null}{hyphenate(g.lemma)}</b>
                 <span>{g.gloss_ko}</span>
                 <ContentBadge variant="solid" accentColor={g.level === 'B1' ? 'semantic.foreground.brand.primary' : g.level === 'B2' ? 'semantic.foreground.accent.violet' : 'semantic.foreground.accent.pink'}>{g.level}</ContentBadge>
                 {a.deck[g.lemma] ? <small>단어장</small> : <small className="nw-tag">새 단어</small>}
@@ -221,7 +222,7 @@ function WordSheet({ a, pick, toast, onDeck, say }: { a: Art; pick: Pick; toast:
         {done ?? '오늘 공부에 넣기'}
       </Button>
       <Button fullWidth size="large" variant="outlined" color="primary" onClick={() => navigate(`/word/${id}`)}>
-        단어장에 있음 · {learned ? '배운 단어' : '아직 안 배움'} — <span lang="de">{lemma}</span> 보기
+        단어장에 있음 · {learned ? '배운 단어' : '아직 안 배움'} — <span lang="de">{hyphenate(lemma)}</span> 보기
       </Button>
     </>
   )
@@ -239,7 +240,7 @@ function WordSheet({ a, pick, toast, onDeck, say }: { a: Art; pick: Pick; toast:
         <>
           <p className="art-mean">{hit.gloss_ko ?? '뜻 준비 중'}</p>
           <p className="rd-sub">
-            본문 꼴 <b lang="de">{pick.form}</b> → 기본형 <b lang="de">{hit.gender ? `${hit.gender} ` : ''}{hit.lemma}</b> · {hit.level}
+            본문 꼴 <b lang="de">{pick.form}</b> → 기본형 <b lang="de">{hit.gender ? `${hit.gender} ` : ''}{hyphenate(hit.lemma)}</b> · {hit.level}
           </p>
         </>
       ) : (
