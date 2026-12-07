@@ -413,6 +413,11 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
     if (c) c.suspended = (body as { suspended: boolean }).suspended ? 1 : 0
     return { ok: true, suspended: Boolean((body as { suspended: boolean }).suspended) }
   }
+  // 프라임 사전: 견본에는 사전 글을 두지 않는다(저장소 공개) — 빈 결과만
+  if (p.startsWith('/api/dict/word/')) return { linked: false, entries: [], candidates: [] }
+  if (p === '/api/dict/search') return { de: [], ko: [] }
+  if (/^\/api\/word\/[\w-]+\/dict$/.test(p) && method === 'POST') return { ok: true }
+  if (p.startsWith('/api/dict/')) throw new Error('없는 사전 표제어')
   if (p.startsWith('/api/word/')) {
     const w = words.find((x) => x.id === decodeURIComponent(p.slice('/api/word/'.length)))
     if (!w) throw new Error('없는 단어')

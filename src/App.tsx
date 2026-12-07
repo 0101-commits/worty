@@ -21,6 +21,7 @@ import Changes from './screens/Changes.tsx'
 import ImageReview from './screens/ImageReview.tsx'
 import Today from './screens/Today.tsx'
 import WordDetail from './screens/WordDetail.tsx'
+import DictScreen from './screens/DictScreen.tsx'
 import Words from './screens/Words.tsx'
 import { Emoji, ErrorBox, Top, useToaster } from './ui.tsx'
 import { useLang } from './lang.ts'
@@ -171,6 +172,9 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
       break
     case 'word':
       screen = <WordDetail id={route.parts[1] ?? ''} />
+      break
+    case 'dict':
+      screen = <DictScreen ko={route.parts[1] === 'ko'} id={Number(route.parts[route.parts[1] === 'ko' ? 2 : 1]) || 0} />
       break
     case 'stats':
       screen = <Stats />

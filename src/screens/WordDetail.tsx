@@ -18,6 +18,7 @@ import { speak } from '../tts.ts'
 import { LANG_NAME } from '../lang.ts'
 import { PartsLine } from '../SwipeDeck.tsx'
 import { GramLine, PresTable } from '../Gram.tsx'
+import { DictPanel } from '../Dict.tsx'
 
 /** 「다음 복습 12/3, 맞음 6, 틀림 1」 — 내부 용어(안정도 · 난이도) 없이 날짜와 맞음 · 틀림 수만 */
 function myRecord(d: WordDetailResponse): string {
@@ -128,6 +129,8 @@ function Body({ d, reload, menu, onMenuClose }: { d: WordDetailResponse; reload:
         )}
         <p className="wdt-rec">{myRecord(d)}</p>
       </article>
+
+      {(w.lang ?? 'de') === 'de' && <DictPanel wordId={w.id} />}
 
       <InArticles id={w.id} />
 

@@ -28,6 +28,10 @@ import type {
   WordsKind,
   WordsQuery,
   WordsResponse,
+  DictEntry,
+  DictKoEntry,
+  DictSearchResponse,
+  DictWordResponse,
 } from '../shared/api.ts'
 import { splitReviews } from './deck.ts'
 import { getLang } from './lang.ts'
@@ -229,6 +233,12 @@ export const api = {
   },
   words: (q: WordsQuery) => request<WordsResponse>('GET', withLang('/api/words?' + qs({ ...q }))),
   word: (id: string) => request<WordDetailResponse>('GET', `/api/word/${encodeURIComponent(id)}`),
+  /** 프라임 사전(B1 · B2) */
+  dictWord: (id: string) => request<DictWordResponse>('GET', `/api/dict/word/${encodeURIComponent(id)}`),
+  dictLinkWord: (id: string, dictId: number | null) => request<{ ok: true }>('POST', `/api/word/${encodeURIComponent(id)}/dict`, { dict_id: dictId }),
+  dictEntry: (id: number) => request<DictEntry>('GET', `/api/dict/entry/${id}`),
+  dictKo: (id: number) => request<DictKoEntry>('GET', `/api/dict/ko/${id}`),
+  dictSearch: (q: string) => request<DictSearchResponse>('GET', '/api/dict/search?' + qs({ q })),
   /** 추가 연습 묶음(B4) — 일정은 안 바뀐다 */
   drill: (scope: DrillScope, n: number) => request<DeckListResponse>('GET', withLang('/api/drill?' + qs({ scope, n }))),
   /** 관사 1분(B5) */

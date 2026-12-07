@@ -464,3 +464,57 @@ export interface PendingReviewItem {
 export interface PendingReviewResponse {
   items: PendingReviewItem[];
 }
+
+// ---------- 프라임 독한/한독 사전(프라임 사전 기획 B1·B2, 2026-12-07) ----------
+export interface DictExample { de: string; ko: string }
+export interface DictSense {
+  seq: number;
+  grp: number;
+  pos_label: string | null;
+  no: string | null;
+  frame: string | null;
+  domain: string | null;
+  note: string | null;
+  gloss: string;
+  see: string | null;
+  examples: DictExample[];
+}
+/** 사전 표제어 하나(뜻 · 예문 · 하위 표제어). head = 분철점 · 강세 표시가 든 꼴 */
+export interface DictEntry {
+  id: number;
+  lemma: string;
+  head: string;
+  homonym: number | null;
+  pos: string | null;
+  pos_all: string | null;
+  gender: string | null;
+  plural: string | null;
+  decl: string | null;
+  ipa: string | null;
+  star: number;
+  strong: number;
+  aux: string | null;
+  parent: { id: number; lemma: string } | null;
+  senses: DictSense[];
+  subs: Array<{ id: number; lemma: string; gloss: string | null }>;
+}
+/** 찾기 결과 한 줄(독일어). via = 표제어가 아니라 다른 꼴(pl 복수 · vf 과거형 · alt · var)로 걸렸을 때 */
+export interface DictHit {
+  id: number;
+  lemma: string;
+  homonym: number | null;
+  pos: string | null;
+  gender: string | null;
+  star: number;
+  sub: boolean;
+  gloss: string | null;
+  via?: string;
+}
+/** 한독 결과 한 줄 */
+export interface DictKoHit { id: number; head: string; hanja: string | null; kind: string | null; lines: string[] }
+/** GET /api/dict/search?q= */
+export interface DictSearchResponse { de: DictHit[]; ko: DictKoHit[] }
+/** GET /api/dict/word/:id — 짝이 있으면 entries, 없으면 후보(candidates) */
+export interface DictWordResponse { linked: boolean; entries: DictEntry[]; candidates: DictHit[] }
+/** GET /api/dict/ko/:id */
+export interface DictKoEntry { id: number; head: string; hanja: string | null; kind: string | null; body: string }

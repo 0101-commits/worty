@@ -33,7 +33,7 @@ import { HttpError, bad } from './http.ts';
 import { appKeyState, createPair, joinPair, roleOf, rotateKey } from './appkey.ts';
 import type { Role } from './appkey.ts';
 import { memo, clearMemo } from './memo.ts';
-import { dictClear, dictLink, dictStatus, dictTable, dictUpsert } from './dict.ts';
+import { dictClear, dictEntries, dictForWord, dictKo, dictLink, dictLinkWord, dictSearch, dictStatus, dictTable, dictUpsert } from './dict.ts';
 import { meterDb, isBulkPath, overBudget, recordReads } from './budget.ts';
 import { drawSteps } from './draw-steps.ts';
 import { ciLike, crossJoin, dayOf, isPg, withDb } from './db.ts';
@@ -684,6 +684,21 @@ const adminWords: Handler = async ({ req, env }) => {
   clearMemo(env.DB);
   return json(out);
 };
+// ---------- 사전 읽기(B1 · B2) ----------
+const dictWord: Handler = async ({ env, params: [id] }) => json(await dictForWord(env.DB, id));
+const dictEntry: Handler = async ({ env, params: [id] }) => {
+  const [e] = await dictEntries(env.DB, [Number(id)]);
+  if (!e) throw new HttpError(404, 'not_found');
+  return json(e);
+};
+const dictKoEntry: Handler = async ({ env, params: [id] }) => {
+  const e = await dictKo(env.DB, Number(id));
+  if (!e) throw new HttpError(404, 'not_found');
+  return json(e);
+};
+const dictFind: Handler = async ({ env, url }) => json(await dictSearch(env.DB, url.searchParams.get('q') ?? ''));
+const dictLinkOne: Handler = async ({ req, env, params: [id] }) =>
+  json(await dictLinkWord(env.DB, id, (await readJson<{ dict_id?: unknown }>(req))?.dict_id ?? null));
 // ---------- 사전 표 싣기(worker/dict.ts · scripts/dict/load.mjs) — 응답은 수만 ----------
 const adminDictPut: Handler = async ({ req, env, params: [t] }) =>
   json(await dictUpsert(env.DB, dictTable(t), (await readJson<{ rows?: unknown }>(req))?.rows));
@@ -873,6 +888,11 @@ const routes: Route[] = [
   ['GET', /^\/api\/drill$/, drill],
   ['GET', /^\/api\/artikel$/, artikel],
   ['GET', /^\/api\/word\/([\w-]+)$/, wordDetail],
+  ['GET', /^\/api\/dict\/word\/([\w-]+)$/, dictWord],
+  ['POST', /^\/api\/word\/([\w-]+)\/dict$/, dictLinkOne],
+  ['GET', /^\/api\/dict\/entry\/(\d+)$/, dictEntry],
+  ['GET', /^\/api\/dict\/ko\/(\d+)$/, dictKoEntry],
+  ['GET', /^\/api\/dict\/search$/, dictFind],
   ['POST', /^\/api\/words\/([\w-]+)\/report$/, postReport],
   ['GET', /^\/api\/requests$/, getRequests],
   ['POST', /^\/api\/requests$/, postRequest],

@@ -17,6 +17,7 @@ import { Emoji, ErrorBox, Lemma, POS_LABEL, SpeakIcon, hasLevel, posText, Top } 
 import { LANG_NAME, useLang } from '../lang.ts'
 import { setPrefs, usePrefs } from '../studyPrefs.ts'
 import { hyphenate } from '../hyphen.ts'
+import { DictResults } from '../Dict.tsx'
 import './words.css'
 
 const SIZE = 30
@@ -332,6 +333,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
             )}
           </>
         )}
+        {lang === 'de' && !expr && dq && <DictResults q={dq} />}
       </main>
 
       {/* ⋯ 거르기와 정렬: 항목 줄 → 누르면 같은 시트에서 고르기 줄 → 고르면 닫힘 */}

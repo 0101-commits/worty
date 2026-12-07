@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { PGlite } from '@electric-sql/pglite';
 import { fakeD1, addWord } from './d1.mjs';
 import { createPgDb } from '../worker/db.ts';
-import { dictUpsert, dictStatus, dictLink, dictClear, dictTable, DICT_TABLES } from '../worker/dict.ts';
+import { dictUpsert, dictStatus, dictLink, dictClear, dictTable, DICT_TABLES, dictSearch, dictForWord, dictLinkWord, dictEntries, dictKo, dictFold } from '../worker/dict.ts';
 
 const SCHEMA = readFileSync(new URL('../scripts/db/schema.pg.sql', import.meta.url), 'utf8');
 const PARSERS = { 20: Number, 1700: Number };
@@ -80,6 +80,46 @@ for (const [name, make] of [['d1', async () => fakeD1()], ['pg', pgDb]]) {
     assert.deepEqual(rows.map((r) => [r.id, r.dict_id]), [['a1', 1], ['a2', null]]);
     assert.equal((await db.prepare('SELECT count(*) AS n FROM word_changes').first()).n, 0);
     assert.equal((await dictStatus(db)).words_linked.rows, 1);
+  });
+}
+
+for (const [name, make] of [['d1', async () => fakeD1()], ['pg', pgDb]]) {
+  test(`dict 읽기 — 찾기 · 상세 · 짝 잇기 (${name})`, async () => {
+    const db = await make();
+    await dictUpsert(db, 'dict_entry', ENTRY);
+    await dictUpsert(db, 'dict_sense', SENSE);
+    await dictUpsert(db, 'dict_example', EXAMPLE);
+    await dictUpsert(db, 'dict_ko', KO);
+    await dictUpsert(db, 'dict_form', FORM);
+    // 표제어 같음 · 앞부분 · 다른 꼴(복수) · 관사 무시 · 한국어
+    assert.deepEqual((await dictSearch(db, 'testwort')).de.map((h) => h.id), [1]);
+    assert.deepEqual((await dictSearch(db, 'Prob')).de.map((h) => h.lemma).sort(), ['Probe', 'probieren']);
+    const pl = (await dictSearch(db, 'Testwörter')).de;
+    assert.equal(pl[0].id, 1);
+    assert.equal(pl[0].via, 'pl');
+    assert.equal((await dictSearch(db, 'das Testwort')).de[0].gloss, '시험 낱말');
+    assert.deepEqual((await dictSearch(db, '시험')).ko.map((k) => k.head), ['시험']);
+    assert.deepEqual(await dictSearch(db, '%_'), { de: [], ko: [] });
+    // 상세: 뜻 · 예문 · 하위 표제어 · 본 표제어
+    const [e] = await dictEntries(db, [1]);
+    assert.equal(e.senses.length, 2);
+    assert.equal(e.senses[0].examples[0].de, 'Das ist ein Testwort.');
+    assert.deepEqual(e.subs.map((x) => x.lemma), ['Probe']);
+    assert.equal((await dictEntries(db, [3]))[0].parent.lemma, 'Testwort');
+    assert.equal((await dictKo(db, 10)).body, 'Probe f. -n');
+    // 단어 짝: 없으면 후보, 잇고 나면 표제어
+    if (name === 'd1') addWord(db, { id: 'a1', lemma: 'Testwort', seq: 1 });
+    else await db.prepare(`INSERT INTO words(id, lemma, pos, level, level_src, gloss_status, seq) VALUES ('a1', 'Testwort', 'noun', 'B1', 'goethe', 'generated', 1)`).run();
+    const before = await dictForWord(db, 'a1');
+    assert.equal(before.linked, false);
+    assert.equal(before.candidates[0].id, 1);
+    await dictLinkWord(db, 'a1', 1);
+    const after = await dictForWord(db, 'a1');
+    assert.equal(after.linked, true);
+    assert.equal(after.entries[0].head, 'Tẹst·wort');
+    await assert.rejects(dictLinkWord(db, 'a1', 999), /no_dict_entry/);
+    await assert.rejects(dictLinkWord(db, 'zz', 1), /no_word/);
+    assert.equal(dictFold('Straße'), 'strasse');
   });
 }
 
