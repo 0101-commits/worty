@@ -1,8 +1,9 @@
 // 판 4 과제 1, 7, 8: 독일어 문법 칸(words.gram, words.forms)을 위키낱말사전(kaikki) 원본에서 채운다. AI 를 쓰지 않는다.
-// 사용: node scripts/words/gram.mjs [--file=.data/kaikki/kaikki-de.jsonl.gz] [--dry] [--out=보고.json]
+// 사용: node scripts/words/gram.mjs [--file=.data/kaikki/kaikki-de.jsonl.gz] [--leipzig=…-words.txt] [--dry] [--out=보고.json]
+//   --leipzig = 뉴스 말뭉치 낱말 빈도(명사 2격 -es/-s 중 자주 쓰는 꼴). 없으면 .data/leipzig/*/…-words.txt 를 찾고, 그것도 없으면 짧은 꼴
 //   --dry = 서버에 안 쓰고 덮는 정도(과제 1)만 센다. 원본이 없으면 KAIKKI_URL 에서 받는다(약 100MB).
 // 동사, 명사만. 같은 (낱말, 품사)에 항목이 여럿이고 세 기본형이 갈리면 비운다(gram.lib.mjs gramFor).
-import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createGunzip } from 'node:zlib';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
@@ -10,7 +11,7 @@ import { pipeline } from 'node:stream/promises';
 import { createWriteStream } from 'node:fs';
 import path from 'node:path';
 import { api, requireEnv, ROOT } from '../admin.mjs';
-import { KAIKKI_URL } from './sources.mjs';
+import { KAIKKI_URL, parseLeipzig } from './sources.mjs';
 import { formsCell, gramFor, gramOk } from './gram.lib.mjs';
 
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
@@ -18,6 +19,18 @@ const DRY = process.argv.includes('--dry');
 const FILE = arg('file') || path.join(ROOT, '.data', 'kaikki', 'kaikki-de.jsonl.gz');
 const OUT = arg('out');
 const BATCH = 50;
+
+/** 뉴스 말뭉치 빈도 파일: --leipzig 또는 .data/leipzig 아래 가장 새 *-words.txt */
+function leipzigFile() {
+  if (arg('leipzig')) return arg('leipzig');
+  const dir = path.join(ROOT, '.data', 'leipzig');
+  if (!existsSync(dir)) return null;
+  const names = readdirSync(dir).filter((d) => existsSync(path.join(dir, d, `${d}-words.txt`))).sort();
+  return names.length ? path.join(dir, names.at(-1), `${names.at(-1)}-words.txt`) : null;
+}
+const LEIPZIG = leipzigFile();
+const freq = LEIPZIG ? parseLeipzig(readFileSync(LEIPZIG, 'utf8')) : null;
+console.log(LEIPZIG ? `빈도 ${path.basename(LEIPZIG)} 낱말 ${freq.size}` : '빈도 없음 → 2격은 짧은 꼴');
 
 requireEnv();
 const keys = (await api('/api/admin/keys')).items;
@@ -55,7 +68,7 @@ const rep = { lines: n, verbs: 0, verbGram: 0, verbPres: 0, verbAux: 0, sep: 0, 
 const items = [];
 for (const w of want) {
   const es = byWord.get(w.lemma.replace(/^sich\s+/, '')) ?? [];
-  const r = gramFor(es, w.lemma, w.pos);
+  const r = gramFor(es, w.lemma, w.pos, freq);
   if (w.pos === 'verb') rep.verbs++;
   else rep.nouns++;
   if (!es.some((o) => o.pos === w.pos)) {

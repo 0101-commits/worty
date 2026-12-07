@@ -48,10 +48,29 @@ export function verbGram(o) {
   return g;
 }
 
-/** 명사 한 항목 → gram(2격) 또는 null */
-export function nounGram(o) {
-  const gen = head(o, (f) => has(f, 'genitive') && !f.tags.includes('plural'));
-  return gen ? { k: 'n', gen: gen.split(/ or /)[0].trim() } : null;
+// 2격 꼴 중 덜 쓰는 꼴 꼬리표(Bauer: 표준 Bauern, 구어 Bauers → Bauern)
+const RARE_TAGS = ['informal', 'colloquial', 'archaic', 'dated', 'rare', 'obsolete', 'uncommon', 'nonstandard', 'proscribed'];
+
+/**
+ * 명사 한 항목 → gram(2격) 또는 null.
+ * 2격이 -es, -s 두 꼴이면(Antrages, Antrags) freq(뉴스 말뭉치 빈도 Map, 꼴 → 수)에서 더 자주 쓰는 꼴,
+ * 빈도가 없거나 같으면 짧은 -s 꼴(판 4 마무리, 사용자 「2격 짧은 꼴」). 그 밖(April, Aprils)은 원본 첫 꼴
+ */
+export function nounGram(o, freq) {
+  const gens = [];
+  for (const f of o.forms ?? []) {
+    if (f.source || !has(f, 'genitive') || f.tags.includes('plural') || f.tags.some((t) => RARE_TAGS.includes(t))) continue;
+    for (const a of clean(f.form).split(/ or /)) {
+      const s = a.trim();
+      if (s && !gens.includes(s)) gens.push(s);
+    }
+  }
+  if (!gens.length) return null;
+  const es = gens.find((g) => g.endsWith('es') && gens.includes(g.slice(0, -2) + 's'));
+  if (!es) return { k: 'n', gen: gens[0] };
+  const short = es.slice(0, -2) + 's';
+  const n = (x) => Number(freq?.get(x) ?? 0);
+  return { k: 'n', gen: n(es) > n(short) ? es : short };
 }
 
 /** 검색용 활용형 모음(소문자, 기본형 자신은 뺌) */
@@ -90,9 +109,9 @@ export function mergeGrams(gs, pos) {
 
 /**
  * 한 낱말의 kaikki 항목들 → { gram, forms } 또는 null.
- * pos = 앱 품사(verb · noun). 항목 여럿이 갈리면 null(비움).
+ * pos = 앱 품사(verb · noun). 항목 여럿이 갈리면 null(비움). freq = 뉴스 말뭉치 빈도(명사 2격 꼴 고르기, 없어도 됨)
  */
-export function gramFor(entries, lemma, pos) {
+export function gramFor(entries, lemma, pos, freq) {
   const want = pos === 'verb' ? 'verb' : pos === 'noun' ? 'noun' : null;
   if (!want) return null;
   const word = lemma.replace(/^sich\s+/, '');
@@ -103,7 +122,7 @@ export function gramFor(entries, lemma, pos) {
     const g = mergeGrams(es.map(verbGram), 'verb');
     return g ? { gram: g, forms } : null;
   }
-  const g = mergeGrams(es.map(nounGram), 'noun');
+  const g = mergeGrams(es.map((o) => nounGram(o, freq)), 'noun');
   if (!g && !forms.length) return null;
   return { gram: g ?? { k: 'n' }, forms };
 }
