@@ -321,7 +321,7 @@ const drill: Handler = async ({ env, url }) => {
 
 const practice: Handler = async ({ env, url }) =>
   json(
-    await practiceItems(env.DB, await loadSettings(env.DB), url.searchParams.get('scope'), clamp(intParam(url.searchParams.get('n'), 10), 1, 50), new Date(), langOf(url)),
+    await practiceItems(env.DB, await loadSettings(env.DB, langOf(url)), url.searchParams.get('scope'), clamp(intParam(url.searchParams.get('n'), 10), 1, 50), new Date(), langOf(url)),
   );
 const postPractice: Handler = async ({ req, env }) => json(await savePractice(env.DB, await readJson<PracticeResultsRequest>(req)));
 

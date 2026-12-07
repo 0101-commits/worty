@@ -499,7 +499,8 @@ export async function addEnglish(
       .first<{ id: number }>();
   const have = await enWord(db, text);
   if (have) {
-    await db.prepare('UPDATE words SET pinned = 1, memo = coalesce(memo, ?) WHERE id = ?').bind(memo, have.id).run();
+    // 모카에서 옮긴 단어(csv)는 레벨을 따른다 → 다시 넣으면 「여기서 넣은 단어」(mine)로 바꿔 레벨과 상관없이 맨 앞에 나오게
+    await db.prepare("UPDATE words SET pinned = 1, source = CASE WHEN source = 'csv' THEN 'mine' ELSE source END, memo = coalesce(memo, ?) WHERE id = ?").bind(memo, have.id).run();
     const r = await log('exists', have.id, '이미 있음');
     return { ok: true, id: Number(r?.id), duplicate: false, status: 'exists', word_id: have.id };
   }

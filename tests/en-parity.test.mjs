@@ -70,6 +70,7 @@ test('영어 넣기: 같은 표제어(대소문자 무시)면 새로 안 만들�
   assert.equal(r.body.status, 'exists');
   assert.equal(r.body.word_id, 'w0002');
   assert.equal(row(db, 'w0002').pinned, 1);
+  assert.equal(row(db, 'w0002').source, 'mine', '다시 넣은 모카 단어는 레벨과 상관없이 나온다');
   assert.equal(db.raw.prepare("SELECT count(*) AS n FROM words WHERE lang = 'en'").get().n, 3);
   const bad = await call(db, 'POST', '/api/requests?lang=en', { text: 'serendipity' });
   assert.equal(bad.status, 400);
@@ -113,6 +114,11 @@ test('영어 레벨: en.level 키(기본 C1 = 전부), 모카 단어는 레벨�
   const t = await buildToday(db, { ...s, new_per_day: 10 }, NOW, 'en');
   const fresh = t.fresh.map((i) => i.word.lemma).sort();
   assert.deepEqual(fresh, ['deadline', 'zeitgeist'], 'C1 모카 단어(perk, ubiquitous)는 빠지고 내가 넣은 C1 단어는 들어온다');
+  // 연습 보기 재료도 영어 레벨을 따른다(독일어 레벨 B1 이어도 영어 B2 단어가 나온다)
+  db.raw.prepare("UPDATE words SET gloss_ko = '마감' WHERE id = 'w0002'").run();
+  const pr = await call(db, 'GET', '/api/practice?scope=all&n=10&lang=en');
+  assert.equal(pr.status, 200);
+  assert.ok(pr.body.pool.some((x) => x.id === 'w0002'), 'B2 영어 단어가 보기 재료에 있다');
 });
 
 test('영어 빈 칸 채우기 목록과 점검 대기열(언어별)', async () => {
