@@ -50,6 +50,18 @@ test('gram.lib: 안 떨어지는 앞말, 항목이 갈리면 비움, 명사 2격
   assert.equal(gramFor([umA], 'umfahren', 'verb').gram.sep, 'um');
   const plan = { word: 'Plan', pos: 'noun', forms: [{ form: 'Planes', tags: ['genitive'] }, { form: 'Pläne', tags: ['nominative', 'plural'] }] };
   assert.deepEqual(nounGram(plan), { k: 'n', gen: 'Planes' });
+  // 판 4 마무리: 2격 -es, -s 두 꼴 → 빈도 없으면 짧은 꼴, 빈도 있으면 자주 쓰는 꼴, 구어 꼴은 뺌, 짝 아닌 두 꼴은 첫 꼴
+  const antrag = { word: 'Antrag', pos: 'noun', forms: [{ form: 'Antrages', tags: ['genitive'] }, { form: 'Antrags', tags: ['genitive'] }, { form: 'Antrages', tags: ['genitive', 'singular'], source: 'declension' }] };
+  assert.deepEqual(nounGram(antrag), { k: 'n', gen: 'Antrags' });
+  const tag = { word: 'Tag', pos: 'noun', forms: [{ form: 'Tages', tags: ['genitive'] }, { form: 'Tags', tags: ['genitive'] }] };
+  assert.equal(nounGram(tag, new Map([['Tages', 900], ['Tags', 40]])).gen, 'Tages');
+  assert.equal(nounGram(tag, new Map([['Tages', 5], ['Tags', 5]])).gen, 'Tags');
+  assert.equal(gramFor([tag], 'Tag', 'noun', new Map([['Tages', 9]])).gram.gen, 'Tages');
+  const bauer = { word: 'Bauer', pos: 'noun', forms: [{ form: 'Bauern', tags: ['genitive', 'standard'] }, { form: 'Bauers', tags: ['genitive', 'informal'] }] };
+  assert.equal(nounGram(bauer).gen, 'Bauern');
+  const april = { word: 'April', pos: 'noun', forms: [{ form: 'April', tags: ['genitive'] }, { form: 'Aprils', tags: ['genitive'] }] };
+  assert.equal(nounGram(april).gen, 'April');
+  assert.equal(nounGram({ word: 'X', pos: 'noun', forms: [{ form: 'Xes or Xs', tags: ['genitive'] }] }).gen, 'Xs');
   const r = gramFor([plan], 'Plan', 'noun');
   assert.ok(r.forms.includes('pläne'));
   assert.equal(gramFor([plan], 'Plan', 'adj'), null);

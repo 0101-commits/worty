@@ -154,7 +154,7 @@ export async function buildIndex({ kaikkiLines, daflexText, leipzigText, deckKey
     const prev = facts.get(key);
     if (o.pos === 'verb' || o.pos === 'noun') {
       const gs = grams.get(key) ?? [];
-      gs.push(o.pos === 'verb' ? verbGram(o) : nounGram(o));
+      gs.push(o.pos === 'verb' ? verbGram(o) : nounGram(o, vocab));
       grams.set(key, gs);
     }
     const en = prev?.en ?? o.senses?.find((x) => x.glosses?.length)?.glosses[0]?.slice(0, 80) ?? null;
