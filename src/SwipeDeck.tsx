@@ -97,15 +97,18 @@ function useFitHeight(ref: RefObject<HTMLElement | null>, key: string) {
     if (!el || typeof ResizeObserver === 'undefined') return
     let w = el.clientWidth
     let h = el.clientHeight
-    const ro = new ResizeObserver(() => {
-      if (el.clientWidth === w && el.clientHeight === h) return
-      w = el.clientWidth
-      h = el.clientHeight
-      setS((v) => ({ ...v, lvl: 0, n: v.n + 1 }))
+    // 칸 크기가 바뀌면 0부터, 안의 글 크기가 바뀌면(글꼴 받음, 큰 글씨, 낱말 맞춤) 지금 단계에서 다시 잰다
+    const ro = new ResizeObserver((entries) => {
+      if (entries.some((e) => e.target === el) && (el.clientWidth !== w || el.clientHeight !== h)) {
+        w = el.clientWidth
+        h = el.clientHeight
+        setS((v) => ({ ...v, lvl: 0, n: v.n + 1 }))
+      } else setS((v) => ({ ...v, n: v.n + 1 }))
     })
     ro.observe(el)
+    for (const c of Array.from(el.children)) ro.observe(c)
     return () => ro.disconnect()
-  }, [ref])
+  }, [ref, key])
   return s.lvl
 }
 
@@ -179,7 +182,7 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
   // 칩 대신 회색 글자 한 줄: 「명사, B1, 6일 만」
   const bits: ReactNode[] = [posText(word), hasLevel(word) ? word.level : '', s.text].filter(Boolean)
   if (isWeak(card)) bits.push(T.weak)
-  if (word.plural) bits.push(<span lang="de">{T.plural(word.plural)}</span>)
+  if (word.plural) bits.push(<span lang="de">{T.plural(hyphenate(word.plural))}</span>)
   const meta = (
     <p className="fc-meta">
       <span>
@@ -200,7 +203,7 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
     // 글 카드(v14 U8): 낱말 · 예문이 주인공 · 합성어 풀이
     return (
       <>
-        <div className={'fc-txt' + (tight ? ' t' + tight : '')} ref={txtRef}>
+        <div className={'fc-txt' + (tight >= 1 ? ' t1' : '') + (tight >= 2 ? ' t2' : '') + (tight >= 3 ? ' t3' : '')} ref={txtRef}>
           {/* M1: 그림 없는 낱말은 보르티가 그림 자리에(말해보카 카드처럼 위 그림 + 아래 낱말, 빈 곳 줄이기) */}
           <Emoji name={back ? 'happy' : 'think'} size={132} className="fc-txt-pic" />
           <CardWord word={word} fit />

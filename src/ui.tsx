@@ -159,17 +159,20 @@ export function WordImage({ word, className = '' }: { word: Word; className?: st
   )
 }
 
+/** 예문 속 아주 긴 낱말(16자 이상, 합성 명사)만 음절 자리에 보이지 않는 끊김 표시(12-07: 좁은 카드에서 아무 글자에서나 끊겼다) */
+const longBreaks = (s: string) => s.split(/(\s+)/).map((t) => (t.length >= 16 ? hyphenate(t) : t)).join('')
+
 /** 예문 속 단어를 굵게 — 아침 알림 빈칸과 같은 찾기 규칙(shared/cloze.ts). hit = 예문 속 낱말(분리동사는 두 조각 다 굵게) */
 export function Example({ de, lemma, hit }: { de: string; lemma: string; hit?: string | null }) {
   const spans = findAll(de, lemma, hit)
-  if (!spans.length) return <>{de}</>
+  if (!spans.length) return <>{longBreaks(de)}</>
   const out: ReactNode[] = []
   let at = 0
   spans.forEach(([s, e], k) => {
-    out.push(de.slice(at, s), <b key={k}>{de.slice(s, e)}</b>)
+    out.push(longBreaks(de.slice(at, s)), <b key={k}>{longBreaks(de.slice(s, e))}</b>)
     at = e
   })
-  out.push(de.slice(at))
+  out.push(longBreaks(de.slice(at)))
   return <>{out}</>
 }
 
