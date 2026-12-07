@@ -18,6 +18,7 @@ import { modalOpen } from './screens/Quiz.tsx'
 import { Emoji, Example, hasLevel, posText } from './ui.tsx'
 import './screens/session.css'
 import { GramLine } from './Gram.tsx'
+import { usePrefs } from './studyPrefs.ts'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
@@ -141,6 +142,7 @@ export function SpeakButton({ text, lang = 'de' }: { text: string; lang?: Lang }
  * back = 단어 바로 아래 뜻 · 합성어 풀이 · 예문(단어 강조) · 번역. 소개 카드도 뒷면을 쓴다
  */
 export function CardFace({ item: { word, card }, back }: { item: DeckItem; back: boolean }) {
+  const prefs = usePrefs()
   const s = sinceLabel(card)
   const [broken, setBroken] = useState(false)
   const pic = word.image && !broken
@@ -182,7 +184,7 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
         </div>
         <div className="fc-body">
           <PartsLine parts={word.parts} />
-          {back && <GramLine word={word} className="gm-line fc-gram" />}
+          {back && prefs.showGram && <GramLine word={word} className="gm-line fc-gram" />}
           {meta}
         </div>
       </>
@@ -196,7 +198,7 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
         <CardWord word={word} className={back ? 'sm' : ''} fit />
         {mean}
         {back && <PartsLine parts={word.parts} />}
-        {back && <GramLine word={word} className="gm-line fc-gram" />}
+        {back && prefs.showGram && <GramLine word={word} className="gm-line fc-gram" />}
         {word.example_de && (
           <p className="fc-ex">
             <span lang="de">
@@ -264,7 +266,7 @@ export function SwipeDeck({ cards, onGrade, onUndo }: Props) {
       <div className="ss-bar">
         <div className="ss-bar-in">
           {flipped ? (
-            <OxBar onX={() => ctl.current?.commit(OX_RATING.x)} onO={() => ctl.current?.commit(OX_RATING.o)} disabled={!top} />
+            <OxBar words onX={() => ctl.current?.commit(OX_RATING.x)} onO={() => ctl.current?.commit(OX_RATING.o)} disabled={!top} />
           ) : (
             <Button fullWidth size="large" onClick={flip} disabled={!top}>
               {T.showBack}

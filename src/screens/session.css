@@ -731,3 +731,69 @@ mark.hit { background: var(--hl-bg); color: var(--hl); }
 .ss-flip .fc-pic img { object-fit: cover; }
 .ss-flip .fc-pic + .fc-body { flex: 1 1 auto; align-content: center; }
 .fc-txt-pic { width: min(180px, 46%); height: auto; }
+
+/* ── 판 4 과제 19(산타 참고): 답한 뒤 정답, 오답 띠 + 아래 고정 「다음」 ── */
+.q-verdict {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 12px;
+  border-left: 4px solid currentColor;
+}
+.q-verdict.ok {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+.q-verdict.ng {
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+}
+.q-verdict .q-verdict-gl,
+.q-verdict .q-why {
+  color: var(--g90);
+}
+.q-next {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  max-width: none;
+  padding: var(--sp-3) max(var(--sp-4), calc((100vw - 480px) / 2 + var(--sp-4))) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+  background: var(--g0);
+  border-top: 1px solid var(--g10);
+}
+.practice-page.page,
+.q-page.page {
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+.ss-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ss-cards li {
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-3) var(--sp-2);
+  border-radius: 12px;
+  background: var(--g0);
+  border: 1px solid var(--g10);
+}
+.ss-cards b {
+  font-size: var(--fs-h2, 24px);
+  font-weight: 800;
+  color: var(--g90);
+}
+.ss-cards span {
+  font-size: var(--fs-sm);
+  color: var(--g70);
+}
+.ss-cards .o b {
+  color: var(--ok-ink);
+}
+.ss-cards .x b {
+  color: var(--bad-ink);
+}

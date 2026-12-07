@@ -1,5 +1,6 @@
 // 관사(오늘 › 연습 › 관사, B5): der · die · das 만 빠르게. 1분 또는 20개. 틀린 단어는 끝에 모아 보여 준다.
 // 일정(FSRS)은 안 바꾼다(D5). 순위표 없음(개인용).
+import { StudySettings } from '../StudySheet.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Skeleton } from '../k/index.tsx'
 import type { DeckItem } from '../../shared/api.ts'
@@ -22,7 +23,7 @@ export default function Artikel() {
   const r = useAsync(() => api.artikel(COUNT), [round])
   return (
     <>
-      <Top title={MODE_NAME.artikel} back="/today" />
+      <Top title={MODE_NAME.artikel} back="/today" extra={<StudySettings where="quiz" />} />
       <main className="page q-page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />

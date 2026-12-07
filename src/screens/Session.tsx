@@ -7,6 +7,7 @@ import { BottomSheet, Button, IconButton, ProgressBar, Skeleton, TextField } fro
 import { IconClose, IconFlipBackward, IconMore } from '../k/icons.tsx'
 import type { DeckItem, PoolWord, PracticeResultsRequest, PracticeScope, Rating } from '../../shared/api.ts'
 import { api, errorText, sendReviews } from '../api.ts'
+import { StudySettings } from '../StudySheet.tsx'
 import { deckReducer, initDeck, remaining } from '../deck.ts'
 import { useAsync } from '../hooks.ts'
 import { linkTo, navigate, useRoute } from '../router.ts'
@@ -87,7 +88,7 @@ export default function Session() {
   )
 }
 
-function SessionHead({ value, count, pos, onUndo, onMenu }: { value: number; count: string; pos?: number; onUndo?: () => void; onMenu?: () => void }) {
+function SessionHead({ value, count, pos, onUndo, onMenu, settings }: { value: number; count: string; pos?: number; onUndo?: () => void; onMenu?: () => void; settings?: 'card' | 'quiz' }) {
   return (
     <header className="ss-head">
       <IconButton aria-label={T.sessionClose} onClick={() => navigate('/today')}>
@@ -103,6 +104,7 @@ function SessionHead({ value, count, pos, onUndo, onMenu }: { value: number; cou
           <IconFlipBackward />
         </IconButton>
       )}
+      {settings && <StudySettings where={settings} />}
       {onMenu && (
         <IconButton aria-label={T.menu} onClick={onMenu}>
           <IconMore />
@@ -267,6 +269,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
     const wrongIds = new Set(s.pending.filter((p) => p.rating === 1).map((p) => p.word_id))
     const wrong = [...new Map(s.queue.filter((it) => wrongIds.has(it.word.id)).map((it) => [it.word.id, it] as const)).values()]
     const ox = c
+    const seen = new Set(s.pending.map((p) => p.word_id)).size
     return (
       <div className="ss">
         <SessionHead value={1} count="" />
@@ -274,21 +277,28 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
           <section className="ss-end">
             <Emoji name={ox.x <= ox.o / 4 ? 'happy' : 'study'} size={104} />
             <h1>{total === 0 ? (today ? T.planEmpty : T.moreEmpty) : today ? T.planDone : T.sessionMore}</h1>
+            {/* 판 4 과제 19(산타 참고): 수를 카드로 나눈다 — 맞힘, 틀림, 본 단어 */}
             {s.pending.length > 0 && (
-              <p className="ss-ox" aria-label={`${T.srO} ${ox.o}, ${T.srX} ${ox.x}`}>
-                <span className="o">
-                  {T.o} <b className="num">{ox.o}</b>
-                </span>
-                <span className="x">
-                  {T.x} <b className="num">{ox.x}</b>
-                </span>
-              </p>
+              <ul className="ss-cards" aria-label={`${T.srO} ${ox.o}, ${T.srX} ${ox.x}, 본 단어 ${seen}`}>
+                <li className="o">
+                  <b className="num">{ox.o}</b>
+                  <span>맞힘</span>
+                </li>
+                <li className="x">
+                  <b className="num">{ox.x}</b>
+                  <span>틀림</span>
+                </li>
+                <li>
+                  <b className="num">{seen}</b>
+                  <span>본 단어</span>
+                </li>
+              </ul>
             )}
             {skipped > 0 && today && <p className="small muted center">{T.sessionLeft(skipped)}</p>}
-            {!today && wrong.length > 0 && (
+            {wrong.length > 0 && (
               <div className="pgloss">
                 <p className="small muted">
-                  틀린 단어 {wrong.length}개. {T.practiceNote}
+                  틀린 단어 {wrong.length}개. {today ? '곧 다시 나와요.' : T.practiceNote}
                 </p>
                 {wrong.map((it) => (
                   <a key={it.word.id} className="kv" {...linkTo('/word/' + it.word.id)}>
@@ -332,6 +342,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
         pos={s.index + 1}
         onUndo={ans ? undoAnswer : undoable && s.history ? undo : undefined}
         onMenu={single ? () => setMenu(true) : undefined}
+        settings={step.kind === 'flip' ? 'card' : 'quiz'}
       />
       <main className={'page ss-page' + (step.kind === 'flip' ? ' ss-flip' : '')} data-step={step.kind}>
         {step.kind === 'flip' ? (

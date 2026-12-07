@@ -5,6 +5,7 @@ import { parseWordsParams } from '../wordsFilter.ts'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Button, Skeleton } from '../k/index.tsx'
 import type { DeckItem, DrillScope, WordsQuery } from '../../shared/api.ts'
+import { StudySettings } from '../StudySheet.tsx'
 import { api, errorText } from '../api.ts'
 import { deckReducer, initDeck, shuffle } from '../deck.ts'
 import { useAsync } from '../hooks.ts'
@@ -37,7 +38,7 @@ export default function Drill() {
   const r = useAsync(() => load(route.query), [key, round])
   return (
     <>
-      <Top title={r.data ? `${MODE_NAME.swipe} · ${r.data.title}` : MODE_NAME.swipe} back="/today" />
+      <Top title={r.data ? `${MODE_NAME.swipe} · ${r.data.title}` : MODE_NAME.swipe} back="/today" extra={<StudySettings where="card" />} />
       <main className="page ss-page ss-flip">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
