@@ -279,6 +279,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
             {filtered && dq && lang === 'de' && (
               <Button
                 size="small"
+                className="k-btn-wrap"
                 onClick={() => {
                   setAddText(dq)
                   setAddOpen(true)

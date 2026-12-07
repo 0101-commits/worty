@@ -731,6 +731,16 @@ mark.hit { background: var(--hl-bg); color: var(--hl); }
 .ss-flip .fc-pic img { object-fit: cover; }
 .ss-flip .fc-pic + .fc-body { flex: 1 1 auto; align-content: center; }
 .fc-txt-pic { width: min(180px, 46%); height: auto; }
+/* 12-07: 글 카드가 카드보다 길면 한 단계씩 줄인다(SwipeDeck useFitHeight). 1 보르티, 안내 숨김 · 2 글씨 작게 · 3 위부터, 예문 3줄 */
+.fc-txt.t1 .fc-txt-pic, .fc-txt.t1 .fc-txt-hint { display: none; }
+.fc-txt.t2 .fc-word { font-size: var(--fs-h1); }
+.fc-txt.t2 .fc-mean { font-size: var(--fs-h3); }
+.fc-txt.t2 .fc-txt-ex { margin-top: 0; font-size: var(--fs-body); }
+.fc-txt.t3 { justify-content: flex-start; }
+.fc-txt.t3 .fc-word { font-size: var(--fs-h2); }
+.fc-txt.t3 .fc-txt-ex { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* 자동 듣기 카드는 밀지 않는 한 장 — 칸 높이를 글에 맞춘다(전에는 0 으로 접혀 낱말 위가 잘렸다) */
+.ss-flip .ap-card .fc-txt { flex: 0 0 auto; }
 
 /* ── 판 4 과제 19(산타 참고): 답한 뒤 정답, 오답 띠 + 아래 고정 「다음」 ── */
 .q-verdict {

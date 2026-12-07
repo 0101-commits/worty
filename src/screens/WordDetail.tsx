@@ -142,7 +142,7 @@ function Body({ d, reload, menu, onMenuClose }: { d: WordDetailResponse; reload:
       </div>
 
       {/* ⋯: 제외(풀기) · 수정 요청. 수정 요청 창(dialog)은 시트 안에 있어 시트를 연 채로 뜬다 */}
-      <BottomSheet open={menu} onClose={onMenuClose} title={<span lang={w.lang === 'en' ? 'en' : 'de'}>{w.lemma}</span>}>
+      <BottomSheet open={menu} onClose={onMenuClose} title={<Lemma word={w} />}>
         <ul className="k-list">
           <li>
             <button type="button" className="k-row wdt-menu-row" disabled={busy} onClick={toggleSuspend}>

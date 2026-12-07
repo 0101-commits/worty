@@ -43,7 +43,8 @@
 .wd-w .art { font-size: 1em; }
 .wd-hit { font-size: 13px; color: var(--g70); }
 .wd-hit b { font-weight: 600; color: var(--prefix); }
-.wd-m { font-size: var(--fs-body); line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 뜻은 두 줄까지(12-07: 한 줄 말줄임이면 긴 표현 뜻이 320 폭에서 반만 보였다). 넘는 뜻은 상세에서 */
+.wd-m { font-size: var(--fs-body); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .wd-meta { font-size: var(--fs-sm); color: var(--g60); }
 
 /* ⋯ 시트: 항목 줄(값은 회색 오른쪽 + ›) · 바로가기 켜짐 ✓ */
@@ -127,7 +128,7 @@
 .wd-weak-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 52px; border-bottom: 1px solid var(--g10); color: inherit; text-decoration: none; }
 .wd-weak-list li:last-child .wd-weak-row { border-bottom: 0; }
 .wd-weak-w { display: grid; min-width: 0; }
-.wd-weak-m { font-size: var(--fs-sm); color: var(--g60); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wd-weak-m { font-size: var(--fs-sm); color: var(--g60); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .wd-weak-x { flex: none; color: var(--bad-ink); }
 .wd-cover { flex: none; align-self: center; width: 96px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: var(--g10); cursor: pointer; }
 .wd-cover:active { background: var(--g20); }

@@ -1,6 +1,7 @@
 // Worty × KRDS 부품(v11). montage 를 걷어내며 화면 코드가 쓰던 이름·속성은 그대로 받는다(옛 화면도 KRDS 로 보이게).
 // 새 화면은 아래쪽 「새 부품」(Card · StepIndicator · ProgressBar · BottomSheet · OxBar)을 쓴다.
 import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { IconClose, IconSearch } from './icons.tsx'
 import './tokens.css'
 import './k.css'
@@ -238,7 +239,8 @@ export function StepIndicator({ steps, current }: { steps: string[]; current: nu
   )
 }
 
-/** 바텀시트(KRDS 모바일). 열려 있으면 바깥 누르기·Esc 로 닫힘 */
+/** 바텀시트(KRDS 모바일). 열려 있으면 바깥 누르기·Esc 로 닫힘.
+ *  body 로 바로 그린다(12-07): 위 막대(.top, sticky z 20) 안에서 열면 시트가 그 쌓임 안에 갇혀 세션 아래 고정 막대(z 25)가 시트 아래쪽을 덮었다 */
 export function BottomSheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -249,14 +251,15 @@ export function BottomSheet({ open, onClose, title, children }: { open: boolean;
     return () => document.removeEventListener('keydown', k)
   }, [open, onClose])
   if (!open) return null
-  return (
+  return createPortal(
     <div className="k-sheet-wrap" onClick={onClose}>
       <div className="k-sheet" role="dialog" aria-modal="true" tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()}>
         <span className="k-sheet-grip" aria-hidden="true" />
         {title ? <div className="k-sheet-title">{title}</div> : null}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
