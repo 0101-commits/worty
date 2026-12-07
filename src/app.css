@@ -131,7 +131,7 @@ code {
   z-index: 30;
   background: #fff;
   border-top: 1px solid var(--line2);
-  padding-bottom: env(safe-area-inset-bottom);
+  /* 홈 막대 여백은 안쪽 .k-tabbar 가 한 번만 둔다(두 번 두면 아이폰에서 탭 칸이 눌려 아이콘이 윗줄에 붙었다) */
 }
 .tabbar > * {
   max-width: 480px;

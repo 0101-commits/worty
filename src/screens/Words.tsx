@@ -98,6 +98,19 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
   useEffect(() => {
     api.wordsCounts(kind).then(setCounts, () => setCounts(null))
   }, [kind])
+  // 자주 틀린 단어 위 3개(잊은 횟수 많은 순)
+  const [weakTop, setWeakTop] = useState<DeckItem[] | null>(null)
+  useEffect(() => {
+    if (!counts?.weak) return setWeakTop(null)
+    let live = true
+    api.words({ weak: 1, sort: 'weak', kind, size: 3, no_total: 1 }).then(
+      (r) => live && setWeakTop(r.items),
+      () => live && setWeakTop(null),
+    )
+    return () => {
+      live = false
+    }
+  }, [counts?.weak, kind])
 
   useEffect(() => {
     let live = true
@@ -179,6 +192,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
           aria-label={expr ? '표현 검색' : '단어 검색'}
         />
         {/* 판 4 과제 17: 단어 | 표현 글자 탭. 표현 = 기사에서 저장한 표현 + 띄어쓰기가 있는 단어(품사 표현) */}
+        <div className="wd-tabsrow">
         <SegmentedControl size="small" value={expr ? 'expr' : 'words'} onValueChange={(v) => navigate(v === 'expr' ? '/expressions' : '/words')} aria-label="단어, 표현">
           <SegmentedControlItem value="words">단어</SegmentedControlItem>
           <SegmentedControlItem value="expr">표현</SegmentedControlItem>
@@ -194,6 +208,36 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
             aria-label="뜻 가리기"
           />
         </label>
+        </div>
+        {/* 자주 틀린 단어(기록에서 옮김, 사용자 12-07): 잊은 횟수 많은 3개 + 모두 보기 + 모아서 연습. 거르거나 찾는 중엔 숨김 */}
+        {!filtered && counts && counts.weak > 0 && weakTop && weakTop.length > 0 && (
+          <section className="wd-weak" aria-labelledby="wd-weak-h">
+            <div className="wd-weak-head">
+              <h2 id="wd-weak-h">
+                자주 틀린 {expr ? '표현' : '단어'} <span className="num">{num(counts.weak)}</span>
+              </h2>
+              <button type="button" className="wd-weak-all" onClick={() => set({ weak: true })}>
+                모두 보기
+              </button>
+            </div>
+            <ul className="wd-weak-list">
+              {weakTop.map((it) => (
+                <li key={it.word.id}>
+                  <a className="wd-weak-row" {...linkTo('/word/' + it.word.id)}>
+                    <span className="wd-weak-w">
+                      <Lemma word={it.word} />
+                      {!prefs.hideMeaning && <span className="wd-weak-m">{it.word.gloss_ko}</span>}
+                    </span>
+                    <b className="wd-weak-x num">X {it.card.lapses}</b>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <Button variant="outlined" color="primary" fullWidth onClick={() => navigate('/drill?' + practiceParams({ ...EMPTY_FILTER, weak: true }, Math.min(counts.weak, PRACTICE_MAX), kind))}>
+              모아서 연습
+            </Button>
+          </section>
+        )}
         {fresh && filtered && (
           <div className="wd-bar">
             <span className="wd-bar-t">

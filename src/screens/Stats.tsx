@@ -1,12 +1,10 @@
-// 기록(v11): 이번 주 한 줄 요약 → 이달 달력 → 자주 틀린 단어 → 복습 예정 → 진도
-import { Button, Card, ProgressBar, Skeleton } from '../k/index.tsx'
+// 기록(v11): 이번 주 한 줄 요약 → 이달 달력 → 복습 예정 → 진도. 자주 틀린 단어는 단어 화면으로 옮김(사용자 12-07)
+import { Card, ProgressBar, Skeleton } from '../k/index.tsx'
 import type { RecordsResponse } from '../../shared/api.ts'
 import { api } from '../api.ts'
 import { fmtDay, num } from '../format.ts'
 import { useAsync } from '../hooks.ts'
-import { linkTo, navigate } from '../router.ts'
-import { EMPTY_FILTER, practiceParams } from '../wordsFilter.ts'
-import { ErrorBox, LEVELS, LevelBadge, Lemma, Top } from '../ui.tsx'
+import { ErrorBox, LEVELS, LevelBadge, Top } from '../ui.tsx'
 import { LANG_NAME, useLang } from '../lang.ts'
 import './stats.css'
 
@@ -54,32 +52,6 @@ function Body({ d }: { d: RecordsResponse }) {
           <span className="small muted">{num(d.month.days.reduce((a, x) => a + x.count, 0))}장</span>
         </div>
         <Calendar days={d.month.days} />
-      </Card>
-
-      <Card>
-        <h3>자주 틀린 단어</h3>
-        {d.weak.length === 0 ? (
-          <p className="small muted">아직 자주 틀린 단어가 없어요.</p>
-        ) : (
-          <>
-            <ul className="st-weak">
-              {d.weak.map((w) => (
-                <li key={w.id}>
-                  <a className="st-weak-row" {...linkTo('/word/' + w.id)}>
-                    <span className="st-weak-w">
-                      <Lemma word={w} />
-                      <span className="st-weak-m">{w.gloss_ko}</span>
-                    </span>
-                    <b className="st-x">X {w.x}</b>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <Button variant="outlined" color="primary" fullWidth onClick={() => navigate('/drill?' + practiceParams({ ...EMPTY_FILTER, weak: true }, 10))}>
-              모아서 연습
-            </Button>
-          </>
-        )}
       </Card>
 
       <Card>

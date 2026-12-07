@@ -80,7 +80,7 @@
 .k-top-end { justify-content: flex-end; }
 
 /* 아래 탭 */
-.k-tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: var(--nav-h); background: var(--g0); border-top: 1px solid #ECEDF3; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.k-tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); background: var(--g0); border-top: 1px solid #ECEDF3; padding-bottom: env(safe-area-inset-bottom, 0px); }
 .k-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--g50); font-size: var(--fs-xs); font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .k-tab { color: var(--tab-off); }
 .k-tab.on { color: var(--p50); font-weight: 700; }

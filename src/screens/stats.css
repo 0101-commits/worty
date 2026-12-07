@@ -22,12 +22,6 @@
 .st-cal i.l3 { background: var(--p20); color: var(--p70); }
 .st-cal i.l4 { background: var(--p50); color: #fff; }
 
-.st-weak { list-style: none; margin: 0; padding: 0; display: grid; }
-.st-weak-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 52px; border-bottom: 1px solid var(--g10); color: inherit; text-decoration: none; }
-.st-weak li:last-child .st-weak-row { border-bottom: 0; }
-.st-weak-w { display: grid; min-width: 0; }
-.st-weak-m { font-size: var(--fs-sm); color: var(--g60); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.st-x { flex: none; color: var(--bad-ink); font-variant-numeric: tabular-nums; }
 
 .st-fc { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; }
 .st-fc-col { display: grid; justify-items: center; gap: 4px; }
