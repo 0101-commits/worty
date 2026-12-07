@@ -1,4 +1,4 @@
-// 오늘 화면(D2 홈 A 「단어장 첫 화면」, 2026-12-03): 큰 제목 「독일어 ▾」(언어 시트) → 요약 두 줄 → 오늘 볼 단어 줄 → 아래 고정 「시작」 하나 →
+// 오늘 화면(D2 홈 A 「단어장 첫 화면」, 2026-12-03 · 판 4 2026-12-07 위 막대 언어 토글, 제목 줄 없음): 요약 두 줄 → 오늘 볼 단어 줄 → 아래 고정 「시작」 하나 →
 // 그 밖(복습만 · 이번 주 · 오늘의 기사 · 표현 복습 · +10개 · 연습)은 목록 아래 줄로.
 // 오늘 몫 = 오늘 학습일(04:00 경계)이 끝나기 전에 마감되는 복습 + 아침에 정한 새 단어 — 세션은 #/session 에서 한 번에.
 import { useCallback, useEffect, useState } from 'react'
@@ -12,7 +12,7 @@ import { MODES } from '../practice.ts'
 import { linkTo, navigate, useRoute } from '../router.ts'
 import { EXPR_PER_DAY, minutesFor, orderToday, todayCounts } from '../session.ts'
 import { MODE_NAME, T } from '../text.ts'
-import { CountUp, Emoji, ErrorBox, LangSheet, LangSwitch, Lemma, SpeakIcon, Top, useToaster } from '../ui.tsx'
+import { CountUp, Emoji, ErrorBox, Lemma, SpeakIcon, Top, useToaster } from '../ui.tsx'
 import { LANG_NAME, getLang, tl, useLang } from '../lang.ts'
 import { articleApi } from '../articles.ts'
 import { statusText } from './Read.tsx'
@@ -32,22 +32,15 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
   const today = useAsync(async () => ({ lang, t: await (first ? new Promise<TodayResponse>(() => {}) : api.today()) }), [lang])
   const [sheet, setSheet] = useState(false)
   const closeSheet = useCallback(() => setSheet(false), [])
-  const [langOpen, setLangOpen] = useState(false)
-  const closeLang = useCallback(() => setLangOpen(false), [])
   // 언어를 바꾼 직후엔 옛 언어 몫을 감춘다
   const d = today.data?.lang === lang ? today.data.t : undefined
   // 영어 단어가 하나도 없으면 첫 사용 빈 화면(넣는 길은 2단계)
   const noWords = lang === 'en' && d?.lang_words === 0
   return (
     <>
-      <Top title="" actions />
+      <Top title="" actions lang />
       <main className="page td">
-        <h1 className="k-ltitle">
-          <button type="button" className="k-ltitle-btn" data-lang-title aria-haspopup="dialog" aria-label={`공부할 언어, ${LANG_NAME[lang]}`} onClick={() => setLangOpen(true)}>
-            {LANG_NAME[lang]}
-            <IconChevronDown size={24} />
-          </button>
-        </h1>
+        <h1 className="sr-only">오늘, {LANG_NAME[lang]}</h1>
         <PushAsk />
         {/* M1 말해보카 홈(F3): 연속 학습 카드 → 오늘 공부 큰 카드 → 기사, 더 하기 줄 */}
         <StreakCard doneToday={(d?.plan.done ?? 0) > 0} />
@@ -85,7 +78,6 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
           )}
         </ul>
       </main>
-      <LangSheet open={langOpen} onClose={closeLang} />
       <PracticeSheet open={sheet} studiedToday={(d?.plan.done ?? 0) > 0} onClose={closeSheet} />
     </>
   )
@@ -239,9 +231,12 @@ function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: 
   }
   const reviewOnlyRow = (
     <ul className="k-list">
-      <li className="k-row td-switch">
-        <span className="k-row-main">{T.reviewOnly}</span>
-        <Switch aria-label={T.reviewOnly} checked={reviewOnly} onCheckedChange={(on) => void setReviewOnly(on)} />
+      {/* 판 4 문제 ④: 스위치는 줄 전체를 누른다(label 이 안의 스위치 단추를 누름) */}
+      <li>
+        <label className="k-row td-switch">
+          <span className="k-row-main">{T.reviewOnly}</span>
+          <Switch aria-label={T.reviewOnly} checked={reviewOnly} onCheckedChange={(on) => void setReviewOnly(on)} />
+        </label>
       </li>
     </ul>
   )
@@ -405,7 +400,6 @@ function PracticeSheet({ open, studiedToday, onClose }: { open: boolean; studied
     <BottomSheet open={open} onClose={close} title={entry ? MODE_NAME[entry.key] : T.practiceTitle}>
       {!entry ? (
         <>
-        <LangSwitch />
         <ul className="td-modes">
           {/* 관사 연습은 독일어 전용 */}
           {ENTRIES.filter((e) => lang === 'de' || e.key !== 'artikel').map((e) => (

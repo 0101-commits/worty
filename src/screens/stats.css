@@ -27,7 +27,7 @@
 .st-weak li:last-child .st-weak-row { border-bottom: 0; }
 .st-weak-w { display: grid; min-width: 0; }
 .st-weak-m { font-size: var(--fs-sm); color: var(--g60); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.st-x { flex: none; color: var(--bad-50); font-variant-numeric: tabular-nums; }
+.st-x { flex: none; color: var(--bad-ink); font-variant-numeric: tabular-nums; }
 
 .st-fc { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; }
 .st-fc-col { display: grid; justify-items: center; gap: 4px; }

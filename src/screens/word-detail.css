@@ -2,7 +2,7 @@
 .wdt { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); text-align: center; }
 .wdt-img { display: block; width: 100%; max-width: 360px; aspect-ratio: 4 / 3; max-height: 300px; object-fit: contain; margin-bottom: var(--sp-2); }
 .wdt-lemma { font-size: var(--fs-h1); line-height: 1.25; overflow-wrap: anywhere; hyphens: manual; max-width: 100%; }
-.wdt-lemma .art { font-size: 0.66em; }
+.wdt-lemma .art { font-size: 1em; }
 .wdt-sub { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--g60); overflow-wrap: anywhere; }
 .wdt-mean { margin: var(--sp-2) 0 0; font-size: var(--fs-h3); font-weight: 700; line-height: 1.45; }
 .wdt-parts { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--g60); }

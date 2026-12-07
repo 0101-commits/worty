@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { hyphenate } from './hyphen.ts'
 import { animate } from 'motion/react'
-import { BottomSheet, Button, ContentBadge, IconButton, SegmentedControl, SegmentedControlItem, TopNavigation, TopNavigationButton, useRegionStore, type ThemeColorsToken } from './k/index.tsx'
-import { IconBell, IconCheck, IconChevronLeft, IconMinus, IconPlus, IconSetting, IconSpeaker } from './k/icons.tsx'
+import { Button, ContentBadge, IconButton, TopNavigation, TopNavigationButton, useRegionStore, type ThemeColorsToken } from './k/index.tsx'
+import { IconBell, IconChevronLeft, IconMinus, IconPlus, IconSetting, IconSpeaker } from './k/icons.tsx'
 import { speak } from './tts.ts'
-import type { Lang, Level, Pos, Word } from '../shared/api.ts'
+import type { Level, Pos, Word } from '../shared/api.ts'
 import { LANG_NAME, setLang, useLang } from './lang.ts'
 import { imgSrc } from './api.ts'
 import { article } from './format.ts'
@@ -32,8 +32,8 @@ export function useToaster() {
   )
 }
 
-/** 위 막대: 제목 + (뒤로) + (받은편지함 · 설정) */
-export function Top({ title, back, actions = false, extra }: { title: ReactNode; back?: string; actions?: boolean; extra?: ReactNode }) {
+/** 위 막대: 제목 + (뒤로 또는 언어 토글) + (받은편지함 · 설정). lang = 네 탭 화면(오늘, 읽기, 단어, 기록)의 왼쪽 언어 토글(판 4 J1) */
+export function Top({ title, back, actions = false, extra, lang = false }: { title: ReactNode; back?: string; actions?: boolean; extra?: ReactNode; lang?: boolean }) {
   return (
     <div className="top">
       <TopNavigation
@@ -42,6 +42,8 @@ export function Top({ title, back, actions = false, extra }: { title: ReactNode;
             <TopNavigationButton aria-label="뒤로" onClick={() => goBack(back)}>
               <IconChevronLeft />
             </TopNavigationButton>
+          ) : lang ? (
+            <LangToggle />
           ) : undefined
         }
         trailingContent={
@@ -103,45 +105,17 @@ export function WeakBadge() {
   )
 }
 
-/** 오늘 · 단어 · 연습 화면 위 언어 고르기(v15 L2) */
-export function LangSwitch() {
+/** 위 막대 언어 토글(판 4 J1 「독일어 | 영어」 글자 두 칸): 보이는 알약 34, 누르는 칸 44. 누르면 바로 바뀌고 기기에 저장 */
+export function LangToggle() {
   const lang = useLang()
   return (
-    <SegmentedControl size="small" value={lang} onValueChange={(v) => setLang(v as Lang)} aria-label="공부할 언어">
+    <div className="k-ltog" role="radiogroup" aria-label="공부할 언어" data-lang-toggle>
       {(['de', 'en'] as const).map((l) => (
-        <SegmentedControlItem key={l} value={l}>
-          {LANG_NAME[l]}
-        </SegmentedControlItem>
+        <button key={l} type="button" role="radio" aria-checked={lang === l} className={lang === l ? 'on' : undefined} onClick={() => setLang(l)}>
+          <span>{LANG_NAME[l]}</span>
+        </button>
       ))}
-    </SegmentedControl>
-  )
-}
-
-/** 언어 고르기 바텀시트(D2 S3): 큰 제목 옆 ▾ 를 누르면 뜬다. 오늘 · 단어 화면이 같이 쓴다 */
-export function LangSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const lang = useLang()
-  return (
-    <BottomSheet open={open} onClose={onClose} title="공부할 언어">
-      <ul className="k-list" role="radiogroup" aria-label="공부할 언어">
-        {(['de', 'en'] as const).map((l) => (
-          <li key={l}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={lang === l}
-              className={'k-row lang-opt' + (lang === l ? ' on' : '')}
-              onClick={() => {
-                setLang(l)
-                onClose()
-              }}
-            >
-              <span className="k-row-main">{LANG_NAME[l]}</span>
-              {lang === l && <IconCheck className="k-row-end" aria-hidden />}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </BottomSheet>
+    </div>
   )
 }
 

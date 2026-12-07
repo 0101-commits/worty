@@ -59,7 +59,7 @@ export default function Read() {
   if (lang === 'en')
     return (
       <>
-        <Top title="읽기" actions />
+        <Top title="읽기" actions lang />
         <main className="page read-home">
           <div className="empty">
             <Emoji name="study" size={120} />
@@ -72,7 +72,7 @@ export default function Read() {
     )
   return (
     <>
-      <Top title="읽기" actions />
+      <Top title="읽기" actions lang />
       <main className="page read-home">
         {err ? <ErrorBox error={err} onRetry={() => setBoot((b) => b + 1)} /> : null}
         {!t && !err ? <Skeleton height={190} radius={12} /> : null}
