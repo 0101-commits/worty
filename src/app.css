@@ -1109,3 +1109,17 @@ summary {
 .gm-pres td { padding: 4px 6px; width: 50%; white-space: nowrap; }
 .gm-person { display: inline-block; min-width: 4.6em; color: var(--g60); font-size: var(--fs-xs); }
 .wdt-memo { margin: 8px 0 0; white-space: pre-line; font-size: var(--fs-sm); color: var(--g80); background: var(--gram-bg); border-radius: var(--r-lg); padding: 8px 12px; }
+
+/* ── 판 4 과제 20: 학습 설정 시트(줄 52, 줄 전체가 누르는 곳) ── */
+.st-list .st-row { min-height: 52px; cursor: pointer; }
+.st-pick { cursor: default; }
+.st-opts { display: inline-flex; gap: 4px; }
+.st-opt {
+  min-width: 52px; min-height: 44px; padding: 0 10px; border: 1px solid var(--g20); border-radius: 10px;
+  background: var(--g0); color: var(--g80); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+}
+.st-opt.on { border-color: var(--p50); background: var(--p5); color: var(--p70); }
+.st-gear { color: var(--g70); }
+/* 글자 크게(카드, 문제) */
+.big-text .fc-mean, .big-text .pde, .big-text .pline, .big-text .fc-txt-ex { font-size: 1.15em; }
+.big-text .wd-w, .big-text .wd-m { font-size: 1.1em; }

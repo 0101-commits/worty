@@ -9,7 +9,7 @@ import type { LookupItem, RequestStatus, WordRequestItem } from '../shared/api.t
 import { REQ_TEXT } from '../shared/request.ts'
 import { stripArticle } from '../shared/search.ts'
 import { genLine, partsLine } from '../shared/gram.ts'
-import { api, errorText } from './api.ts'
+import { ApiError, api, errorText } from './api.ts'
 import { linkTo } from './router.ts'
 import { useToaster } from './ui.tsx'
 import { setLang, useLang } from './lang.ts'
@@ -31,6 +31,14 @@ function pickBase(items: LookupItem[]): { item: LookupItem | null; many?: string
 /** 단어 칸 글 → 찾을 꼴(관사 떼고 두 조각 이음) */
 const lookForm = (w: string) => stripArticle(w.replace(/\s*(?:…|\.{2,})\s*/g, ' ')).trim()
 
+// 판 4 ✦: Worker 에 Gemini 열쇠가 있나(한 번 물어 기억). 없거나 못 물으면 단추를 숨긴다
+let fillOn: boolean | null = null
+const FILL_ERR: Record<string, string> = {
+  no_key: 'AI 열쇠가 없어 채울 수 없어요.',
+  ai_busy: '지금 AI가 바빠요. 잠시 뒤 다시 눌러 주세요.',
+  ai_failed: 'AI가 답을 못 줬어요. 직접 써 주세요.',
+}
+
 export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { open: boolean; onClose: () => void; initialWord?: string; initialUrl?: string }) {
   const lang = useLang()
   const [word, setWord] = useState(initialWord)
@@ -38,6 +46,8 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
   const [url, setUrl] = useState(initialUrl)
   const [memo, setMemo] = useState('')
   const [busy, setBusy] = useState(false)
+  const [aiOn, setAiOn] = useState(fillOn === true)
+  const [filling, setFilling] = useState(false)
   const [list, setList] = useState<WordRequestItem[] | null>(null)
   const [match, setMatch] = useState<{ form: string; item: LookupItem | null; many?: string[] } | null>(null)
   const toast = useToaster()
@@ -46,6 +56,16 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
   useEffect(() => {
     if (open && list === null) load()
   }, [open, list])
+  useEffect(() => {
+    if (!open || fillOn !== null) return
+    api.fillInfo().then(
+      (r) => {
+        fillOn = r.enabled
+        setAiOn(r.enabled)
+      },
+      () => setAiOn(false),
+    )
+  }, [open])
   useEffect(() => {
     if (!open) return
     first.current?.focus()
@@ -101,6 +121,24 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
       setBusy(false)
     }
   }
+  // ✦: 빈 칸(뜻, 설명)만 채운다. 써 둔 글은 그대로. 저장은 사용자가
+  const fill = async () => {
+    setFilling(true)
+    try {
+      const x = await api.fill(w)
+      const ex = x.example ? x.example + (x.example_ko ? ` (${x.example_ko})` : '') : ''
+      const note = [ex, x.memo].filter(Boolean).join('\n').slice(0, 500)
+      const putMeaning = !meaning.trim() && x.meaning
+      const putMemo = !memo.trim() && note
+      if (putMeaning) setMeaning(x.meaning.slice(0, 80))
+      if (putMemo) setMemo(note)
+      toast(putMeaning || putMemo ? '채웠어요. 고친 뒤 저장해 주세요.' : '써 둔 칸은 그대로 뒀어요.', 'positive')
+    } catch (e) {
+      toast((e instanceof ApiError && e.code && FILL_ERR[e.code]) || errorText(e), 'negative')
+    } finally {
+      setFilling(false)
+    }
+  }
   if (!open) return null
   const head = (
     <div className="aw-top">
@@ -151,6 +189,12 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
             <textarea className="aw-v aw-memo" rows={3} maxLength={500} placeholder="외울 거리, 함께 쓰는 말(선택)" aria-label="설명" value={memo} onChange={(e) => setMemo(e.target.value)} />
           </label>
         </div>
+        {/* 단어장에 이미 있는 단어는 뜻, 예문이 있다 → ✦ 안 보임(넣을 때 쓴 뜻은 새 단어에만 쓰인다) */}
+        {aiOn && ok && !hit && (
+          <Button className="aw-fill" variant="outlined" size="medium" fullWidth disabled={filling || busy} loading={filling} onClick={fill}>
+            ✦ 뜻, 예문 채우기
+          </Button>
+        )}
         {bad && <p className="aw-err">글자로 된 단어 하나(60자 이내)만 넣어 주세요.</p>}
         {ok && (
           <div className="aw-base" aria-live="polite" data-aw-base>

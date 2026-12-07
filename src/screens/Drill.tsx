@@ -5,11 +5,14 @@ import { parseWordsParams } from '../wordsFilter.ts'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Button, Skeleton } from '../k/index.tsx'
 import type { DeckItem, DrillScope, WordsQuery } from '../../shared/api.ts'
+import { StudySettings } from '../StudySheet.tsx'
 import { api, errorText } from '../api.ts'
 import { deckReducer, initDeck, shuffle } from '../deck.ts'
 import { useAsync } from '../hooks.ts'
 import { navigate, useRoute } from '../router.ts'
 import { SwipeDeck } from '../SwipeDeck.tsx'
+import { AutoPlay } from '../AutoPlay.tsx'
+import { usePrefs } from '../studyPrefs.ts'
 import { MODE_NAME, T } from '../text.ts'
 import { Emoji, ErrorBox, Top, useToaster } from '../ui.tsx'
 import './session.css'
@@ -37,7 +40,7 @@ export default function Drill() {
   const r = useAsync(() => load(route.query), [key, round])
   return (
     <>
-      <Top title={r.data ? `${MODE_NAME.swipe} · ${r.data.title}` : MODE_NAME.swipe} back="/today" />
+      <Top title={r.data ? `${MODE_NAME.swipe} · ${r.data.title}` : MODE_NAME.swipe} back="/today" extra={<StudySettings where="card" />} />
       <main className="page ss-page ss-flip">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
@@ -61,6 +64,7 @@ export default function Drill() {
 }
 
 function Run({ items, onAgain }: { items: DeckItem[]; onAgain: () => void }) {
+  const prefs = usePrefs()
   // X(다시 1)는 줄 뒤로(최대 2번), O(좋음 3)는 빼기
   const [s, dispatch] = useReducer(deckReducer, items, (it) => initDeck(shuffle(it), 2))
   const toast = useToaster()
@@ -131,13 +135,20 @@ function Run({ items, onAgain }: { items: DeckItem[]; onAgain: () => void }) {
   const cards = s.queue.slice(s.index, s.index + 3).map((item, k) => ({ key: String(s.index + k), item }))
   return (
     <>
-      <div className="q-top">
-        <span className="small muted">{T.swipeNote}</span>
-        <span className="ss-count num" data-testid="progress" aria-live="polite">
-          {s.index + 1} / {s.queue.length}
-        </span>
-      </div>
-      <SwipeDeck cards={cards} onGrade={(rating) => dispatch({ type: 'grade', rating, at: new Date().toISOString() })} onUndo={() => dispatch({ type: 'undo' })} />
+      {/* 판 4 과제 20: 자동 넘기기 듣기(채점 없음 — 안내 줄, 진행 수는 AutoPlay 가 따로) */}
+      {prefs.autoPlay ? (
+        <AutoPlay items={items} onDone={() => undefined} />
+      ) : (
+        <>
+          <div className="q-top">
+            <span className="small muted">{T.swipeNote}</span>
+            <span className="ss-count num" data-testid="progress" aria-live="polite">
+              {s.index + 1} / {s.queue.length}
+            </span>
+          </div>
+          <SwipeDeck cards={cards} onGrade={(rating) => dispatch({ type: 'grade', rating, at: new Date().toISOString() })} onUndo={() => dispatch({ type: 'undo' })} />
+        </>
+      )}
     </>
   )
 }

@@ -2,6 +2,7 @@
 // 한 문제씩 → O · / X 정답 …(고른 보기의 뜻도) → 다음. 끝나면 결과를 practice 표에 보내고,
 // 틀린 배운 단어는 서버가 「다시」 채점해 오늘 몫 복습에 다시 넣는다. 틀린 단어만 다시 할 수도 있다.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { StudySettings } from '../StudySheet.tsx'
 import { Button, IconButton, ProgressBar, Skeleton } from '../k/index.tsx'
 import { IconFlipBackward } from '../k/icons.tsx'
 import type { DeckItem, PoolWord, PracticeMode, PracticeScope } from '../../shared/api.ts'
@@ -33,7 +34,7 @@ export default function Practice() {
   const r = useAsync(() => api.practice(scope, n), [scope, n, round])
   return (
     <>
-      <Top title={MODES[mode].title} back="/today" />
+      <Top title={MODES[mode].title} back="/today" extra={<StudySettings where="quiz" />} />
       <main className="page practice-page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />

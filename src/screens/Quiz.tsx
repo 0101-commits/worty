@@ -9,6 +9,7 @@ import { checkWrite, whyLine, withArticle, writeForm, type Choice, type ChoiceQ,
 import { T } from '../text.ts'
 import { Example, Lemma, LevelBadge, POS_LABEL, hasLevel, posText } from '../ui.tsx'
 import { speak } from '../tts.ts'
+import { usePrefs } from '../studyPrefs.ts'
 import { LANG_NAME, getLang } from '../lang.ts'
 import './session.css'
 
@@ -132,6 +133,12 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
   // 예문 꼴 보기(zugenommen)는 고른 뒤 기본형을 같이 보여 준다
   const sub = (c: Choice) => (q.form ? `${withArticle(c.word)} · ${c.word.gloss_ko ?? ''}` : toKo ? withArticle(c.word) : c.word.gloss_ko)
   const wrongPick = picked && picked !== w.id ? q.choices.find((c) => c.id === picked) : undefined
+  // 판 4 과제 20: 학습 설정 「소리」가 켜져 있으면 답한 뒤 정답 단어를 읽는다(듣기 문제는 이미 읽음)
+  const prefs = usePrefs()
+  useEffect(() => {
+    if (picked && prefs.quizSound && !listen) speak(withArticle(w), wl, 0.85)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked])
   return (
     <>
       <div className="pcard">

@@ -114,7 +114,7 @@ export const CLASS_RULES = [
     "(Richter = judge's robe + gavel at a bench; Bürgermeister = mayor's chain + town hall; Zeuge = raising a paw in a witness stand.)",
   '  · action verb → the action at its most unmistakable moment, with the thing being acted on and its visible result (springen: Borti mid-air over a puddle).',
   '  · state adjective → exaggerate the quality and put its opposite beside it (eng: Borti squeezing through a very narrow gap next to a wide open door); no symbols.',
-  // 판 4 과제 22(12-07): 경제, 수치, 제도, 기관 말은 보르티 없이 사물과 상징으로(진짜 기관 표지 파일은 과제 23 전까지 이 갈래로 내린다)
+  // 판 4 과제 22, 23(12-07): 경제, 수치, 제도, 기관 말은 보르티 없이 사물과 상징으로. 진짜 기관 휘장 파일은 쓰지 않는다(사용자 결정 12-07: 휘장 사용 조건이 기관마다 다르고 그림 주소가 로그인 없이 열림)
   '  · economy, statistics, system or institution noun (Leistungsbilanzüberschuss, Defizit, Inflation, Steuer, Haushalt, Staatsanwaltschaft, Behörde) → ' +
     'an OBJECT scene WITHOUT Borti or any animal, starting with "Object:": the things that stand for it, large (current-account surplus = a big pile of coins flowing in from export containers, a small pile flowing out; prosecutor office = a courthouse with a scale and a case file). Still no letters, numbers or logos.',
   '  · abstract (adverbs, conjunctions, particles, pronouns, and abstract nouns/verbs/adjectives that cannot be drawn as one object) → ' + TWO_PANEL_RULE,

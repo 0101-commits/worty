@@ -6,6 +6,7 @@ import './app.css'
 import { takeTokenFromUrl } from './api.ts'
 import { takeShareFromUrl } from './share.ts'
 import App from './App.tsx'
+import { applyPrefs } from './studyPrefs.ts'
 
 const joinCode = takeTokenFromUrl()
 takeShareFromUrl()
@@ -16,6 +17,8 @@ const stop = (e: Event) => e.preventDefault()
 for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, stop, { passive: false })
 document.addEventListener('touchmove', (e) => e.touches.length > 1 && e.preventDefault(), { passive: false })
 
+// 판 4 과제 20: 학습 설정 「글자 크게」를 첫 그림부터
+applyPrefs()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>

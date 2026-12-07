@@ -104,3 +104,8 @@
 .aw-gram { color: var(--g80); }
 .aw-note { font-size: var(--fs-sm) !important; color: var(--g70); }
 .aw-h { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); font-weight: 700; color: var(--g70); }
+/* 판 4 과제 20(해커스 1차): 뜻 가리기 스위치와 회색 막대(누르는 곳 44) */
+.wd-hide { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); min-height: 44px; font-size: var(--fs-sm); color: var(--g70); cursor: pointer; }
+.wd-cover { flex: none; align-self: center; width: 96px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: var(--g10); cursor: pointer; }
+.wd-cover:active { background: var(--g20); }
+.aw-fill { margin-top: var(--sp-3); }

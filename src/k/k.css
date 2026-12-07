@@ -113,6 +113,9 @@
 .k-ox button { min-height: 64px; border-radius: var(--r-lg); font-size: var(--fs-body); font-weight: 800; letter-spacing: .02em; cursor: pointer; border: 0; margin-bottom: 4px; }
 .k-ox-x { background: var(--p10); color: var(--p60); box-shadow: 0 4px 0 var(--btn-soft-3d); }
 .k-ox-o { background: var(--p50); color: #fff; box-shadow: 0 4px 0 var(--btn-3d); }
+/* 판 4 과제 20(해커스 1차): 카드 아래 글자 단추 「다시」 먹색, 「알아요」 보라 */
+.k-ox-words .k-ox-x, .k-ox-words .k-ox-o { font-size: var(--fs-body); font-weight: 700; }
+.k-ox-words .k-ox-x { background: var(--g90); color: #fff; box-shadow: 0 4px 0 #000; }
 .k-ox button:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
 .k-ox button:disabled { opacity: .45; cursor: default; }
 

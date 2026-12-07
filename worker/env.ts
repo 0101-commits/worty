@@ -22,4 +22,6 @@ export interface Env {
   VAPID_PUBLIC_KEY: string;
   VAPID_SUBJECT: string;
   VAPID_PRIVATE_KEY?: string;
+  /** 판 4 ✦ 뜻 채우기(worker/fill.ts). 없으면 /api/fill 이 enabled:false, POST 는 503 no_key */
+  GEMINI_API_KEY?: string;
 }

@@ -41,7 +41,7 @@ export const T = {
   scopeAll: '배운 전체',
   scopeWrong: '틀린 단어',
   practiceNote: '틀린 배운 단어는 내일, 모레 복습에 다시 나와요.',
-  swipeNote: '모르면 X — 줄 뒤로 가고 복습에도 다시 나와요.',
+  swipeNote: '모르면 「다시」, 줄 뒤로 가고 복습에도 다시 나와요.',
   close: '닫기',
 
   // 세션

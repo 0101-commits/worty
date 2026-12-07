@@ -3,7 +3,7 @@
 // 검색은 움라우트를 푼 글자로 맞고(ae = ä), 앞의 der/die/das 는 무시, 한국어 뜻도 찾는다(서버 /api/words).
 // 판 4 과제 17(J2): 표현 탭(/expressions)도 이 화면이다(kind=expr: 품사가 표현인 단어만). 단어 탭은 표현을 뺀다.
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { BottomSheet, Button, SearchField, Skeleton, TopNavigationButton, SegmentedControl, SegmentedControlItem } from '../k/index.tsx'
+import { BottomSheet, Button, SearchField, Skeleton, Switch, TopNavigationButton, SegmentedControl, SegmentedControlItem } from '../k/index.tsx'
 import { IconCheck, IconChevronRight, IconMore, IconPlus } from '../k/icons.tsx'
 import type { DeckItem, WordsCountsResponse, WordsKind, WordsResponse } from '../../shared/api.ts'
 import { api, errorText } from '../api.ts'
@@ -15,6 +15,7 @@ import { dayDiff } from '../format.ts'
 import { EMPTY_FILTER, practiceParams, toQuery, withGroups, type SortKey, type WordsFilter } from '../wordsFilter.ts'
 import { Emoji, ErrorBox, Lemma, POS_LABEL, SpeakIcon, hasLevel, posText, Top } from '../ui.tsx'
 import { LANG_NAME, useLang } from '../lang.ts'
+import { setPrefs, usePrefs } from '../studyPrefs.ts'
 import './words.css'
 
 const SIZE = 30
@@ -57,6 +58,9 @@ function metaLine({ word, card }: DeckItem, kind: WordsKind): string {
 export default function Words({ add = '', url = '', open = false, kind = 'word' }: { add?: string; url?: string; open?: boolean; kind?: WordsKind }) {
   const lang = useLang()
   const expr = kind === 'expr'
+  // 판 4 과제 20(해커스 1차): 뜻 가리기 — 뜻 자리를 회색 막대로, 누르면 그 줄만 보인다
+  const prefs = usePrefs()
+  const [shownIds, setShownIds] = useState<Set<string>>(() => new Set())
   const [f, setF] = useState<WordsFilter>(remembered[kind])
   // ⋯ 시트: menu = 열림, sheet = 고르는 중인 항목(없으면 항목 목록)
   const [menu, setMenu] = useState(false)
@@ -179,6 +183,17 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
           <SegmentedControlItem value="words">단어</SegmentedControlItem>
           <SegmentedControlItem value="expr">표현</SegmentedControlItem>
         </SegmentedControl>
+        <label className="wd-hide">
+          <span>뜻 가리기</span>
+          <Switch
+            checked={prefs.hideMeaning}
+            onCheckedChange={(on) => {
+              setPrefs({ hideMeaning: on })
+              setShownIds(new Set())
+            }}
+            aria-label="뜻 가리기"
+          />
+        </label>
         {fresh && filtered && (
           <div className="wd-bar">
             <span className="wd-bar-t">
@@ -249,9 +264,12 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
                           <b lang="de">{it.form_hit}</b>의 기본형
                         </span>
                       )}
-                      <span className="wd-m">{it.word.gloss_ko ?? '뜻 준비 중'}</span>
+                      {(!prefs.hideMeaning || shownIds.has(it.word.id)) && <span className="wd-m">{it.word.gloss_ko ?? '뜻 준비 중'}</span>}
                       <span className="wd-meta">{metaLine(it, kind)}</span>
                     </a>
+                    {prefs.hideMeaning && !shownIds.has(it.word.id) && (
+                      <button type="button" className="wd-cover" aria-label={`${it.word.lemma} 뜻 보기`} onClick={() => setShownIds((x) => new Set(x).add(it.word.id))} />
+                    )}
                     <SpeakIcon word={it.word} />
                   </li>
                 </Fragment>
