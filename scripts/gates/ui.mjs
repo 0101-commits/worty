@@ -401,7 +401,7 @@ try {
         await page.getByTestId('deck-top').click()
         await sleep(300)
         const flipped = await page.getByTestId('deck-top').locator('.fc-mean').count()
-        const ox = await page.getByRole('button', { name: '맞힘' }).count()
+        const ox = await page.getByRole('button', { name: '알아요' }).count() // 판 4 과제 20: 넘겨 보기 단추 = 다시 / 알아요
         await page.screenshot({ path: join(SHOTS, 'session-back-390.png'), fullPage: true })
         const kok = undone === before && n(keyed) === n(before) + 1 && flipped === 1 && ox === 1 && errors.length === 0
         if (!kok) fail(`세션 키보드·탭: Z → ${undone}, → → ${keyed}, 뒤집힘 ${flipped}, O 버튼 ${ox}`)
@@ -434,7 +434,7 @@ try {
         }
         await sleep(300)
         const done = await page.getByText('오늘 몫 끝').count()
-        const oxLine = await page.locator('.ss-ox').count()
+        const oxLine = await page.locator('.ss-cards').count() // 판 4 과제 19: 맞힘, 틀림, 본 단어 수 카드
         const more = await page.getByRole('button', { name: '+10개' }).count()
         const rec = await page.getByRole('link', { name: /기록/ }).count()
         const dsw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

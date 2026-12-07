@@ -135,17 +135,19 @@ function Run({ items, onAgain }: { items: DeckItem[]; onAgain: () => void }) {
   const cards = s.queue.slice(s.index, s.index + 3).map((item, k) => ({ key: String(s.index + k), item }))
   return (
     <>
-      <div className="q-top">
-        <span className="small muted">{T.swipeNote}</span>
-        <span className="ss-count num" data-testid="progress" aria-live="polite">
-          {s.index + 1} / {s.queue.length}
-        </span>
-      </div>
-      {/* 판 4 과제 20: 자동 넘기기 듣기(채점 없음) */}
+      {/* 판 4 과제 20: 자동 넘기기 듣기(채점 없음 — 안내 줄, 진행 수는 AutoPlay 가 따로) */}
       {prefs.autoPlay ? (
         <AutoPlay items={items} onDone={() => undefined} />
       ) : (
-        <SwipeDeck cards={cards} onGrade={(rating) => dispatch({ type: 'grade', rating, at: new Date().toISOString() })} onUndo={() => dispatch({ type: 'undo' })} />
+        <>
+          <div className="q-top">
+            <span className="small muted">{T.swipeNote}</span>
+            <span className="ss-count num" data-testid="progress" aria-live="polite">
+              {s.index + 1} / {s.queue.length}
+            </span>
+          </div>
+          <SwipeDeck cards={cards} onGrade={(rating) => dispatch({ type: 'grade', rating, at: new Date().toISOString() })} onUndo={() => dispatch({ type: 'undo' })} />
+        </>
       )}
     </>
   )

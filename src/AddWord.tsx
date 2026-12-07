@@ -125,7 +125,7 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
   const fill = async () => {
     setFilling(true)
     try {
-      const x = await api.fill(hit ? hit.lemma : w)
+      const x = await api.fill(w)
       const ex = x.example ? x.example + (x.example_ko ? ` (${x.example_ko})` : '') : ''
       const note = [ex, x.memo].filter(Boolean).join('\n').slice(0, 500)
       const putMeaning = !meaning.trim() && x.meaning
@@ -189,7 +189,8 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
             <textarea className="aw-v aw-memo" rows={3} maxLength={500} placeholder="외울 거리, 함께 쓰는 말(선택)" aria-label="설명" value={memo} onChange={(e) => setMemo(e.target.value)} />
           </label>
         </div>
-        {aiOn && ok && (
+        {/* 단어장에 이미 있는 단어는 뜻, 예문이 있다 → ✦ 안 보임(넣을 때 쓴 뜻은 새 단어에만 쓰인다) */}
+        {aiOn && ok && !hit && (
           <Button className="aw-fill" variant="outlined" size="medium" fullWidth disabled={filling || busy} loading={filling} onClick={fill}>
             ✦ 뜻, 예문 채우기
           </Button>

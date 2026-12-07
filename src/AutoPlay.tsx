@@ -14,16 +14,25 @@ export function AutoPlay({ items, onDone }: { items: DeckItem[]; onDone: () => v
   const prefs = usePrefs()
   const [i, setI] = useState(0)
   const [playing, setPlaying] = useState(true)
+  const [ended, setEnded] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // 부모가 다시 그려져 onDone 이 새로 와도 지금 단어를 다시 읽지 않게 ref 로
+  const done = useRef(onDone)
+  done.current = onDone
   const it = items[i]
   useEffect(() => {
     if (!playing || !it) return
     speak(withArt(it), it.word.lang === 'en' ? 'en' : 'de', 0.9 * prefs.rate)
     // 읽는 시간 어림(글자당 80ms, 빠르기 반영) + 재생 간격
     const ms = Math.max(1200, (withArt(it).length * 80) / prefs.rate) + prefs.gap * 1000
-    timer.current = setTimeout(() => (i + 1 < items.length ? setI(i + 1) : (setPlaying(false), onDone())), ms)
+    timer.current = setTimeout(() => {
+      if (i + 1 < items.length) return setI(i + 1)
+      setPlaying(false)
+      setEnded(true)
+      done.current()
+    }, ms)
     return () => clearTimeout(timer.current)
-  }, [i, playing, it, items.length, prefs.gap, prefs.rate, onDone])
+  }, [i, playing, it, items.length, prefs.gap, prefs.rate])
   // 떠나거나 앱을 내리면 소리 끔
   useEffect(() => {
     const hide = () => {
@@ -55,11 +64,20 @@ export function AutoPlay({ items, onDone }: { items: DeckItem[]; onDone: () => v
           <Button
             size="large"
             onClick={() => {
-              if (playing) stopSpeak()
-              setPlaying(!playing)
+              if (playing) {
+                stopSpeak()
+                setPlaying(false)
+                return
+              }
+              // 끝까지 갔으면 처음부터
+              if (ended) {
+                setI(0)
+                setEnded(false)
+              }
+              setPlaying(true)
             }}
           >
-            {playing ? '멈춤' : '재생'}
+            {playing ? '멈춤' : ended ? '처음부터' : '재생'}
           </Button>
         </div>
       </div>
