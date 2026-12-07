@@ -12,6 +12,7 @@ import { MODE_NAME, T } from '../text.ts'
 import { Emoji, ErrorBox, Top } from '../ui.tsx'
 import { modalOpen } from './Quiz.tsx'
 import './session.css'
+import { hyphenate } from '../hyphen.ts'
 
 const COUNT = 20
 const SECONDS = 60
@@ -107,7 +108,7 @@ function Game({ items, onAgain }: { items: DeckItem[]; onAgain: () => void }) {
             {wrong.map((it) => (
               <a key={it.word.id} className="kv" {...linkTo('/word/' + it.word.id)}>
                 <span lang="de">
-                  <b className={it.word.gender ?? ''}>{it.word.gender}</b> {it.word.lemma}
+                  <b className={it.word.gender ?? ''}>{it.word.gender}</b> {hyphenate(it.word.lemma)}
                 </span>
                 <span className="small muted">{it.word.gloss_ko}</span>
               </a>
@@ -142,7 +143,7 @@ function Game({ items, onAgain }: { items: DeckItem[]; onAgain: () => void }) {
           <span className={'art-blank' + (flash ? ' ' + (flash.ok ? 'ok' : 'no') + ' ' + it.word.gender : '')}>
             {flash ? it.word.gender : '___'}
           </span>{' '}
-          {it.word.lemma}
+          {hyphenate(it.word.lemma)}
         </p>
         <p className="small muted">{it.word.gloss_ko ?? ''}</p>
       </div>

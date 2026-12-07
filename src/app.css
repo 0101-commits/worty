@@ -1086,6 +1086,7 @@ code {
 .chg .kv > a,
 .aw-req > a.k-row-main {
   display: inline-flex;
+  flex-direction: row; /* .k-row-main 의 세로 방향을 풀어야 글이 왼쪽에 붙는다(가운데로 밀렸다) */
   align-items: center;
   min-height: 44px;
   min-width: 44px;

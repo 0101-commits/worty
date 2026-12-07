@@ -12,6 +12,7 @@ import { speak } from '../tts.ts'
 import { usePrefs } from '../studyPrefs.ts'
 import { LANG_NAME, getLang } from '../lang.ts'
 import './session.css'
+import { hyphenate } from '../hyphen.ts'
 
 export interface AnswerMeta {
   /** 문제가 뜬 뒤 답할 때까지(ms). 짝 맞추기는 앞 짝을 맞춘 뒤부터 */
@@ -440,7 +441,7 @@ export function ArtikelView({ item, onAnswer, onNext }: { item: DeckItem; onAnsw
           <HintButton used={hint} disabled={!!picked} onUse={() => setHint(true)} />
         </div>
         <p className="pword" lang="de">
-          <span className={'q-art' + (picked ? ' g-' + w.gender : '')}>{picked ? w.gender : '___'}</span> {w.lemma}
+          <span className={'q-art' + (picked ? ' g-' + w.gender : '')}>{picked ? w.gender : '___'}</span> {hyphenate(w.lemma)}
         </p>
         <p className="small muted center">{picked ? w.gloss_ko : POS_LABEL[w.pos]}</p>
       </div>

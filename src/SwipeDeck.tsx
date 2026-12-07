@@ -80,6 +80,38 @@ function useFitWord(ref: RefObject<HTMLElement | null>, lemma: string, parts: Wo
   return fit
 }
 
+/**
+ * 글 카드 높이 맞춤(12-07): 카드 칸보다 글이 길면(좁은 폰, 46자 표현, 큰 글씨) 위아래가 잘리고 회색 한 줄과 겹쳤다.
+ * 넘치는 동안 한 단계씩 줄인다. 1 = 보르티, 안내 숨김 · 2 = 글씨 한 단계 작게 · 3 = 위에서부터 놓고 예문 3줄까지.
+ * 카드가 다시 넓어지거나 앞뒷면 · 낱말이 바뀌면 0부터 다시 잰다.
+ */
+function useFitHeight(ref: RefObject<HTMLElement | null>, key: string) {
+  const [s, setS] = useState({ lvl: 0, key, n: 0 })
+  if (s.key !== key) setS({ lvl: 0, key, n: s.n + 1 })
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el && s.lvl < 3 && el.scrollHeight > el.clientHeight + 1) setS((v) => ({ ...v, lvl: v.lvl + 1 }))
+  }, [ref, s])
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    let w = el.clientWidth
+    let h = el.clientHeight
+    // 칸 크기가 바뀌면 0부터, 안의 글 크기가 바뀌면(글꼴 받음, 큰 글씨, 낱말 맞춤) 지금 단계에서 다시 잰다
+    const ro = new ResizeObserver((entries) => {
+      if (entries.some((e) => e.target === el) && (el.clientWidth !== w || el.clientHeight !== h)) {
+        w = el.clientWidth
+        h = el.clientHeight
+        setS((v) => ({ ...v, lvl: 0, n: v.n + 1 }))
+      } else setS((v) => ({ ...v, n: v.n + 1 }))
+    })
+    ro.observe(el)
+    for (const c of Array.from(el.children)) ro.observe(c)
+    return () => ro.disconnect()
+  }, [ref, key])
+  return s.lvl
+}
+
 /** 관사 색(der 파랑 · die 빨강 · das 초록) + 단어. fit = 칸 폭에 맞춰 글씨 줄이기 · 끊는 자리(카드 앞뒷면) */
 export function CardWord({ word, className = '', fit = false }: { word: Pick<Word, 'lemma' | 'pos' | 'gender' | 'parts' | 'lang'>; className?: string; fit?: boolean }) {
   const a = article(word)
@@ -150,7 +182,7 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
   // 칩 대신 회색 글자 한 줄: 「명사, B1, 6일 만」
   const bits: ReactNode[] = [posText(word), hasLevel(word) ? word.level : '', s.text].filter(Boolean)
   if (isWeak(card)) bits.push(T.weak)
-  if (word.plural) bits.push(<span lang="de">{T.plural(word.plural)}</span>)
+  if (word.plural) bits.push(<span lang="de">{T.plural(hyphenate(word.plural))}</span>)
   const meta = (
     <p className="fc-meta">
       <span>
@@ -165,11 +197,13 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
     </p>
   )
   const mean = back && <p className="fc-mean">{word.gloss_ko ?? T.meaningPending}</p>
+  const txtRef = useRef<HTMLDivElement>(null)
+  const tight = useFitHeight(txtRef, `${word.id}|${back ? 1 : 0}|${prefs.showGram ? 1 : 0}`)
   if (!pic) {
     // 글 카드(v14 U8): 낱말 · 예문이 주인공 · 합성어 풀이
     return (
       <>
-        <div className="fc-txt">
+        <div className={'fc-txt' + (tight >= 1 ? ' t1' : '') + (tight >= 2 ? ' t2' : '') + (tight >= 3 ? ' t3' : '')} ref={txtRef}>
           {/* M1: 그림 없는 낱말은 보르티가 그림 자리에(말해보카 카드처럼 위 그림 + 아래 낱말, 빈 곳 줄이기) */}
           <Emoji name={back ? 'happy' : 'think'} size={132} className="fc-txt-pic" />
           <CardWord word={word} fit />

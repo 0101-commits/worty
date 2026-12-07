@@ -36,4 +36,6 @@ export const IconMore =(p: P) => <Svg {...fill(p)}><circle cx="5" cy="12" r="1.8
 export const IconLink = (p: P) => <Svg {...p}><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" /><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></Svg>
 export const IconSend = (p: P) => <Svg {...p}><path d="M21 3 10 14" /><path d="M21 3l-7 18-4-7-7-4z" /></Svg>
 export const IconFlipBackward = (p: P) => <Svg {...p}><path d="M4 8h11a5 5 0 0 1 0 10H8" /><path d="M8 4 4 8l4 4" /></Svg>
-export const IconFlame = (p: P) => <Svg {...fill(p)}><path d="M12.5 2.5c.6 3.3 4.5 5.2 4.5 10a5 5 0 0 1-10 0c0-2.3 1.2-3.9 2.4-4.9.1 1.7.9 2.8 2 3.1-.6-2.9-.2-5.7 1.1-8.2z" /></Svg>
+export const IconEye = (p: P) => <Svg {...p}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></Svg>
+export const IconEyeOff = (p: P) => <Svg {...p}><path d="M10.6 5.6c.46-.06.93-.1 1.4-.1 6 0 9.5 6.5 9.5 6.5a16.6 16.6 0 0 1-2.7 3.5M6.7 6.9C4.1 8.6 2.5 12 2.5 12S6 18.5 12 18.5c1.8 0 3.4-.5 4.8-1.3" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /><path d="M3.5 3.5l17 17" /></Svg>
+export const IconFlame =(p: P) => <Svg {...fill(p)}><path d="M12.5 2.5c.6 3.3 4.5 5.2 4.5 10a5 5 0 0 1-10 0c0-2.3 1.2-3.9 2.4-4.9.1 1.7.9 2.8 2 3.1-.6-2.9-.2-5.7 1.1-8.2z" /></Svg>

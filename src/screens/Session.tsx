@@ -438,7 +438,7 @@ function MoreMenu({ open, item, onClose, onSkip }: { open: boolean; item: DeckIt
     }
   }
   return (
-    <BottomSheet open={open} onClose={close} title={<span lang="de">{item.word.lemma}</span>}>
+    <BottomSheet open={open} onClose={close} title={<Lemma word={item.word} />}>
       {form ? (
         <div className="ss-menu-form">
           <TextField placeholder={T.menuNote} aria-label={T.menuNote} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} autoFocus />

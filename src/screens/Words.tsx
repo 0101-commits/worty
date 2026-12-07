@@ -3,8 +3,8 @@
 // 검색은 움라우트를 푼 글자로 맞고(ae = ä), 앞의 der/die/das 는 무시, 한국어 뜻도 찾는다(서버 /api/words).
 // 판 4 과제 17(J2): 표현 탭(/expressions)도 이 화면이다(kind=expr: 품사가 표현인 단어만). 단어 탭은 표현을 뺀다.
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { BottomSheet, Button, SearchField, Skeleton, Switch, TopNavigationButton, SegmentedControl, SegmentedControlItem } from '../k/index.tsx'
-import { IconCheck, IconChevronRight, IconMore, IconPlus } from '../k/icons.tsx'
+import { BottomSheet, Button, SearchField, Skeleton, TopNavigationButton, SegmentedControl, SegmentedControlItem } from '../k/index.tsx'
+import { IconCheck, IconChevronRight, IconEye, IconEyeOff, IconMore, IconPlus } from '../k/icons.tsx'
 import type { DeckItem, WordsCountsResponse, WordsKind, WordsResponse } from '../../shared/api.ts'
 import { api, errorText } from '../api.ts'
 import { num } from '../format.ts'
@@ -16,6 +16,7 @@ import { EMPTY_FILTER, practiceParams, toQuery, withGroups, type SortKey, type W
 import { Emoji, ErrorBox, Lemma, POS_LABEL, SpeakIcon, hasLevel, posText, Top } from '../ui.tsx'
 import { LANG_NAME, useLang } from '../lang.ts'
 import { setPrefs, usePrefs } from '../studyPrefs.ts'
+import { hyphenate } from '../hyphen.ts'
 import './words.css'
 
 const SIZE = 30
@@ -193,21 +194,25 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
         />
         {/* 판 4 과제 17: 단어 | 표현 글자 탭. 표현 = 기사에서 저장한 표현 + 띄어쓰기가 있는 단어(품사 표현) */}
         <div className="wd-tabsrow">
-        <SegmentedControl size="small" value={expr ? 'expr' : 'words'} onValueChange={(v) => navigate(v === 'expr' ? '/expressions' : '/words')} aria-label="단어, 표현">
-          <SegmentedControlItem value="words">단어</SegmentedControlItem>
-          <SegmentedControlItem value="expr">표현</SegmentedControlItem>
-        </SegmentedControl>
-        <label className="wd-hide">
-          <span>뜻 가리기</span>
-          <Switch
-            checked={prefs.hideMeaning}
-            onCheckedChange={(on) => {
-              setPrefs({ hideMeaning: on })
+          <SegmentedControl size="small" value={expr ? 'expr' : 'words'} onValueChange={(v) => navigate(v === 'expr' ? '/expressions' : '/words')} aria-label="단어, 표현">
+            <SegmentedControlItem value="words">단어</SegmentedControlItem>
+            <SegmentedControlItem value="expr">표현</SegmentedControlItem>
+          </SegmentedControl>
+          {/* 뜻 가리기(12-07 다시 그림): 스위치 대신 눈 아이콘 알약 단추. 켜지면 눈 가림 아이콘 + 보라 칠. 이름은 늘 같고 상태는 aria-pressed */}
+          <button
+            type="button"
+            className={'wd-hide' + (prefs.hideMeaning ? ' on' : '')}
+            aria-pressed={prefs.hideMeaning}
+            onClick={() => {
+              setPrefs({ hideMeaning: !prefs.hideMeaning })
               setShownIds(new Set())
             }}
-            aria-label="뜻 가리기"
-          />
-        </label>
+          >
+            <span className="wd-hide-pill">
+              {prefs.hideMeaning ? <IconEyeOff size={18} /> : <IconEye size={18} />}
+              뜻 가리기
+            </span>
+          </button>
         </div>
         {/* 자주 틀린 단어(기록에서 옮김, 사용자 12-07): 잊은 횟수 많은 3개 + 모두 보기 + 모아서 연습. 거르거나 찾는 중엔 숨김 */}
         {!filtered && counts && counts.weak > 0 && weakTop && weakTop.length > 0 && (
@@ -275,12 +280,13 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
             {filtered && dq && lang === 'de' && (
               <Button
                 size="small"
+                className="k-btn-wrap"
                 onClick={() => {
                   setAddText(dq)
                   setAddOpen(true)
                 }}
               >
-                「{dq}」 단어장에 넣기
+                「{hyphenate(dq)}」 단어장에 넣기
               </Button>
             )}
             {filtered && (

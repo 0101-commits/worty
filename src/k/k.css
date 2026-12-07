@@ -19,6 +19,9 @@
 .k-btn-tertiary:not(:disabled):active { background: var(--g5); }
 .k-btn-text { background: transparent; color: var(--p50); padding-inline: 8px; min-height: 44px; }
 .k-btn-danger { background: var(--bad-50); color: #fff; }
+/* 낱말이 든 단추(「…」 단어장에 넣기): 칸보다 긴 낱말은 여러 줄로(한 줄 고정이면 화면 밖으로 나갔다) */
+.k-btn.k-btn-wrap { white-space: normal; max-width: 100%; padding-block: 10px; text-align: center; }
+.k-btn-wrap .k-btn-label { min-width: 0; overflow-wrap: anywhere; }
 .k-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: k-rot .8s linear infinite; }
 @keyframes k-rot { to { transform: rotate(360deg); } }
 
@@ -61,12 +64,16 @@
 .k-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--g20); background: var(--g0); color: var(--g70); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; white-space: nowrap; }
 .k-chip.on { background: var(--p5); border-color: var(--p20); color: var(--p60); font-weight: 700; }
 
-/* 토글 */
-.k-switch { width: 48px; height: 44px; padding: 8px 0; box-sizing: border-box; background-clip: content-box; border-radius: 999px; border: 0; background-color: var(--g30); position: relative; cursor: pointer; flex: none; transition: background-color .15s; }
-.k-switch.on { background-color: var(--p50); }
-.k-switch:disabled { opacity: .45; }
-.k-switch-dot { position: absolute; top: 11px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s; }
+/* 토글(12-07 다시 그림): 단추는 투명한 누르는 칸 52×44, 보이는 막대는 ::before 알약 52×32(둥근 끝 16),
+   동그라미 28 은 막대 가운데 높이. 예전엔 44 칸 전체에 999px 둥글기를 줘 막대 끝이 렌즈처럼 깎였다 */
+.k-switch { position: relative; flex: none; align-self: center; width: 52px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.k-switch::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 32px; margin-top: -16px; border-radius: 16px; background: var(--g30); transition: background-color .15s; }
+.k-switch.on::before { background: var(--p50); }
+.k-switch-dot { position: absolute; left: 2px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(30, 33, 36, .25); transition: transform .15s; pointer-events: none; }
 .k-switch.on .k-switch-dot { transform: translateX(20px); }
+.k-switch:focus { outline: none; }
+.k-switch:focus-visible::before { box-shadow: 0 0 0 2px var(--g0), 0 0 0 4px var(--p50); }
+.k-switch:disabled { opacity: .45; cursor: default; }
 
 /* 자리 표시 */
 .k-skel { display: block; background: linear-gradient(90deg, var(--g10), var(--g5), var(--g10)); background-size: 200% 100%; animation: k-shim 1.3s ease-in-out infinite; }
@@ -76,7 +83,9 @@
 /* 위 막대 */
 .k-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 56px; padding: 0 4px; }
 .k-top-title { margin: 0; font-size: var(--fs-body); font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62vw; }
-.k-top-side { display: flex; align-items: center; min-width: 0; }
+/* 양쪽 칸 최소 폭 = 단추들 폭(320 폭에서 오른쪽 아이콘 4개가 39px 로 눌렸다) */
+.k-top-side { display: flex; align-items: center; }
+.k-top-side > * { flex: none; }
 .k-top-end { justify-content: flex-end; }
 
 /* 아래 탭 */
@@ -141,4 +150,6 @@ button.k-row:active, a.k-row:active { background: var(--g5); }
 .speak-ic { flex: none; color: var(--g70); }
 /* 관사 글자는 단어와 한 줄 — read.css 의 기사 틀 .art { display: flex } 와 이름이 겹쳐 관사가 따로 한 줄을 차지했다 */
 .lemma > .art { display: inline; }
+/* 낱말은 어디에 놓여도 칸 안에서 줄을 바꾼다(끊는 자리는 hyphen.ts 의 보이지 않는 끊김 표시가 먼저) */
+.lemma { overflow-wrap: anywhere; -webkit-hyphens: manual; hyphens: manual; }
 .k-dock { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); padding: var(--sp-3) 0; background: linear-gradient(transparent, var(--bg) 30%); z-index: 5; }

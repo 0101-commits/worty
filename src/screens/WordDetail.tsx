@@ -10,6 +10,7 @@ import { article, fmtDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { ReportButton } from '../Report.tsx'
 import { Example, ErrorBox, Lemma, Top, hasLevel, posText, useToaster } from '../ui.tsx'
+import { hyphenate } from '../hyphen.ts'
 import type { WordDetailResponse } from '../../shared/api.ts'
 import './word-detail.css'
 
@@ -105,7 +106,7 @@ function Body({ d, reload, menu, onMenuClose }: { d: WordDetailResponse; reload:
           {sub}
           {w.plural && (
             <>
-              , <span lang="de">복수 {w.plural}</span>
+              , <span lang="de">복수 {hyphenate(w.plural)}</span>
             </>
           )}
         </p>
@@ -142,7 +143,7 @@ function Body({ d, reload, menu, onMenuClose }: { d: WordDetailResponse; reload:
       </div>
 
       {/* ⋯: 제외(풀기) · 수정 요청. 수정 요청 창(dialog)은 시트 안에 있어 시트를 연 채로 뜬다 */}
-      <BottomSheet open={menu} onClose={onMenuClose} title={<span lang={w.lang === 'en' ? 'en' : 'de'}>{w.lemma}</span>}>
+      <BottomSheet open={menu} onClose={onMenuClose} title={<Lemma word={w} />}>
         <ul className="k-list">
           <li>
             <button type="button" className="k-row wdt-menu-row" disabled={busy} onClick={toggleSuspend}>
