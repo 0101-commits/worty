@@ -1,4 +1,4 @@
-// 매일 단어 작업 3/3(words.yml, review.mjs 다음): 예문 속 표제어 낱말 적기(기획 v8 W1).
+// 매일 단어 작업 3/3(words.yml, review.mjs 다음): 예문 속 표제어 낱말 적기(기획 v8 W1). 독일어 다음 영어(12-07).
 // 찾기 규칙(shared/cloze.ts findWord)으로 못 찾는 예문 — 불규칙 과거분사(gerettet) · 분리동사(gebe … auf) · 모음 바뀜(wirf) — 만
 // AI(Flash-Lite)에 묻고, 답한 낱말이 예문에 정말 있을 때만 words.example_hit 에 적는다. 더 공부하기 빈칸 · 짚기와 아침 알림 빈칸이 쓴다.
 // 옵션: --dry(서버에 안 씀, 앞 10건을 보여 줌) · --max=N(하루 물을 카드 수, 기본 400 — 처음 한 번 ≈850장이 밀려 있어 사흘쯤)
@@ -15,15 +15,18 @@ const sample = [];
 
 try {
   requireEnv();
-  const items = (await api('/api/admin/examples')).items;
-  log.waiting = items.length;
+  // 영어(12-07)도 같은 길: 불규칙 꼴(rose ← rise), 갈라진 표현(took … off)
+  for (const lang of ['de', 'en']) {
+  if (log.quotaOut) break;
+  const items = (await api(`/api/admin/examples${lang === 'en' ? '?lang=en' : ''}`)).items;
+  log.waiting += items.length;
   const misses = hitMisses(items);
-  log.misses = misses.length;
+  log.misses += misses.length;
   let fails = 0;
   for (const batch of chunks(misses.slice(0, MAX), BATCH)) {
     let got;
     try {
-      got = acceptHits(await askJson(hitsPrompt(batch)), batch);
+      got = acceptHits(await askJson(hitsPrompt(batch, lang)), batch);
       fails = 0;
     } catch (e) {
       // 하루 몫 소진(429 PerDay)은 정상 흐름 — 오류로 세지 않고 남은 묶음은 내일(카드 검토가 같은 몫을 먼저 쓴다)
@@ -66,6 +69,7 @@ try {
         log.errors.push(`저장: ${String(e.message || e).slice(0, 150)}`);
       }
     }
+  }
   }
 } catch (e) {
   log.errors.push(String(e.message || e).slice(0, 300));

@@ -347,8 +347,8 @@ export async function enFillWords(db: D1Database, limit: number) {
 // ---------- 예문 속 표제어 낱말(기획 v8 W1) ----------
 
 /** 예문이 있고 example_hit 이 아직 없는 단어. scripts/words/hits.mjs 가 찾기 규칙으로 못 찾는 것만 골라 AI 에 묻는다(하루 한 번, ≈9천 행 읽기) */
-export async function exampleWords(db: D1Database) {
-  const r = await db.prepare("SELECT id, lemma, example_de FROM words WHERE lang = 'de' AND example_de IS NOT NULL AND example_hit IS NULL ORDER BY id").all();
+export async function exampleWords(db: D1Database, lang: Lang = 'de') {
+  const r = await db.prepare(`SELECT id, lemma, example_de FROM words WHERE lang = ${lang === 'en' ? "'en'" : "'de'"} AND example_de IS NOT NULL AND example_hit IS NULL ORDER BY id`).all();
   return { items: r.results.map(plain) as Array<{ id: string; lemma: string; example_de: string }> };
 }
 

@@ -581,7 +581,12 @@ export function hitMisses(items) {
   return items.filter((w) => typeof w.example_de === 'string' && w.example_de && !findWord(w.example_de, w.lemma));
 }
 
-export function hitsPrompt(list) {
+export function hitsPrompt(list, lang = 'de') {
+  if (lang === 'en')
+    return `For each English example sentence, list the word(s) in the sentence that are a form of the given lemma: inflected verb (including irregular forms, "rise" in "Prices rose." → ["rose"]), plural, comparative, or every word of a phrasal verb or multi-word expression in sentence order ("take off" in "They took the cover off." → ["took", "off"]; "(put s.th) in a nutshell" in "Gen Z in a nutshell" → ["in", "a", "nutshell"]). Copy each word exactly as written in the sentence, without punctuation. Leave out words that only fill placeholders like s.th, someone, something. If no form of the lemma appears, return [].
+Return exactly one object per item, same order, id copied unchanged: {"id": "...", "forms": ["..."]}.
+Output ONLY a JSON array (no prose, no code fence) with exactly ${list.length} objects.
+Items: ${JSON.stringify(list.map((w) => ({ id: w.id, lemma: w.lemma, sentence: w.example_de })))}`;
   return `For each German example sentence, list the word(s) in the sentence that are a form of the given lemma: conjugated verb, participle, inflected noun/adjective, or both parts of a separable verb in sentence order (lemma "aufgeben" in "Ich gebe nicht auf." → ["gebe", "auf"]). Copy each word exactly as written in the sentence, without punctuation. Do not include reflexive pronouns (sich, mich, dich …), articles or auxiliaries. For a multi-word expression (lemma with spaces, e.g. "auf etwas hinweisen" in "Sie wies auf die Risiken hin." → ["wies", "auf", "hin"]), list every word of the expression that appears in the sentence in sentence order, including its own articles and prepositions, but not the words that fill placeholders like etwas or jemanden. If no form of the lemma appears, return [].
 Return exactly one object per item, same order, id copied unchanged: {"id": "...", "forms": ["..."]}.
 Output ONLY a JSON array (no prose, no code fence) with exactly ${list.length} objects.

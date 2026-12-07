@@ -673,7 +673,7 @@ const adminKeys: Handler = async ({ env }) => json(await wordKeys(env.DB));
 const adminImages: Handler = async ({ env }) => json(await imageWords(env.DB));
 /** 스크립트용 단어 전부(질의 한 번) — /api/words 를 쪽마다 넘기지 않게 */
 const adminWordsExport: Handler = async ({ env }) => json(await wordsExport(env.DB));
-const adminExamples: Handler = async ({ env }) => json(await exampleWords(env.DB));
+const adminExamples: Handler = async ({ env, url }) => json(await exampleWords(env.DB, langOf(url)));
 const adminInsert: Handler = async ({ req, env }) => {
   const out = await insertWords(env.DB, (await readJson<{ items?: Array<Record<string, unknown>> }>(req))?.items);
   clearMemo(env.DB);

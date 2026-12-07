@@ -135,6 +135,10 @@ test('영어 빈 칸 채우기 목록과 점검 대기열(언어별)', async () 
   assert.equal((await call(db, 'POST', '/api/admin/words', { items: [{ id: 'w0002', level: 'B1', level_src: 'ai', example_ko: '마감은 금요일이에요.' }] })).status, 200);
   assert.deepEqual((await enFillWords(db, 50)).items, []);
   assert.equal((await call(db, 'POST', '/api/admin/words', { items: [{ id: 'w0002', level_src: 'xx' }] })).status, 400);
+  // 예문 속 낱말 후보(hits.mjs): 언어별
+  assert.deepEqual((await call(db, 'GET', '/api/admin/examples?lang=en')).body.items.map((x) => x.id).sort(), ['w0002', 'w0003', 'w0004']);
+  assert.deepEqual((await call(db, 'GET', '/api/admin/examples')).body.items, []);
+  assert.match(lib.hitsPrompt([{ id: 'a', lemma: 'rise', example_de: 'Prices rose.' }], 'en'), /English example sentence/);
 });
 
 test('fill: 영어 레벨은 CEFR 6단 → 3단, 독일어 답에는 level 이 없다', () => {
