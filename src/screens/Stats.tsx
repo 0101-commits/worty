@@ -41,7 +41,6 @@ function summary(w: RecordsResponse['week'], lang: 'de' | 'en'): string {
 function Body({ d }: { d: RecordsResponse }) {
   const lang = useLang()
   const monthNo = Number(d.month.month.slice(5))
-  const all = LEVELS.reduce((a, lv) => ({ learned: a.learned + d.progress[lv].learned, total: a.total + d.progress[lv].total }), { learned: 0, total: 0 })
   return (
     <>
       <h2 className="st-sum">{summary(d.week, lang)}</h2>
@@ -62,15 +61,8 @@ function Body({ d }: { d: RecordsResponse }) {
       <Card>
         <h3>진도</h3>
         <div className="st-prog">
-          {/* 영어 단어에는 레벨이 없다 → 한 줄 「전체」. 독일어는 단어가 없는 레벨 줄을 감춘다 */}
-          {lang === 'en' ? (
-            <div className="st-prog-row">
-              <span className="st-prog-all">전체</span>
-              <ProgressBar value={all.total ? all.learned / all.total : 0} label="영어 진도" />
-              <span className="st-prog-n num">{num(all.learned)} / {num(all.total)}</span>
-            </div>
-          ) : null}
-          {(lang === 'en' ? [] : LEVELS.filter((lv) => d.progress[lv].total > 0)).map((lv) => {
+          {/* 단어가 없는 레벨 줄은 감춘다(영어도 12-07부터 레벨이 있다) */}
+          {LEVELS.filter((lv) => d.progress[lv].total > 0).map((lv) => {
             const p = d.progress[lv]
             return (
               <div className="st-prog-row" key={lv}>

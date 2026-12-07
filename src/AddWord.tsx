@@ -2,6 +2,7 @@
 // 위 막대(닫기, 제목, 저장) · 줄 칸(단어, 뜻, 링크) · 설명 여러 줄 · 아래 최근 넣은 단어.
 // 친 꼴이 활용형(nahm), 두 조각(nimmt … zu), 관사째(die Pläne), 소문자여도 단어장에서 기본형을 찾아 보여 주고 그 기본형으로 넣는다.
 // 단어장에 없으면 새벽 작업이 사전 문법과 뜻(비우면 AI)으로 카드를 만든다. 띄어쓰기가 있으면 표현으로 넣는다.
+// 영어(12-07): 새벽 작업을 기다리지 않고 저장하면 바로 카드가 된다(AI 열쇠가 있으면 예문, 레벨, 빈 뜻도 그때 채움). 변화형 찾기는 없다.
 import { useEffect, useRef, useState } from 'react'
 import { Button, IconButton } from './k/index.tsx'
 import { IconClose } from './k/icons.tsx'
@@ -12,9 +13,10 @@ import { genLine, partsLine } from '../shared/gram.ts'
 import { ApiError, api, errorText } from './api.ts'
 import { linkTo } from './router.ts'
 import { useToaster } from './ui.tsx'
-import { setLang, useLang } from './lang.ts'
+import { useLang } from './lang.ts'
 
 const STATUS: Record<RequestStatus, string> = { queued: '내일 아침 전', added: '카드 만듦', exists: '이미 있음, 앞으로', rejected: '제외' }
+const PLACEHOLDER = { de: '예: Ermittlung, nahm, die Pläne', en: '예: resilience, take off' }
 
 /**
  * 찾은 것 중 기본형으로 바꿔 넣을 단어 하나. 표제어로 맞으면 그것, 활용형으로만 맞으면 하나일 때만
@@ -37,6 +39,7 @@ const FILL_ERR: Record<string, string> = {
   no_key: 'AI 열쇠가 없어 채울 수 없어요.',
   ai_busy: '지금 AI가 바빠요. 잠시 뒤 다시 눌러 주세요.',
   ai_failed: 'AI가 답을 못 줬어요. 직접 써 주세요.',
+  meaning_required: '뜻을 써 주세요.',
 }
 
 export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { open: boolean; onClose: () => void; initialWord?: string; initialUrl?: string }) {
@@ -56,6 +59,8 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
   useEffect(() => {
     if (open && list === null) load()
   }, [open, list])
+  // 「최근 넣은 단어」는 언어별 → 언어를 바꾸면 다시 읽는다
+  useEffect(() => setList(null), [lang])
   useEffect(() => {
     if (!open || fillOn !== null) return
     api.fillInfo().then(
@@ -83,10 +88,14 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
   const w = word.trim().replace(/…/g, '...')
   const ok = REQ_TEXT.test(w)
   const bad = Boolean(w) && !ok
-  const form = lookForm(w)
-  // 친 꼴로 단어장 찾기(0.3초 쉬면). 활용형이면 via 에 그 꼴이 온다
+  const en = lang === 'en'
+  // 영어는 관사 떼기를 하지 않는다(「die out」의 die 를 떼지 않게)
+  const form = en ? w : lookForm(w)
+  // 영어는 뜻이 꼭 있어야 카드가 된다 → AI 가 없으면 뜻을 써야 저장
+  const needMeaning = en && !aiOn && !meaning.trim()
+  // 친 꼴로 단어장 찾기(0.3초 쉬면). 활용형이면 via 에 그 꼴이 온다(영어는 표제어 그대로만)
   useEffect(() => {
-    if (!open || !ok || lang !== 'de' || form.length < 2) return
+    if (!open || !ok || form.length < 2) return
     let live = true
     const t = setTimeout(() => {
       api.lookup(form).then(
@@ -106,9 +115,16 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
     setBusy(true)
     try {
       // 단어장에 있으면 기본형으로 넣는다(활용형, 관사째, 소문자 → zunehmen, Plan). 찾기가 아직이면 지금 찾는다
-      const base = hit ?? (match?.form === form ? null : form.length >= 2 ? await api.lookup(form).then((x) => pickBase(x.items).item, () => null) : null)
+      // 영어는 서버가 같은 표제어(대소문자 무시)를 찾아 맨 앞으로 올리거나 바로 카드를 만든다
+      const base = en ? null : hit ?? (match?.form === form ? null : form.length >= 2 ? await api.lookup(form).then((x) => pickBase(x.items).item, () => null) : null)
       const r = await api.addRequest(base ? base.lemma : w, url.trim(), meaning.trim(), memo.trim())
-      toast(r.duplicate ? '이미 넣어 둔 단어예요.' : hit ? '단어장에 있는 단어예요. 내일 새 카드 맨 앞으로 올려요.' : '넣었어요. 내일 아침 전에 카드로 만들어요.', 'positive')
+      toast(
+        r.status === 'added' ? '카드를 만들었어요. 다음 새 카드 맨 앞에 나와요.'
+        : r.status === 'exists' || hit ? '단어장에 있는 단어예요. 새 카드 맨 앞으로 올렸어요.'
+        : r.duplicate ? '이미 넣어 둔 단어예요.'
+        : '넣었어요. 내일 아침 전에 카드로 만들어요.',
+        'positive',
+      )
       setWord('')
       setMeaning('')
       setUrl('')
@@ -116,7 +132,7 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
       setMatch(null)
       load()
     } catch (e) {
-      toast(errorText(e), 'negative')
+      toast((e instanceof ApiError && e.code && FILL_ERR[e.code]) || errorText(e), 'negative')
     } finally {
       setBusy(false)
     }
@@ -146,26 +162,11 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
         <IconClose />
       </IconButton>
       <h2 id="aw-title">단어 추가</h2>
-      {lang === 'de' ? (
-        <Button size="small" variant="text" disabled={!ok || busy} loading={busy} onClick={send}>
-          저장
-        </Button>
-      ) : (
-        <span className="aw-top-gap" aria-hidden="true" />
-      )}
+      <Button size="small" variant="text" disabled={!ok || busy || needMeaning} loading={busy} onClick={send}>
+        저장
+      </Button>
     </div>
   )
-  // 넣은 단어는 독일어 카드 만들기 작업이 처리한다 → 영어에서 넣으면 영어 단어가 독일어 단어로 들어간다. 영어에선 막는다
-  if (lang === 'en')
-    return (
-      <div className="aw-page" role="dialog" aria-modal="true" aria-labelledby="aw-title">
-        {head}
-        <div className="aw-body">
-          <p className="small muted">영어 단어는 아직 여기서 넣을 수 없어요. 기사에서 만난 단어 넣기는 독일어에서만 쓸 수 있어요.</p>
-          <Button fullWidth size="large" onClick={() => { setLang('de'); onClose() }}>독일어로 바꾸기</Button>
-        </div>
-      </div>
-    )
   const parts = hit ? partsLine(hit.gram) ?? genLine(hit.gram, hit.gender) : null
   return (
     <div className="aw-page" role="dialog" aria-modal="true" aria-labelledby="aw-title">
@@ -174,11 +175,11 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
         <div className="aw-form">
           <label className={'aw-row' + (bad ? ' bad' : '')}>
             <span className="aw-k">단어</span>
-            <input ref={first} className="aw-v aw-word" placeholder="예: Ermittlung, nahm, die Pläne" aria-label="넣을 단어" aria-invalid={bad || undefined} lang="de" autoCapitalize="none" value={word} onChange={(e) => setWord(e.target.value)} />
+            <input ref={first} className="aw-v aw-word" placeholder={PLACEHOLDER[lang]} aria-label="넣을 단어" aria-invalid={bad || undefined} lang={lang} autoCapitalize="none" value={word} onChange={(e) => setWord(e.target.value)} />
           </label>
           <label className="aw-row">
             <span className="aw-k">뜻</span>
-            <input className="aw-v" placeholder={hit?.gloss_ko ?? '비우면 내일 아침에 채워요'} aria-label="뜻" maxLength={80} value={meaning} onChange={(e) => setMeaning(e.target.value)} />
+            <input className="aw-v" placeholder={hit?.gloss_ko ?? (!en ? '비우면 내일 아침에 채워요' : aiOn ? '비우면 AI가 채워요' : '뜻을 써 주세요')} aria-label="뜻" maxLength={80} value={meaning} onChange={(e) => setMeaning(e.target.value)} />
           </label>
           <label className="aw-row">
             <span className="aw-k">링크</span>
@@ -202,7 +203,7 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
               <>
                 <p>
                   <span className="aw-base-k">기본형</span>{' '}
-                  <a lang="de" {...linkTo('/word/' + hit.id)}>
+                  <a lang={lang} {...linkTo('/word/' + hit.id)}>
                     {hit.gender && hit.pos === 'noun' ? `${hit.gender} ${hit.lemma}` : hit.lemma}
                   </a>
                   {hit.via && <span className="aw-via"> ({hit.via}의 기본형)</span>}
@@ -212,11 +213,16 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
                     {parts}
                   </p>
                 )}
-                <p className="aw-note">{hit.learned ? '이미 배우는 단어예요.' : '단어장에 있어요. 저장하면 내일 새 카드 맨 앞으로 올려요.'}</p>
+                <p className="aw-note">{hit.learned ? '이미 배우는 단어예요.' : `단어장에 있어요. 저장하면 ${en ? '' : '내일 '}새 카드 맨 앞으로 올려요.`}</p>
               </>
             ) : many ? (
               <p className="aw-note">
                 여러 단어의 활용형이에요: <span lang="de">{many.join(', ')}</span>. 넣을 단어의 기본형을 쳐 주세요.
+              </p>
+            ) : en ? (
+              <p className="aw-note">
+                {phrase ? '띄어쓰기가 있어 표현으로 넣어요. ' : '새 단어예요. '}
+                {aiOn ? '저장하면 바로 카드를 만들고 예문과 레벨은 AI가 채워요.' : '저장하면 바로 카드를 만들어요. 예문과 레벨은 내일 아침에 채워요.'}
               </p>
             ) : phrase ? (
               <p className="aw-note">띄어쓰기가 있어 표현으로 넣어요.</p>
@@ -232,11 +238,11 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
               {list.map((r) => (
                 <li key={r.id} className="k-row aw-req">
                   {r.word_id ? (
-                    <a className="k-row-main" {...linkTo('/word/' + r.word_id)} lang="de">
+                    <a className="k-row-main" {...linkTo('/word/' + r.word_id)} lang={lang}>
                       {r.lemma ?? r.text}
                     </a>
                   ) : (
-                    <span className="k-row-main" lang="de">
+                    <span className="k-row-main" lang={lang}>
                       {r.text}
                     </span>
                   )}

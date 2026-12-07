@@ -9,7 +9,7 @@ import { linkTo } from '../router.ts'
 import { article, fmtDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { ReportButton } from '../Report.tsx'
-import { Example, ErrorBox, Lemma, Top, hasLevel, posText, useToaster } from '../ui.tsx'
+import { Example, ErrorBox, Lemma, Top, posText, useToaster } from '../ui.tsx'
 import { hyphenate } from '../hyphen.ts'
 import type { WordDetailResponse } from '../../shared/api.ts'
 import './word-detail.css'
@@ -97,7 +97,7 @@ function Body({ d, reload, menu, onMenuClose }: { d: WordDetailResponse; reload:
   const a = article(w)
   const listen = () => speak((a ? a + ' ' : '') + w.lemma, w.lang ?? 'de') || toast(`이 기기에 ${LANG_NAME[w.lang ?? 'de']} 음성이 없어요`)
   // 칩 대신 회색 한 줄: 「[ɛntˈʃaɪ̯dʊŋ], 명사, B1, 복수 Entscheidungen」
-  const sub = [w.ipa, posText(w), hasLevel(w) ? w.level : ''].filter(Boolean).join(', ')
+  const sub = [w.ipa, posText(w), w.level].filter(Boolean).join(', ')
   return (
     <>
       <article className="wdt">

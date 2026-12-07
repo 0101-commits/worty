@@ -15,7 +15,7 @@ import { T } from './text.ts'
 import { imgSrc } from './api.ts'
 import { article } from './format.ts'
 import { modalOpen } from './screens/Quiz.tsx'
-import { Emoji, Example, hasLevel, posText } from './ui.tsx'
+import { Emoji, Example, posText } from './ui.tsx'
 import './screens/session.css'
 import { GramLine } from './Gram.tsx'
 import { usePrefs } from './studyPrefs.ts'
@@ -180,7 +180,7 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
   const pic = word.image && !broken
   const art = article(word)
   // 칩 대신 회색 글자 한 줄: 「명사, B1, 6일 만」
-  const bits: ReactNode[] = [posText(word), hasLevel(word) ? word.level : '', s.text].filter(Boolean)
+  const bits: ReactNode[] = [posText(word), word.level, s.text].filter(Boolean)
   if (isWeak(card)) bits.push(T.weak)
   if (word.plural) bits.push(<span lang="de">{T.plural(hyphenate(word.plural))}</span>)
   const meta = (

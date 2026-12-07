@@ -59,6 +59,10 @@ jobs:
       - name: review.mjs (카드 검토)
         if: always() && steps.health.outcome == 'success'
         run: node scripts/words/review.mjs $DRY
+      # 영어 빈 칸(뜻, 예문, 예문 번역)과 레벨(12-07). 영어는 그림이 없어 daily.yml 이 아니라 여기서
+      - name: en-fill.mjs (영어 빈 칸, 레벨)
+        if: always() && steps.health.outcome == 'success'
+        run: node scripts/words/en-fill.mjs $DRY
       # 찾기 규칙으로 못 찾는 예문 속 표제어 낱말(분리동사 · 불규칙 꼴)을 AI 로 적어 둔다(기획 v8 W1)
       - name: hits.mjs (예문 속 낱말)
         if: always() && steps.health.outcome == 'success'

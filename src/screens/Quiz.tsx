@@ -7,7 +7,7 @@ import { IconPlay } from '../k/icons.tsx'
 import type { DeckItem, PoolWord } from '../../shared/api.ts'
 import { checkWrite, whyLine, withArticle, writeForm, type Choice, type ChoiceQ, type MatchQ, type WriteQ } from '../practice.ts'
 import { T } from '../text.ts'
-import { Example, Lemma, LevelBadge, POS_LABEL, hasLevel, posText } from '../ui.tsx'
+import { Example, Lemma, LevelBadge, POS_LABEL, posText } from '../ui.tsx'
 import { speak } from '../tts.ts'
 import { usePrefs } from '../studyPrefs.ts'
 import { LANG_NAME, getLang } from '../lang.ts'
@@ -174,7 +174,7 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
               <Lemma word={w} />
             </p>
             <p className="small muted center">
-              {posText(w)} {hasLevel(w) && <LevelBadge level={w.level} />}
+              {posText(w)} <LevelBadge level={w.level} />
             </p>
           </>
         ) : (
@@ -265,7 +265,7 @@ export function WriteView({ q, onAnswer, onNext }: ViewProps<WriteQ>) {
         </div>
         <p className="pword ko">{w.gloss_ko}</p>
         <p className="small muted center">
-          {posText(w)} {hasLevel(w) && <LevelBadge level={w.level} />}
+          {posText(w)} <LevelBadge level={w.level} />
           {hint && (
             <>
               {' · '}

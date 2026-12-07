@@ -331,6 +331,8 @@ export interface AdminWordsRequest {
     gender?: string | null;
     plural?: string | null;
     level?: Level;
+    /** 레벨 출처. ai = 영어 단어에 AI 가 매긴 레벨(scripts/words/en-fill.mjs, 영어 넣기) */
+    level_src?: string;
     news_rank?: number | null;
     /** 1 = 새 카드 맨 앞 · 0 = 보통 순서 */
     pinned?: 0 | 1;
@@ -357,6 +359,9 @@ export interface ReviewQueueItem {
   gloss_status: string;
   example_de: string | null;
   example_ko: string | null;
+  /** 영어 점검(12-07): 언어와 예문 출처(ai 가 아니면 내가 넣은 예문이라 자동으로 안 바꾼다) */
+  lang?: Lang;
+  example_src?: string | null;
   checked_at: string | null;
   /** 사용자가 되돌린 칸 */
   reverted: string[];
@@ -424,6 +429,16 @@ export interface FillResponse {
   example: string;
   example_ko: string;
   memo: string;
+  /** 영어(?lang=en)만: 이 뜻의 레벨(CEFR 6단을 앱 3단으로) */
+  level?: Level;
+}
+/** POST /api/requests 답. 영어는 바로 카드가 된다(status added = 새 카드, exists = 이미 있는 단어를 맨 앞으로, word_id = 그 단어) */
+export interface AddRequestResponse {
+  ok: boolean;
+  id: number;
+  duplicate: boolean;
+  status?: 'added' | 'exists';
+  word_id?: string;
 }
 export interface ChangeItem {
   id: number;

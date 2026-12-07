@@ -346,6 +346,100 @@ Items: ${JSON.stringify(list)}`;
 
 export const FIX_FIELDS = ['gloss_ko', 'example_de', 'example_ko', 'gender', 'plural', 'level'];
 
+// ---------- 영어(12-07: 그림, 사전, 문법 빼고 독일어와 같은 기능) ----------
+
+/** 영어 예문에 표제어가 있나(대소문자 무시, 어미 변화 어림: 끝 1~2자 뺀 앞부분으로). 표현(띄어쓰기)은 낱말마다 */
+export function enHasWord(sentence, lemma) {
+  const toks = String(sentence ?? '').toLowerCase().match(/[a-z']+/g) ?? [];
+  const parts = String(lemma ?? '').toLowerCase().replace(/\([^)]*\)/g, ' ').match(/[a-z']+/g) ?? [];
+  const words = parts.filter((p) => p.length >= 3 && !['the', 'and', 'one', 'sth', 'someone', 'something'].includes(p));
+  if (!words.length) return true;
+  const stem = (p) => (p.length <= 3 ? p : p.replace(/(ie|e|y)$/, ''));
+  return words.every((p) => toks.some((t) => t.startsWith(stem(p))));
+}
+
+/** 영어 검토 근거: 위키낱말사전, DAFlex 같은 근거가 없다 → 관사, 복수, 레벨은 고치지 않는다 */
+export const factsForEn = (w) => ({ genders: null, plural: undefined, daflexRaw: null, daflex: null, hasForm: (s) => enHasWord(s, w.lemma) });
+
+export function reviewPromptEn(items) {
+  const list = items.map((w) => ({
+    id: w.id, lemma: w.lemma, gloss_ko: w.gloss_ko, example: w.example_de, example_ko: w.example_ko,
+    ...(w.report ? { learner_report: w.report } : {}),
+  }));
+  return `You review Korean learning content on English flashcards (personal app "Worty"; learner = Korean speaker, B1~C1). For each item check:
+1. gloss_ko — the main, common Korean meaning(s) of the headword (or phrase); 1~3 meanings, 쉼표 구분, 40자 이내.
+2. example — natural, grammatical English that uses the headword in the meaning of gloss_ko. Real news sentences are fine even if long.
+3. example_ko — faithful, natural Korean translation of example in ~해요체.
+If learner_report is present, the learner flagged this card — check that part especially carefully.
+Return exactly one object per item, same order, id copied:
+- Everything fine → {"id", "ok": true}
+- Clear error → {"id", "ok": false, "fix": {only the corrected fields among gloss_ko, example, example_ko}, "meaning_changed": true only if the corrected gloss_ko is a different meaning (not just wording), "why": "한국어 한 줄 사유"}
+Be conservative: fix clear mistakes only, not style preferences. If you change example, also give the matching example_ko.
+Output ONLY a JSON array (no prose, no code fence) with exactly ${list.length} objects.
+Items: ${JSON.stringify(list)}`;
+}
+
+/** reviewPromptEn 답: fix.example → example_de(표 칸 이름) 로 옮긴 뒤 acceptVerdicts */
+export function acceptVerdictsEn(arr, ids) {
+  const moved = (Array.isArray(arr) ? arr : []).map((o) => {
+    if (!o || typeof o !== 'object' || !o.fix || typeof o.fix !== 'object' || !Object.hasOwn(o.fix, 'example')) return o;
+    const { example, ...rest } = o.fix;
+    return { ...o, fix: { ...rest, example_de: example } };
+  });
+  return acceptVerdicts(moved, ids);
+}
+
+/**
+ * 영어 빈 칸 채우기 프롬프트(en-fill.mjs). 단어마다 빈 칸만 묻는다: 뜻이 없으면 뜻, 예문이 없으면 예문,
+ * 예문 번역이 없으면 번역, 레벨을 안 매겼으면(level_src mine) CEFR 레벨
+ */
+export function enFillPrompt(items) {
+  const list = items.map((w) => {
+    const need = [];
+    if (!w.gloss_ko) need.push('gloss_ko');
+    if (!w.example_de) need.push('example', 'example_ko');
+    else if (!w.example_ko) need.push('example_ko');
+    if (w.level_src === 'mine') need.push('level');
+    return { id: w.id, lemma: w.lemma, ...(w.gloss_ko ? { gloss_ko: w.gloss_ko } : {}), ...(w.example_de ? { example: w.example_de } : {}), need };
+  });
+  return `You fill missing fields on English flashcards for a Korean learner (B1~C1, personal app "Worty"). For each item return ONLY the fields listed in "need":
+- gloss_ko: the main, common Korean meaning(s) of the headword or phrase; 1~3 meanings, 쉼표 구분, 40자 이내.
+- example: one natural English sentence (≤ 20 words) using the headword in the meaning of gloss_ko.
+- example_ko: natural Korean translation (~해요체) of the item's example (the given one, or the one you write).
+- level: CEFR level (A1|A2|B1|B2|C1|C2) of the headword in the meaning of gloss_ko, for a learner of English.
+Never invent obscure meanings. Copy id.
+Output ONLY a JSON array (no prose, no code fence) with exactly ${list.length} objects like {"id", ...fields}.
+Items: ${JSON.stringify(list)}`;
+}
+
+/** enFillPrompt 답 → POST /api/admin/words 줄. 빈 칸만 채우고(내가 쓴 뜻, 예문은 그대로) 레벨은 level_src ai */
+export function acceptEnFill(arr, items) {
+  const byId = new Map(items.map((w) => [w.id, w]));
+  const seen = new Set();
+  const out = [];
+  const str = (v, max) => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : null);
+  for (const o of Array.isArray(arr) ? arr : []) {
+    const w = o && typeof o === 'object' ? byId.get(o.id) : undefined;
+    if (!w || seen.has(w.id)) continue;
+    seen.add(w.id);
+    const p = {};
+    const gloss = !w.gloss_ko ? str(o.gloss_ko, 40) : null;
+    if (gloss) p.gloss_ko = gloss;
+    if (!w.example_de) {
+      const ex = str(o.example, 200);
+      const ko = str(o.example_ko, 200);
+      if (ex && ko && enHasWord(ex, w.lemma)) Object.assign(p, { example_de: ex, example_ko: ko, example_src: 'ai' });
+    } else if (!w.example_ko) {
+      const ko = str(o.example_ko, 300);
+      if (ko) p.example_ko = ko;
+    }
+    const lv = w.level_src === 'mine' ? cefr3(String(o.level ?? '').trim().toUpperCase()) ?? (/^A[12]$/i.test(String(o.level ?? '').trim()) ? 'B1' : null) : null;
+    if (lv) Object.assign(p, { level: lv, level_src: 'ai' });
+    if (Object.keys(p).length) out.push({ id: w.id, ...p });
+  }
+  return out;
+}
+
 /** reviewPrompt 답 → Map(id → 판정). 모르는·겹친 id, 타입이 틀린 칸은 버린다 */
 export function acceptVerdicts(arr, ids) {
   const want = new Set(ids);
@@ -403,17 +497,21 @@ export function decide(w, facts, v, reverted = new Set()) {
 
   const de = t(fix.example_de);
   const ko = fix.example_ko === undefined ? undefined : t(fix.example_ko);
+  // 영어 예문은 기사 문장이 많아 길다 · 내가 넣은 예문(모카, 기사)은 자동으로 안 바꾼다(AI 가 만든 예문만)
+  const en = w.lang === 'en';
+  const [exMax, koMax] = en ? [160, 160] : [70, 80];
   if (fix.example_de !== undefined && de !== (w.example_de ?? null)) {
     tryField('example_de', de, (x) =>
       reverted.has('example_ko') ? '되돌린 적 있는 칸(번역)'
+      : en && w.example_de && w.example_src !== 'ai' ? '내가 넣은 예문'
       : ko === undefined ? '번역 없이 예문만 옴'
-        : !x || x.length > 70 ? '형식(70자 이내)'
+        : !x || x.length > exMax ? `형식(${exMax}자 이내)`
           : !facts.hasForm(x) ? '예문에 표제어가 없음'
-            : !ko || ko.length > 80 ? '번역 형식(80자 이내)'
+            : !ko || ko.length > koMax ? `번역 형식(${koMax}자 이내)`
               : null);
     if (patch.example_de !== undefined && ko !== (w.example_ko ?? null)) apply('example_ko', ko);
   } else if (ko !== undefined) {
-    tryField('example_ko', ko, (x) => (!x || x.length > 80 ? '번역 형식(80자 이내)' : null));
+    tryField('example_ko', ko, (x) => (!x || x.length > koMax ? `번역 형식(${koMax}자 이내)` : null));
   }
 
   if (fix.gender !== undefined)
@@ -424,6 +522,7 @@ export function decide(w, facts, v, reverted = new Set()) {
     tryField('level', t(fix.level), (lv) =>
       // Goethe B1 공식 목록 단어는 레벨을 자동으로 안 바꾼다 — 바뀌면 B1 공부 줄에서 빠진다(최종 검토 반영)
       w.level_src === 'goethe' ? 'Goethe 공식 목록 단어'
+      : en ? '영어 레벨은 en-fill 이 매김'
       : !LEVELS.includes(lv) ? '형식'
       : facts.daflex !== lv ? `DAFlex: ${facts.daflexRaw ?? '모름'}`
       : null);

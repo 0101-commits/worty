@@ -12,6 +12,7 @@ import { clearMemo } from './memo.ts';
 import { addDays, studyDay, studyDayStartUtc } from './time.ts';
 import { insertWords } from './words.ts';
 import { parseLesson } from './articles.ts';
+import { langOf } from './stats.ts';
 
 interface Ctx {
   req: Request;
@@ -136,7 +137,27 @@ export function lemmaCandidates(form: string): string[] {
   return [...new Set(out)].filter((x) => x.length >= 2).slice(0, 40);
 }
 
-export async function lookup(db: D1Database, form: string): Promise<LookupResponse> {
+/** 영어: 표제어 그대로만(대소문자 무시). 변화형 찾기는 영어에 없다(사용자 결정 12-07) */
+async function lookupEn(db: D1Database, form: string): Promise<LookupResponse> {
+  const f = form.trim();
+  if (f.length < 2) return { items: [] };
+  const r = await db
+    .prepare(
+      `SELECT w.id, w.lemma, w.pos, w.gloss_ko, w.level, c.reps, c.suspended FROM words w LEFT JOIN cards c ON c.word_id = w.id
+       WHERE w.lang = 'en' AND lower(w.lemma) = lower(?) ORDER BY w.id LIMIT 3`,
+    )
+    .bind(f)
+    .all<{ id: string; lemma: string; pos: string; gloss_ko: string | null; level: string; reps: number | null; suspended: number | null }>();
+  return {
+    items: r.results.map((x) => ({
+      id: x.id, lemma: x.lemma, pos: x.pos, gender: null, gloss_ko: x.gloss_ko, level: x.level,
+      learned: Number(x.reps ?? 0) > 0, suspended: Number(x.suspended ?? 0) === 1,
+    })),
+  };
+}
+
+export async function lookup(db: D1Database, form: string, lang: Lang = 'de'): Promise<LookupResponse> {
+  if (lang === 'en') return lookupEn(db, form);
   const cands = lemmaCandidates(form);
   if (!cands.length) return { items: [] };
   const all = [...cands, ...cands.map((c) => 'sich ' + c)];
@@ -168,7 +189,7 @@ export async function lookup(db: D1Database, form: string): Promise<LookupRespon
 const getLookup = async ({ env, url }: Ctx) => {
   const form = url.searchParams.get('form') ?? '';
   if (form.length > 60) throw bad('bad_form');
-  return Response.json(await lookup(env.DB, form));
+  return Response.json(await lookup(env.DB, form, langOf(url)));
 };
 
 export const STUDY_ROUTES: Array<[string, RegExp, (c: Ctx) => Promise<Response>]> = [

@@ -1,7 +1,7 @@
 // Worty Worker: 정적 자산(dist) 앞에서 /api/* 와 /img/* 만 받는다 + cron 두 개.
 import { ARTICLE_ROUTES } from './articles.ts';
 import { STUDY_ROUTES } from './study.ts';
-import { FILL_ROUTES } from './fill.ts';
+import { FILL_ROUTES, askFill } from './fill.ts';
 import type { Env } from './env.ts';
 import type {
   AdminWordsRequest,
@@ -41,7 +41,7 @@ import { foldDe, foldSql, formTerm, searchTerm } from '../shared/search.ts';
 import { POS_SET, WEAK_MIN, langOf, records, suspendWord, wordsCounts } from './stats.ts';
 import { MAX_IMAGE_BYTES, approvePending, deletePending, getPending, listPending, putPending, rejectPending, reviewPending, listReviewLog, deleteReviewLog } from './pending.ts';
 import {
-  LIST_ORDER, wordsExport, addReport, addRequest, exampleWords, getNews, imageWords, insertWords, listChanges, listRequests, patchWords, putNews, putSkips,
+  LIST_ORDER, wordsExport, addEnglish, addReport, addRequest, enFillWords, exampleWords, getNews, imageWords, insertWords, listChanges, listRequests, patchWords, putNews, putSkips,
   reseq, revertChange, reviewQueue, reviewStats, settleRequest, wordKeys, partsQueue,
 } from './words.ts';
 
@@ -493,10 +493,10 @@ const putSettings: Handler = async ({ req, env, url }) => {
   };
   intIn('new_per_day', 1, 50);
   intIn('session_max', 5, 100);
-  // 레벨은 독일어 덱 전용 키 — 영어 요청은 독일어 값을 바꾸지 않게 무시
-  if ('level' in body && lang !== 'en') {
+  // 레벨: 영어는 'en.level' 키(독일어 값을 바꾸지 않게)
+  if ('level' in body) {
     if (body.level !== 'B1' && body.level !== 'B2' && body.level !== 'C1') throw bad('level must be B1|B2|C1');
-    updates.push(['level', body.level]);
+    updates.push([lang === 'en' ? 'en.level' : 'level', body.level]);
   }
   if ('swipe_mode' in body) {
     if (body.swipe_mode !== 2 && body.swipe_mode !== 4) throw bad('swipe_mode must be 2|4');
@@ -537,6 +537,7 @@ const putSettings: Handler = async ({ req, env, url }) => {
     // 하루 새 단어 수·레벨이 바뀌면 오늘 새 단어 목록을 버린다 → 다음에 열 때 새 설정으로 다시 정함
     ...(updates.some(([k]) => k === 'new_per_day' || k === 'en.new_per_day') ? [dropPlan(env.DB, new Date(), lang)] : []),
     ...(updates.some(([k]) => k === 'level') ? [dropPlan(env.DB)] : []),
+    ...(updates.some(([k]) => k === 'en.level') ? [dropPlan(env.DB, new Date(), 'en')] : []),
   ]);
   return json(await loadSettings(env.DB, lang));
 };
@@ -710,7 +711,9 @@ const adminDictLink: Handler = async ({ req, env }) => {
   return json(out);
 };
 const adminReviewQueue: Handler = async ({ env, url }) =>
-  json({ items: await reviewQueue(env.DB, clamp(intParam(url.searchParams.get('limit'), 250), 1, 500)) });
+  json({ items: await reviewQueue(env.DB, clamp(intParam(url.searchParams.get('limit'), 250), 1, 500), new Date(), langOf(url)) });
+/** 영어 빈 칸(뜻, 예문, 번역, 레벨) 채울 단어 — scripts/words/en-fill.mjs */
+const adminEnFill: Handler = async ({ env, url }) => json(await enFillWords(env.DB, clamp(intParam(url.searchParams.get('limit'), 150), 1, 500)));
 const adminReseq: Handler = async ({ env }) => json(await reseq(env.DB));
 const adminNewsGet: Handler = async ({ env, url }) => json({ items: await getNews(env.DB, url.searchParams.get('since') ?? '') });
 const adminNewsPut: Handler = async ({ req, env }) => {
@@ -725,8 +728,16 @@ const adminSettle: Handler = async ({ req, env, params: [id] }) =>
   json(await settleRequest(env.DB, Number(id), await readJson<Record<string, unknown>>(req)));
 const adminReviewStats: Handler = async ({ env }) => json(await reviewStats(env.DB));
 const postReport: Handler = async ({ req, env, params: [id] }) => json(await addReport(env.DB, id, await readJson<Record<string, unknown>>(req)));
-const getRequests: Handler = async ({ env }) => json({ items: await listRequests(env.DB, undefined, 10) });
-const postRequest: Handler = async ({ req, env }) => json(await addRequest(env.DB, await readJson<Record<string, unknown>>(req)));
+const getRequests: Handler = async ({ env, url }) => json({ items: await listRequests(env.DB, undefined, 10, langOf(url)) });
+// 영어(?lang=en)는 바로 카드로(새벽 작업은 독일어 전용). 열쇠가 있으면 AI 가 뜻, 예문, 레벨을 채운다
+const postRequest: Handler = async ({ req, env, url }) => {
+  const body = await readJson<Record<string, unknown>>(req);
+  if (langOf(url) !== 'en') return json(await addRequest(env.DB, body));
+  const key = env.GEMINI_API_KEY;
+  const out = await addEnglish(env.DB, body, key ? (t) => askFill(t, 'en', key) : null);
+  clearMemo(env.DB);
+  return json(out);
+};
 /** 고친 카드 100개씩, ?before=<번호> 로 더 보기 */
 const getChanges: Handler = async ({ env, url }) =>
   json({ items: await listChanges(env.DB, 100, intParam(url.searchParams.get('before'), 0) || undefined) });
@@ -939,6 +950,7 @@ const routes: Route[] = [
   ['GET', /^\/api\/admin\/pending\/([\w-]+)$/, getPending],
   ['DELETE', /^\/api\/admin\/pending\/([\w-]+)$/, deletePending],
   ['GET', /^\/api\/admin\/review-queue$/, adminReviewQueue],
+  ['GET', /^\/api\/admin\/en-fill$/, adminEnFill],
   ['POST', /^\/api\/admin\/reseq$/, adminReseq],
   ['GET', /^\/api\/admin\/news$/, adminNewsGet],
   ['POST', /^\/api\/admin\/news$/, adminNewsPut],
