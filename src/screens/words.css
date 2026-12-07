@@ -105,6 +105,21 @@
 .aw-note { font-size: var(--fs-sm) !important; color: var(--g70); }
 .aw-h { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); font-weight: 700; color: var(--g70); }
 /* 판 4 과제 20(해커스 1차): 뜻 가리기 스위치와 회색 막대(누르는 곳 44) */
+/* 뜻 가리기 = 「단어 | 표현」 줄 오른쪽(글자 탭 밑줄은 그대로 끝까지) */
+.wd-tabsrow { position: relative; }
+.wd-tabsrow .wd-hide { position: absolute; right: 0; top: 0; bottom: 1px; }
+/* 자주 틀린 단어 카드(기록에서 옮김) */
+.wd-weak { display: grid; gap: var(--sp-2); padding: var(--sp-4); background: var(--g0); border-radius: var(--card-r); box-shadow: var(--card-shadow); }
+.wd-weak-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.wd-weak-head h2 { margin: 0; font-size: var(--fs-body); font-weight: 700; }
+.wd-weak-head h2 .num { color: var(--bad-ink); }
+.wd-weak-all { min-height: 44px; padding: 0 var(--sp-1); border: 0; background: transparent; color: var(--p60); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }
+.wd-weak-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.wd-weak-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 52px; border-bottom: 1px solid var(--g10); color: inherit; text-decoration: none; }
+.wd-weak-list li:last-child .wd-weak-row { border-bottom: 0; }
+.wd-weak-w { display: grid; min-width: 0; }
+.wd-weak-m { font-size: var(--fs-sm); color: var(--g60); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wd-weak-x { flex: none; color: var(--bad-ink); }
 .wd-hide { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); min-height: 44px; font-size: var(--fs-sm); color: var(--g70); cursor: pointer; }
 .wd-cover { flex: none; align-self: center; width: 96px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: var(--g10); cursor: pointer; }
 .wd-cover:active { background: var(--g20); }
