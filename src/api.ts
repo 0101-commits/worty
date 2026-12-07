@@ -23,6 +23,7 @@ import type {
   StudyTodayResponse,
   LookupResponse,
   WordsCountsResponse,
+  WordsKind,
   WordsQuery,
   WordsResponse,
 } from '../shared/api.ts'
@@ -234,7 +235,7 @@ export const api = {
   /** 기록 화면(v11): 이번 주 · 달력 · 자주 틀린 단어 · 복습 예정 · 진도 */
   records: () => inflight.then(() => request<RecordsResponse>('GET', withLang('/api/stats/records'))),
   /** 단어 화면 바로가기 칩 숫자 */
-  wordsCounts: () => request<WordsCountsResponse>('GET', withLang('/api/words/counts')),
+  wordsCounts: (kind?: WordsKind) => request<WordsCountsResponse>('GET', withLang('/api/words/counts' + (kind ? '?kind=' + kind : ''))),
   /** 단어 「제외」(카드 쉬게 하기) · 되돌리기 */
   suspend: (id: string, suspended: boolean) => request<{ ok: boolean; suspended: boolean }>('POST', `/api/word/${encodeURIComponent(id)}/suspend`, { suspended }),
   inbox: () => request<InboxResponse>('GET', '/api/inbox'),

@@ -165,7 +165,7 @@ export function formsCellOk(v: unknown): string | null {
 }
 
 const INSERT_COLS = ['lemma', 'pos', 'gender', 'plural', 'ipa', 'level', 'level_src', 'gloss_en', 'gloss_ko', 'gloss_status',
-  'example_de', 'example_ko', 'example_src', 'scene_en', 'freq_rank', 'news_rank', 'pinned', 'lang', 'source', 'gram', 'forms', 'memo'] as const;
+  'example_de', 'example_ko', 'example_src', 'scene_en', 'freq_rank', 'news_rank', 'pinned', 'lang', 'source', 'gram', 'forms', 'memo', 'article_id'] as const;
 const LANGS = new Set(['de', 'en']);
 const SOURCES = new Set(['deck', 'mine', 'csv']);
 
@@ -181,6 +181,8 @@ export async function insertWords(db: D1Database, items: Array<Record<string, un
     if (it.gram !== undefined) it.gram = gramCell(it.gram);
     if (it.forms !== undefined) it.forms = formsCellOk(it.forms);
     if (it.memo !== undefined && it.memo !== null && (typeof it.memo !== 'string' || it.memo.length > 500)) throw bad('bad memo');
+    // 판 4 과제 16: 표현을 저장한 기사 번호(출처 기사)
+    if (it.article_id !== undefined && it.article_id !== null && !(Number.isInteger(it.article_id) && Number(it.article_id) > 0)) throw bad('bad article_id');
   }
   const top = await db.prepare('SELECT max(CAST(substr(id, 2) AS INTEGER)) AS n, max(seq) AS s FROM words').first<{ n: number | null; s: number | null }>();
   let n = top?.n ?? 0;

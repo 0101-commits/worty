@@ -99,7 +99,7 @@ export default function Read() {
         <button type="button" className="rd-row" onClick={() => navigate('/expressions')}>
           <span>
             <b>저장한 표현</b>
-            <small>{exprN}개, 복습</small>
+            <small>{exprN}개</small>
           </span>
           <IconChevronRight />
         </button>

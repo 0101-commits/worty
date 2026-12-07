@@ -10,10 +10,10 @@ import { fmtDay, studyDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { MODES } from '../practice.ts'
 import { linkTo, navigate, useRoute } from '../router.ts'
-import { EXPR_PER_DAY, minutesFor, orderToday, todayCounts } from '../session.ts'
+import { minutesFor, orderToday, todayCounts } from '../session.ts'
 import { MODE_NAME, T } from '../text.ts'
 import { CountUp, Emoji, ErrorBox, Lemma, SpeakIcon, Top, useToaster } from '../ui.tsx'
-import { LANG_NAME, getLang, tl, useLang } from '../lang.ts'
+import { LANG_NAME, tl, useLang } from '../lang.ts'
 import { articleApi } from '../articles.ts'
 import { statusText } from './Read.tsx'
 import './read.css'
@@ -129,14 +129,12 @@ function StreakCard({ doneToday }: { doneToday: boolean }) {
   )
 }
 
-/** 오늘의 기사 줄 + 표현 복습 줄(v11 4단계). 기사가 없으면(평일 11시 전 첫 주 등) 아무것도 안 그린다 */
+/** 오늘의 기사 줄(v11 4단계). 기사가 없으면(평일 11시 전 첫 주 등) 아무것도 안 그린다. 저장한 표현은 판 4 과제 16부터 오늘 카드에 섞여 온다 */
 function ArticleSlot() {
   const [t, setT] = useState<Awaited<ReturnType<typeof articleApi.today>> | null>(null)
-  const [due, setDue] = useState(0)
   useEffect(() => {
     let live = true
     articleApi.today().then((x) => live && setT(x), () => undefined)
-    articleApi.exprDue(10).then((x) => live && setDue(x.items.length), () => undefined)
     return () => {
       live = false
     }
@@ -152,17 +150,6 @@ function ArticleSlot() {
               <span className="k-row-meta">
                 {t?.is_today ? '오늘의 기사' : '지난 평일 기사'}, 약 {Math.max(2, Math.round(a.words / 35))}분, {statusText(a)}
               </span>
-            </span>
-            <IconChevronRight className="k-row-end" size={20} aria-hidden />
-          </button>
-        </li>
-      ) : null}
-      {due ? (
-        <li>
-          <button type="button" className="k-row" onClick={() => navigate('/expressions')}>
-            <span className="k-row-main">
-              <span>표현 복습 {due >= 10 ? '10개+' : `${due}개`}</span>
-              <span className="k-row-meta">기사에서 저장한 표현</span>
             </span>
             <IconChevronRight className="k-row-end" size={20} aria-hidden />
           </button>
@@ -201,15 +188,6 @@ function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: 
   const reviewOnly = d.settings.review_only_day === d.date
   const away = d.settings.vacation_until && d.settings.vacation_until >= d.date ? d.settings.vacation_until : ''
   const c = todayCounts(d)
-  // 오늘 몫 끝에 이어 보는 저장한 표현 수(세션과 같은 하루 3개)
-  const [exprN, setExprN] = useState(0)
-  useEffect(() => {
-    let live = true
-    if (getLang() === 'de') articleApi.exprDue(EXPR_PER_DAY).then((x) => live && setExprN(x.items.length), () => undefined)
-    return () => {
-      live = false
-    }
-  }, [])
 
   // 복습만(B6): 이 학습일만 새 카드 0. 다음 학습일엔 저절로 풀린다
   const setReviewOnly = async (on: boolean) => {
@@ -248,7 +226,6 @@ function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: 
       c.review > 0 && `${T.stepReview} ${c.review}`,
       c.fresh > 0 && `${T.stepNew} ${c.fresh}`,
       c.quiz > 0 && `${T.stepQuiz} ${c.quiz}`,
-      exprN > 0 && `표현 ${exprN}`,
     ].filter(Boolean)
     const items = orderToday(d)
     const shown = all ? items : []
@@ -304,12 +281,6 @@ function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: 
           <p className="td-sub">{reviewOnly ? T.planEmptyReviewOnly : T.planEmptyDesc}</p>
         )}
         {awayNote}
-        {exprN > 0 && (
-          // 카드는 끝났어도 오늘 표현 복습이 남았으면 세션으로(카드가 없으면 표현부터)
-          <Button fullWidth size="large" onClick={() => navigate('/session')}>
-            표현 복습 {exprN}개
-          </Button>
-        )}
       </section>
       {reviewOnly
         ? reviewOnlyRow

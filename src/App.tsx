@@ -7,7 +7,6 @@ import { ApiError, MOCK, api, errorText, getToken, joinWithCode, normalizeAppKey
 import { navigate, useRoute } from './router.ts'
 import Article from './screens/Article.tsx'
 import Artikel from './screens/Artikel.tsx'
-import Expressions from './screens/Expressions.tsx'
 import Read from './screens/Read.tsx'
 import Deck from './screens/Deck.tsx'
 import Drill from './screens/Drill.tsx'
@@ -162,7 +161,7 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
       )
       break
     case 'words':
-      screen = <Words add={route.query.get('add') ?? ''} url={route.query.get('url') ?? ''} open={route.query.get('open') === '1'} />
+      screen = <Words key="word" add={route.query.get('add') ?? ''} url={route.query.get('url') ?? ''} open={route.query.get('open') === '1'} />
       break
     case 'changes':
       screen = <Changes />
@@ -183,7 +182,8 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
       screen = <Article id={Number(route.parts[1]) || 0} />
       break
     case 'expressions':
-      screen = <Expressions />
+      // 판 4 과제 17: 표현 탭 = 품사가 표현인 단어 목록(단어 탭과 같은 짜임)
+      screen = <Words key="expr" kind="expr" />
       break
     case 'inbox':
       screen = <Inbox />
@@ -212,7 +212,7 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
     default:
       screen = <Today onSettings={save} />
   }
-  const tab = page === 'word' ? 'words' : page === 'article' || page === 'expressions' ? 'read' : TABS.some((t) => t.value === page) ? page : ['onboarding', 'inbox', 'settings', 'setup', 'changes', 'image-review'].includes(page) ? '' : 'today'
+  const tab = page === 'word' || page === 'expressions' ? 'words' : page === 'article' ? 'read' : TABS.some((t) => t.value === page) ? page : ['onboarding', 'inbox', 'settings', 'setup', 'changes', 'image-review'].includes(page) ? '' : 'today'
 
   return (
     <div className="app">

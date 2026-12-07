@@ -1,6 +1,6 @@
 // 단어 목록의 거르기·정렬 ↔ 주소(?…) ↔ WordsQuery. 단어 화면의 「N개 연습」이 /drill?from=words&… 로 넘기고,
 // 연습 화면이 같은 주소를 같은 목록으로 되돌릴 때 parseWordsParams 를 쓴다.
-import type { DeckItem, Level, Pos, WordsCountsResponse, WordsQuery } from '../shared/api.ts'
+import type { DeckItem, Level, Pos, WordsCountsResponse, WordsKind, WordsQuery } from '../shared/api.ts'
 import { num } from './format.ts'
 
 export type SortKey = NonNullable<WordsQuery['sort']>
@@ -34,8 +34,9 @@ export function toQuery(f: WordsFilter): WordsQuery {
 }
 
 /** 연습 화면 주소(/drill?…). n = 연습할 장 수 */
-export function practiceParams(f: WordsFilter, n: number): string {
+export function practiceParams(f: WordsFilter, n: number, kind?: WordsKind): string {
   const p = new URLSearchParams({ from: 'words', n: String(n) })
+  if (kind) p.set('kind', kind)
   for (const [k, v] of Object.entries(toQuery(f))) if (v !== undefined) p.set(k, String(v))
   return p.toString()
 }
@@ -52,6 +53,7 @@ export function parseWordsParams(q: URLSearchParams): WordsQuery {
     weak: q.get('weak') === '1' ? 1 : undefined,
     week: q.get('week') === '1' ? 1 : undefined,
     sort: g('sort') as WordsQuery['sort'],
+    kind: q.get('kind') === 'word' || q.get('kind') === 'expr' ? (q.get('kind') as WordsKind) : undefined,
   }
 }
 

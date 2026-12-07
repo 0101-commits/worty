@@ -483,7 +483,7 @@ export function hitMisses(items) {
 }
 
 export function hitsPrompt(list) {
-  return `For each German example sentence, list the word(s) in the sentence that are a form of the given lemma: conjugated verb, participle, inflected noun/adjective, or both parts of a separable verb in sentence order (lemma "aufgeben" in "Ich gebe nicht auf." → ["gebe", "auf"]). Copy each word exactly as written in the sentence, without punctuation. Do not include reflexive pronouns (sich, mich, dich …), articles or auxiliaries. If no form of the lemma appears, return [].
+  return `For each German example sentence, list the word(s) in the sentence that are a form of the given lemma: conjugated verb, participle, inflected noun/adjective, or both parts of a separable verb in sentence order (lemma "aufgeben" in "Ich gebe nicht auf." → ["gebe", "auf"]). Copy each word exactly as written in the sentence, without punctuation. Do not include reflexive pronouns (sich, mich, dich …), articles or auxiliaries. For a multi-word expression (lemma with spaces, e.g. "auf etwas hinweisen" in "Sie wies auf die Risiken hin." → ["wies", "auf", "hin"]), list every word of the expression that appears in the sentence in sentence order, including its own articles and prepositions, but not the words that fill placeholders like etwas or jemanden. If no form of the lemma appears, return [].
 Return exactly one object per item, same order, id copied unchanged: {"id": "...", "forms": ["..."]}.
 Output ONLY a JSON array (no prose, no code fence) with exactly ${list.length} objects.
 Items: ${JSON.stringify(list.map((w) => ({ id: w.id, lemma: w.lemma, sentence: w.example_de })))}`;
@@ -514,11 +514,14 @@ export function acceptHits(arr, list) {
     // 「gebe auf」처럼 한 칸에 두 낱말이면 쪼갠다
     const raw = o.forms.flatMap((f) => (typeof f === 'string' ? f.trim().split(/\s+/) : [null]));
     const forms = raw.map((f) => (f === null ? null : f.replace(PUNCT, ''))).filter((f) => f === null || !REFLEXIVE.has(f.toLowerCase()));
+    // 판 4 과제 18: 표현(띄어쓰기 있는 표제어)은 조각이 더 많고(최대 6), 표현 자체의 관사 · 대명사로 시작해도 된다(eine Rolle spielen)
+    const phrase = /\s/.test(w.lemma.trim());
+    const lemmaWords = new Set(w.lemma.toLowerCase().split(/\s+/));
     const ok =
       forms.length > 0 &&
-      forms.length <= 4 &&
+      forms.length <= (phrase ? 6 : 4) &&
       forms.every((f) => f !== null && /^[A-Za-zÄÖÜäöüß]{1,40}$/.test(f)) &&
-      !NOT_FIRST.has(forms[0].toLowerCase()) &&
+      (!NOT_FIRST.has(forms[0].toLowerCase()) || (phrase && lemmaWords.has(forms[0].toLowerCase()))) &&
       // 「nicht auf」 같은 답에서 딸려 온 부정어·접속사는 표제어 조각이 아니다
       !forms.some((f) => NEVER.has(f.toLowerCase()) && !w.lemma.toLowerCase().includes(f.toLowerCase())) &&
       hitSpans(w.example_de, forms.join('|')).length === forms.length;
