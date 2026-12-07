@@ -414,6 +414,17 @@ export interface LookupItem {
 export interface LookupResponse {
   items: LookupItem[];
 }
+/** 판 4 ✦: Worker 에 Gemini 열쇠가 있나(없으면 화면이 ✦ 를 숨긴다) */
+export interface FillInfoResponse {
+  enabled: boolean;
+}
+/** 판 4 ✦: AI 가 채운 뜻, 예문, 외울 거리(넣지 않음 — 입력칸에만) */
+export interface FillResponse {
+  meaning: string;
+  example: string;
+  example_ko: string;
+  memo: string;
+}
 export interface ChangeItem {
   id: number;
   word_id: string;

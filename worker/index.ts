@@ -1,6 +1,7 @@
 // Worty Worker: 정적 자산(dist) 앞에서 /api/* 와 /img/* 만 받는다 + cron 두 개.
 import { ARTICLE_ROUTES } from './articles.ts';
 import { STUDY_ROUTES } from './study.ts';
+import { FILL_ROUTES } from './fill.ts';
 import type { Env } from './env.ts';
 import type {
   AdminWordsRequest,
@@ -849,6 +850,7 @@ const getImage: Handler = async ({ env, params: [name] }) => {
 const routes: Route[] = [
   ...ARTICLE_ROUTES,
   ...STUDY_ROUTES,
+  ...FILL_ROUTES,
   ['GET', /^\/api\/health$/, health, true],
   ['GET', /^\/img\/([\w-]+)\.webp$/, getImage, true],
   ['GET', /^\/api\/today$/, today],

@@ -22,6 +22,8 @@ import type {
   WordRequestsResponse,
   StudyTodayResponse,
   LookupResponse,
+  FillInfoResponse,
+  FillResponse,
   WordsCountsResponse,
   WordsKind,
   WordsQuery,
@@ -264,6 +266,8 @@ export const api = {
   },
   /** 본문 낱말(활용형)로 단어장 찾기 */
   lookup: (form: string) => request<LookupResponse>('GET', '/api/lookup?' + qs({ form })),
+  fillInfo: () => request<FillInfoResponse>('GET', '/api/fill'),
+  fill: (text: string) => request<FillResponse>('POST', '/api/fill', { text }),
   addRequest: (text: string, url?: string, meaning?: string, memo?: string) =>
     request<{ ok: boolean; id: number; duplicate: boolean }>('POST', '/api/requests', { text, ...(url ? { url } : {}), ...(meaning ? { meaning } : {}), ...(memo ? { memo } : {}) }),
   /** 100개씩, before(번호)를 주면 그보다 앞의 것 */

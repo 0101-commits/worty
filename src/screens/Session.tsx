@@ -104,7 +104,7 @@ function SessionHead({ value, count, pos, onUndo, onMenu, settings }: { value: n
           <IconFlipBackward />
         </IconButton>
       )}
-      {settings && <StudySettings where={settings} />}
+      {settings && <StudySettings where={settings} auto={false} />}
       {onMenu && (
         <IconButton aria-label={T.menu} onClick={onMenu}>
           <IconMore />

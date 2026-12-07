@@ -38,8 +38,9 @@ function Pick<K extends 'gap' | 'rate'>({ k, label, opts, fmt }: { k: K; label: 
   )
 }
 
-/** 톱니 단추 + 학습 설정 시트. where = card(카드: 듣기, 글자, 문법) · quiz(문제: 소리, 글자) */
-export function StudySettings({ where }: { where: 'card' | 'quiz' }) {
+/** 톱니 단추 + 학습 설정 시트. where = card(카드: 듣기, 글자, 문법) · quiz(문제: 소리, 글자).
+ *  auto = 「자동 넘기기 듣기」 줄(넘겨 보기만 — 채점하는 오늘 공부 카드에서는 끔) */
+export function StudySettings({ where, auto = where === 'card' }: { where: 'card' | 'quiz'; auto?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -50,9 +51,13 @@ export function StudySettings({ where }: { where: 'card' | 'quiz' }) {
         <ul className="k-list st-list">
           {where === 'card' ? (
             <>
-              <Row k="autoPlay" label="자동 넘기기 듣기" sub="채점 없이 카드를 넘기며 읽어 줘요" />
-              <Pick k="gap" label="재생 간격" opts={[1, 2, 3]} fmt={(v) => `${v}초`} />
-              <Pick k="rate" label="배속" opts={[0.8, 1, 1.2]} fmt={(v) => `${v.toFixed(1)}x`} />
+              {auto && (
+                <>
+                  <Row k="autoPlay" label="자동 넘기기 듣기" sub="채점 없이 카드를 넘기며 읽어 줘요" />
+                  <Pick k="gap" label="재생 간격" opts={[1, 2, 3]} fmt={(v) => `${v}초`} />
+                  <Pick k="rate" label="배속" opts={[0.8, 1, 1.2]} fmt={(v) => `${v.toFixed(1)}x`} />
+                </>
+              )}
               <Row k="showGram" label="세 기본형 보이기" sub="카드 뒷면 동사 세 기본형, 명사 2격" />
             </>
           ) : (

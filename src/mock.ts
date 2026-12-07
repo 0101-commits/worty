@@ -395,6 +395,12 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
     const byForm = words.filter((w) => fk && !byLemma.includes(w) && (MOCK_GRAM[w.lemma]?.forms ?? '').includes(`|${fk}|`))
     return { items: [...byLemma, ...byForm].slice(0, 3).map((w) => ({ id: w.id, lemma: w.lemma, pos: w.pos, gender: w.gender, gloss_ko: w.gloss_ko, level: w.level, learned: (cards.find((c) => c.word_id === w.id)?.reps ?? 0) > 0, suspended: false, gram: w.gram ?? null, ...(byForm.includes(w) ? { via: fk } : {}) })) }
   }
+  // 판 4 ✦: 목업은 열쇠가 있는 척(단추가 보이게), 채운 값은 고정 글
+  if (p === '/api/fill' && method === 'GET') return { enabled: true }
+  if (p === '/api/fill' && method === 'POST') {
+    const t = String((body as { text?: string })?.text ?? '')
+    return { meaning: '목업 뜻', example: `Hier steht ${t} im Satz.`, example_ko: '여기 문장에 그 낱말이 있다.', memo: '목업 외울 거리' }
+  }
   if (/^\/api\/articles\/\d+\/add-word$/.test(p) && method === 'POST') return { ok: true, mode: 'new', id: 'w900', created: true }
   if (/^\/api\/word\/[\w-]+\/suspend$/.test(p) && method === 'POST') {
     const c = cards.find((x) => x.word_id === p.split('/')[3])

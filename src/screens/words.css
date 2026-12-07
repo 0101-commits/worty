@@ -108,3 +108,4 @@
 .wd-hide { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); min-height: 44px; font-size: var(--fs-sm); color: var(--g70); cursor: pointer; }
 .wd-cover { flex: none; align-self: center; width: 96px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: var(--g10); cursor: pointer; }
 .wd-cover:active { background: var(--g20); }
+.aw-fill { margin-top: var(--sp-3); }
