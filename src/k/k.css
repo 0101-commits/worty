@@ -61,12 +61,16 @@
 .k-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--g20); background: var(--g0); color: var(--g70); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; white-space: nowrap; }
 .k-chip.on { background: var(--p5); border-color: var(--p20); color: var(--p60); font-weight: 700; }
 
-/* 토글 */
-.k-switch { width: 48px; height: 44px; padding: 8px 0; box-sizing: border-box; background-clip: content-box; border-radius: 999px; border: 0; background-color: var(--g30); position: relative; cursor: pointer; flex: none; transition: background-color .15s; }
-.k-switch.on { background-color: var(--p50); }
-.k-switch:disabled { opacity: .45; }
-.k-switch-dot { position: absolute; top: 11px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s; }
+/* 토글(12-07 다시 그림): 단추는 투명한 누르는 칸 52×44, 보이는 막대는 ::before 알약 52×32(둥근 끝 16),
+   동그라미 28 은 막대 가운데 높이. 예전엔 44 칸 전체에 999px 둥글기를 줘 막대 끝이 렌즈처럼 깎였다 */
+.k-switch { position: relative; flex: none; align-self: center; width: 52px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.k-switch::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 32px; margin-top: -16px; border-radius: 16px; background: var(--g30); transition: background-color .15s; }
+.k-switch.on::before { background: var(--p50); }
+.k-switch-dot { position: absolute; left: 2px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(30, 33, 36, .25); transition: transform .15s; pointer-events: none; }
 .k-switch.on .k-switch-dot { transform: translateX(20px); }
+.k-switch:focus { outline: none; }
+.k-switch:focus-visible::before { box-shadow: 0 0 0 2px var(--g0), 0 0 0 4px var(--p50); }
+.k-switch:disabled { opacity: .45; cursor: default; }
 
 /* 자리 표시 */
 .k-skel { display: block; background: linear-gradient(90deg, var(--g10), var(--g5), var(--g10)); background-size: 200% 100%; animation: k-shim 1.3s ease-in-out infinite; }

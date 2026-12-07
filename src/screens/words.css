@@ -105,9 +105,18 @@
 .aw-note { font-size: var(--fs-sm) !important; color: var(--g70); }
 .aw-h { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); font-weight: 700; color: var(--g70); }
 /* 판 4 과제 20(해커스 1차): 뜻 가리기 스위치와 회색 막대(누르는 곳 44) */
-/* 뜻 가리기 = 「단어 | 표현」 줄 오른쪽(글자 탭 밑줄은 그대로 끝까지) */
-.wd-tabsrow { position: relative; }
-.wd-tabsrow .wd-hide { position: absolute; right: 0; top: 0; bottom: 1px; }
+/* 뜻 가리기(12-07 다시 그림) = 「단어 | 표현」 줄 오른쪽 끝 알약 단추. 밑줄은 줄 전체가 그리고(글자 탭 자기 밑줄은 끔),
+   고른 탭의 보라 밑줄은 그 위에 겹친다. 누르는 칸 44, 보이는 알약 32, 탭 글자와 같은 가운데 높이 */
+.wd-tabsrow { display: flex; align-items: stretch; gap: var(--sp-3); border-bottom: 1px solid var(--g10); }
+.wd-tabsrow .k-seg { flex: 1 1 auto; min-width: 0; border-bottom: 0; }
+.wd-hide { flex: none; align-self: center; display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--g70); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.wd-hide-pill { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px 0 10px; box-sizing: border-box; border: 1px solid var(--g20); border-radius: 999px; background: var(--g0); font-size: var(--fs-sm); font-weight: 600; line-height: 1.2; white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; }
+.wd-hide-pill svg { flex: none; }
+.wd-hide.on { color: var(--p60); }
+.wd-hide.on .wd-hide-pill { background: var(--p5); border-color: var(--p20); font-weight: 700; }
+.wd-hide:not(.on):active .wd-hide-pill { background: var(--g5); }
+.wd-hide:focus { outline: none; }
+.wd-hide:focus-visible .wd-hide-pill { box-shadow: 0 0 0 2px var(--g0), 0 0 0 4px var(--p50); }
 /* 자주 틀린 단어 카드(기록에서 옮김) */
 .wd-weak { display: grid; gap: var(--sp-2); padding: var(--sp-4); background: var(--g0); border-radius: var(--card-r); box-shadow: var(--card-shadow); }
 .wd-weak-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
@@ -120,7 +129,6 @@
 .wd-weak-w { display: grid; min-width: 0; }
 .wd-weak-m { font-size: var(--fs-sm); color: var(--g60); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wd-weak-x { flex: none; color: var(--bad-ink); }
-.wd-hide { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); min-height: 44px; font-size: var(--fs-sm); color: var(--g70); cursor: pointer; }
 .wd-cover { flex: none; align-self: center; width: 96px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: var(--g10); cursor: pointer; }
 .wd-cover:active { background: var(--g20); }
 .aw-fill { margin-top: var(--sp-3); }

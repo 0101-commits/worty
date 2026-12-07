@@ -74,6 +74,9 @@ const SEED: Seed[] = [
   // 판 4 과제 17: 독일어 표현 탭 견본(품사 표현)
   ['in Kraft treten', 'phrase', null, null, '', '발효되다, 시행되다', 'come into force', 'Das Gesetz tritt im Januar in Kraft.', '그 법은 1월에 시행돼요.', 'B2'],
   ['auf etwas hinweisen', 'phrase', null, null, '', '~을 가리키다, 지적하다', 'point to', 'Die Ministerin wies auf die Risiken hin.', '장관은 위험을 지적했어요.', 'C1'],
+  // 12-07 긴 글자 점검: 덱에서 가장 긴 표현(46자)과 36자 합성 명사. 오늘 복습, 자주 틀림에 들어오게(아래 cards)
+  ['jemandem oder etwas als Risikofaktor einstufen', 'phrase', null, null, '', '누군가나 무언가를 위험 요인으로 분류하다', 'classify someone or something as a risk factor', 'Die Behörde hat das Medikament als Risikofaktor eingestuft.', '당국은 그 약을 위험 요인으로 분류했어요.', 'C1'],
+  ['Kraftfahrzeughaftpflichtversicherung', 'noun', 'die', 'Kraftfahrzeughaftpflichtversicherungen', '', '자동차 책임 보험', 'motor vehicle liability insurance', 'Die Kraftfahrzeughaftpflichtversicherung ist in Deutschland Pflicht.', '독일에서는 자동차 책임 보험이 의무예요.', 'B2'],
 ]
 
 // 영어 견본 단어(v15, 공개 일반 단어). 영어는 기본 덱 없이 넣은 단어만 있다
@@ -117,6 +120,7 @@ const words: Word[] = SEED.map(([lemma, pos, gender, plural, ipa, ko, en, de, de
   seq: i + 1,
   ...(lemma === 'allerdings' ? { parts: [{ p: 'all', ko: '모든' }, { p: 'er' }, { p: 'dings', ko: '것' }] } : {}),
   ...(lemma === 'Leistungsbilanzüberschuss' ? { parts: [{ p: 'Leistungs', ko: '성과' }, { p: 'bilanz', ko: '수지' }, { p: 'überschuss', ko: '흑자' }] } : {}),
+  ...(lemma === 'Kraftfahrzeughaftpflichtversicherung' ? { parts: [{ p: 'Kraftfahrzeug', ko: '자동차' }, { p: 'haftpflicht', ko: '배상 책임' }, { p: 'versicherung', ko: '보험' }] } : {}),
   ...(lemma === 'zunehmen' ? { example_hit: 'zugenommen' } : {}),
   gram: MOCK_GRAM[lemma]?.gram ?? null,
 }))
@@ -175,6 +179,8 @@ const cards: Card[] = words.map((w, i) => {
   if (i < 12) return { ...base, state: 1, due: ago(0.1), stability: 1.2, difficulty: 6, learning_steps: 1, reps: 1, last_review: ago(0.5), introduced_at: ago(1) }
   // 판 4 견본: 긴 낱말과 동사 견본은 오늘 복습에 들어오게(학습 카드, 오늘 목록, 문제에서 넘침을 본다)
   if (w.lemma === 'Leistungsbilanzüberschuss' || w.lemma === 'zunehmen') return { ...base, state: 2, due: ago(0.2), stability: 12, difficulty: 5, scheduled_days: 12, reps: 5, last_review: ago(12), introduced_at: ago(30) }
+  // 12-07 긴 글자 견본: 오늘 복습 + 자주 틀림(단어 화면 자주 틀린 단어 · 표현 칸 맨 위)
+  if (w.lemma === 'Kraftfahrzeughaftpflichtversicherung' || w.lemma.startsWith('jemandem oder etwas')) return { ...base, state: 2, due: ago(0.2), stability: 8, difficulty: 7, scheduled_days: 8, reps: 9, lapses: 4, last_review: ago(8), introduced_at: ago(50) }
   if (i < 14) return { ...base, state: 2, due: later(3), stability: 44, difficulty: 4, scheduled_days: 44, reps: 9, last_review: ago(41), introduced_at: ago(120) }
   return base
 })
