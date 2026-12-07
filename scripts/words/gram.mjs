@@ -11,7 +11,7 @@ import { createWriteStream } from 'node:fs';
 import path from 'node:path';
 import { api, requireEnv, ROOT } from '../admin.mjs';
 import { KAIKKI_URL } from './sources.mjs';
-import { formsCell, gramFor } from './gram.lib.mjs';
+import { formsCell, gramFor, gramOk } from './gram.lib.mjs';
 
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
 const DRY = process.argv.includes('--dry');
@@ -77,6 +77,7 @@ for (const w of want) {
     if (r.forms.length) rep.nounForms++;
   }
   if (['zunehmen', 'bewerben', 'sich bewerben', 'verlassen', 'Entscheidung', 'Haushaltsplan', 'annehmen'].includes(w.lemma)) rep.sample[w.lemma] = r;
+  if (!gramOk(r.gram)) continue;
   items.push({ id: w.id, gram: r.gram.k === 'n' && !r.gram.gen ? null : r.gram, forms: formsCell(r.forms) });
 }
 

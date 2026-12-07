@@ -107,6 +107,10 @@ export async function patchWords(db: D1Database, items: AdminWordsRequest['items
     // 판 4 문법 칸(scripts/words/gram.mjs): 동사 세 기본형 · 명사 2격. 글자만 짧게 받는다
     if (it.gram !== undefined) put('gram', gramCell(it.gram));
     if (it.forms !== undefined) put('forms', formsCellOk(it.forms));
+    if (it.memo !== undefined) {
+      if (it.memo !== null && (typeof it.memo !== 'string' || it.memo.length > 500)) throw bad('bad memo');
+      put('memo', it.memo);
+    }
     if (it.checked) put('checked_at', at);
     if (it.image_reset) sets.push("image_status = 'none'");
     if (sets.length) {
@@ -140,10 +144,17 @@ export function gramCell(v: unknown): string | null {
     (g?.k === 'v' && str(g.p3) && str(g.pret) && str(g.pp) &&
       (g.aux === undefined || g.aux === 'h' || g.aux === 's' || g.aux === 'hs') &&
       (g.pres === undefined || (Array.isArray(g.pres) && g.pres.length === 6 && g.pres.every(str))) &&
-      w(g.sep, 12) && w(g.insep, 12) && (g.strong === undefined || g.strong === 1)) ||
-    (g?.k === 'n' && w(g.gen));
+      w(g.sep, 20) && w(g.insep, 20) && (g.strong === undefined || g.strong === 1 || g.strong === true)) ||
+    (g?.k === 'n' && (g.gen == null || w(g.gen)));
   if (!ok) throw bad('bad gram');
-  return JSON.stringify(g);
+  // 아는 칸만 옮겨 담는다(모르는 칸, 큰 값이 그대로 저장되지 않게)
+  const out: Record<string, unknown> = { k: g.k };
+  if (g.k === 'v') {
+    Object.assign(out, { p3: g.p3, pret: g.pret, pp: g.pp });
+    for (const key of ['aux', 'pres', 'sep', 'insep'] as const) if (g[key] !== undefined) out[key] = g[key];
+    if (g.strong) out.strong = 1;
+  } else if (typeof g.gen === 'string') out.gen = g.gen;
+  return JSON.stringify(out);
 }
 
 /** 검색용 활용형 칸 검사('|nahm|zugenommen|' 소문자, 1500자까지) */

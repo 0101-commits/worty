@@ -328,8 +328,9 @@ export function whyLine(w: Pick<PoolWord, 'lemma' | 'pos' | 'gender' | 'gram' | 
 export function writeForm(item: DeckItem, input: string): string | null {
   const w = item.word
   const g = w.gram
-  if (!g) return null
-  const got = input.trim().replace(/^(der|die|das)\s+/i, '')
-  const cands = g.k === 'v' ? [g.p3, g.pret, g.pp, ...(g.pres ?? [])] : [g.gen ?? '', ...(w.plural ? [w.plural] : [])]
+  // 명사 2격, 복수는 정답으로 치지 않는다(복수는 checkWrite 가 관사 규칙과 함께 본다) → 동사만
+  if (!g || g.k !== 'v') return null
+  const got = input.trim()
+  const cands = [g.p3, g.pret, g.pp, ...(g.pres ?? [])]
   return cands.find((f) => f && sameWrite(f, got)) ?? null
 }

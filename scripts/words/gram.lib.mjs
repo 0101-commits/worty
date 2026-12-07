@@ -35,7 +35,9 @@ export function verbGram(o) {
   if (aux) g.aux = aux;
   if (pres.every(Boolean)) g.pres = pres;
   // 떨어지는 앞말: 3인칭 현재가 두 조각(nimmt zu)이면 뒤 조각
-  if (/\s/.test(p3)) g.sep = p3.split(' ').pop();
+  // 재귀 「bewirbt sich」의 sich 는 앞말이 아니다
+  const last = p3.split(' ').pop();
+  if (/\s/.test(p3) && last !== 'sich') g.sep = last;
   else {
     // 안 떨어지는 앞말: 과거분사에 ge- 가 없고 낱말이 그 앞말로 시작
     const lemma = String(o.word ?? '').replace(/^sich\s+/, '');
@@ -123,7 +125,15 @@ export function gramOfFacts(f, pos) {
   if (g.k === 'v') [g.p3, g.pret, g.pp, ...(g.pres ?? [])].forEach(add);
   else [g.gen, f.pl].forEach(add);
   const forms = formsCell([...out]);
-  return { ...(g.k === 'n' && !g.gen ? {} : { gram: g }), ...(forms ? { forms } : {}) };
+  return { ...(!gramOk(g) || (g.k === 'n' && !g.gen) ? {} : { gram: g }), ...(forms ? { forms } : {}) };
+}
+
+/** 서버 gramCell 과 같은 검사(맞지 않는 gram 은 넣기 묶음 전체를 400 으로 만든다 → 행마다 미리 거른다) */
+export function gramOk(g) {
+  const w = (x, max = 40) => x === undefined || (typeof x === 'string' && x.length <= max && /^[A-Za-zÄÖÜäöüß' -]*$/.test(x));
+  const s = (x) => typeof x === 'string' && w(x);
+  if (g?.k === 'v') return s(g.p3) && s(g.pret) && s(g.pp) && [undefined, 'h', 's', 'hs'].includes(g.aux) && (g.pres === undefined || (Array.isArray(g.pres) && g.pres.length === 6 && g.pres.every(s))) && w(g.sep, 20) && w(g.insep, 20);
+  return g?.k === 'n' && (g.gen == null || w(g.gen));
 }
 
 /** DB 칸 꼴: forms 는 앞뒤 | 로 감싼 한 줄(LIKE '%|nahm|%' 로 찾는다). 너무 길면 자른다 */

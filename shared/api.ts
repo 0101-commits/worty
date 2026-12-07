@@ -319,6 +319,8 @@ export interface AdminWordsRequest {
     gram?: WordGram | null;
     /** 검색용 활용형 '|nimmt|nahm|…|'. null = 지움 */
     forms?: string | null;
+    /** 판 4 과제 10: 넣을 때 쓴 설명 */
+    memo?: string | null;
     scene_en?: string;
     gloss_status?: 'generated' | 'checked' | 'mine';
     example_src?: string;

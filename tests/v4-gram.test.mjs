@@ -260,3 +260,15 @@ test('과제 13~15: 예문 꼴 보기, 오답 순서, 왜 한 줄, 쓰기 활용
   assert.equal(writeForm({ word: zu }, 'nehmen'), null);
   assert.equal(checkWrite({ word: zu }, 'zugenommen'), false, '기본형 판정은 그대로');
 });
+
+test('검토 반영: gram 은 아는 칸만, gramOk 로 행마다 거름, 재귀 sich 는 앞말 아님', async () => {
+  const { gramCell } = await import('../worker/words.ts');
+  const { gramOk } = await import('../scripts/words/gram.lib.mjs');
+  assert.equal(gramCell({ k: 'v', p3: 'a', pret: 'b', pp: 'c', evil: 'x'.repeat(5000), strong: true }), '{"k":"v","p3":"a","pret":"b","pp":"c","strong":1}');
+  assert.equal(gramCell({ k: 'n', gen: null }), '{"k":"n"}');
+  assert.equal(gramCell({ k: 'v', p3: 'a', pret: 'b', pp: 'c', sep: 'durcheinander' }).includes('durcheinander'), true);
+  assert.equal(gramOk({ k: 'v', p3: 'a', pret: 'b', pp: 'c(x)' }), false);
+  assert.equal(gramOk(verbGram(zunehmen)), true);
+  const refl = { word: 'bewerben', pos: 'verb', forms: [{ form: 'bewirbt sich', tags: ['present', 'singular', 'third-person'] }, { form: 'bewarb sich', tags: ['past'] }, { form: 'beworben', tags: ['participle', 'past'] }] };
+  assert.equal(verbGram(refl).sep, undefined);
+});

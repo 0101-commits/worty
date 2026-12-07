@@ -154,7 +154,7 @@ export async function lookup(db: D1Database, form: string): Promise<LookupRespon
     return i < 0 ? 500 : i % cands.length;
   };
   const items = r.results
-    .sort((a, b) => rank(a.lemma) - rank(b.lemma))
+    .sort((a, b) => rank(a.lemma) - rank(b.lemma) || (a.lemma < b.lemma ? -1 : a.lemma > b.lemma ? 1 : 0))
     .slice(0, 3)
     .map((x) => ({
       id: x.id, lemma: x.lemma, pos: x.pos, gender: x.gender, gloss_ko: x.gloss_ko, level: x.level,

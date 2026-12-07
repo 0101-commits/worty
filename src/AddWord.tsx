@@ -16,6 +16,18 @@ import { setLang, useLang } from './lang.ts'
 
 const STATUS: Record<RequestStatus, string> = { queued: '내일 아침 전', added: '카드 만듦', exists: '이미 있음, 앞으로', rejected: '제외' }
 
+/**
+ * 찾은 것 중 기본형으로 바꿔 넣을 단어 하나. 표제어로 맞으면 그것, 활용형으로만 맞으면 하나일 때만
+ * (「nahm」 은 annehmen, zunehmen … 모두의 활용형이라 고르지 않고 후보만 보여 준다)
+ */
+function pickBase(items: LookupItem[]): { item: LookupItem | null; many?: string[] } {
+  const first = items[0]
+  if (!first) return { item: null }
+  if (!first.via) return { item: first }
+  const byForm = items.filter((x) => x.via)
+  return byForm.length === 1 ? { item: first } : { item: null, many: byForm.map((x) => x.lemma) }
+}
+
 /** 단어 칸 글 → 찾을 꼴(관사 떼고 두 조각 이음) */
 const lookForm = (w: string) => stripArticle(w.replace(/\s*(?:…|\.{2,})\s*/g, ' ')).trim()
 
@@ -27,7 +39,7 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
   const [memo, setMemo] = useState('')
   const [busy, setBusy] = useState(false)
   const [list, setList] = useState<WordRequestItem[] | null>(null)
-  const [match, setMatch] = useState<{ form: string; item: LookupItem | null } | null>(null)
+  const [match, setMatch] = useState<{ form: string; item: LookupItem | null; many?: string[] } | null>(null)
   const toast = useToaster()
   const first = useRef<HTMLInputElement>(null)
   const load = () => api.requests().then((r) => setList(r.items), () => setList([]))
@@ -37,11 +49,18 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
   useEffect(() => {
     if (!open) return
     first.current?.focus()
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const k = (e: KeyboardEvent) => escRef.current(e)
     document.addEventListener('keydown', k)
     return () => document.removeEventListener('keydown', k)
-  }, [open, onClose])
-  const w = word.trim()
+  }, [open])
+  // Escape 는 아무것도 안 썼을 때만 닫는다(쓴 뜻, 설명을 날리지 않게)
+  const typed = Boolean(word.trim() || meaning.trim() || memo.trim() || url.trim())
+  const escRef = useRef((e: KeyboardEvent) => void e)
+  escRef.current = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && !typed) onClose()
+  }
+  // 「nimmt … zu」의 말줄임표는 점 셋으로(단어 글 규칙 REQ_TEXT 가 받는 꼴)
+  const w = word.trim().replace(/…/g, '...')
   const ok = REQ_TEXT.test(w)
   const bad = Boolean(w) && !ok
   const form = lookForm(w)
@@ -51,7 +70,7 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
     let live = true
     const t = setTimeout(() => {
       api.lookup(form).then(
-        (r) => live && setMatch({ form, item: r.items[0] ?? null }),
+        (r) => live && setMatch({ form, ...pickBase(r.items) }),
         () => live && setMatch({ form, item: null }),
       )
     }, 300)
@@ -61,12 +80,14 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
     }
   }, [open, ok, form, lang])
   const hit = match && match.form === form ? match.item : null
+  const many = match && match.form === form ? match.many : undefined
   const phrase = !hit && /\s/.test(form)
   const send = async () => {
     setBusy(true)
     try {
-      // 단어장에 있으면 기본형으로 넣는다(활용형, 관사째, 소문자 → zunehmen, Plan)
-      const r = await api.addRequest(hit ? hit.lemma : w, url.trim(), meaning.trim(), memo.trim())
+      // 단어장에 있으면 기본형으로 넣는다(활용형, 관사째, 소문자 → zunehmen, Plan). 찾기가 아직이면 지금 찾는다
+      const base = hit ?? (match?.form === form ? null : form.length >= 2 ? await api.lookup(form).then((x) => pickBase(x.items).item, () => null) : null)
+      const r = await api.addRequest(base ? base.lemma : w, url.trim(), meaning.trim(), memo.trim())
       toast(r.duplicate ? '이미 넣어 둔 단어예요.' : hit ? '단어장에 있는 단어예요. 내일 새 카드 맨 앞으로 올려요.' : '넣었어요. 내일 아침 전에 카드로 만들어요.', 'positive')
       setWord('')
       setMeaning('')
@@ -149,6 +170,10 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
                 )}
                 <p className="aw-note">{hit.learned ? '이미 배우는 단어예요.' : '단어장에 있어요. 저장하면 내일 새 카드 맨 앞으로 올려요.'}</p>
               </>
+            ) : many ? (
+              <p className="aw-note">
+                여러 단어의 활용형이에요: <span lang="de">{many.join(', ')}</span>. 넣을 단어의 기본형을 쳐 주세요.
+              </p>
             ) : phrase ? (
               <p className="aw-note">띄어쓰기가 있어 표현으로 넣어요.</p>
             ) : (

@@ -79,6 +79,8 @@ async function requests(index, keys) {
     const id = have.get(key.toLowerCase());
     if (id) {
       settle.push([r.id, { status: 'exists', word_id: id }]);
+      // 판 4 과제 10: 이미 있는 단어면 넣을 때 쓴 설명을 그 단어에 붙인다(뜻은 상세에서 고친다)
+      if (r.memo && !DRY) await api('/api/admin/words', { method: 'POST', body: { items: [{ id, memo: r.memo }] } });
       continue;
     }
     const raw = index ? own(index.daflex, o.lemma.toLowerCase()) : undefined;
