@@ -1,10 +1,11 @@
 // 단어(v11 · D2 2026-12-03 모카 단어 목록): 큰 제목 「단어 독일어, N개 ▾」 · 회색 검색 칸 · 글자 탭 단어 | 표현 · 줄 목록.
 // 거르기(상태 · 레벨 · 품사 · 그림) · 정렬 · 바로가기(자주 틀림 · 이번 주)는 위 ⋯ 바텀시트로. 줄에는 그림 · 배지 없이 회색 한 줄.
 // 검색은 움라우트를 푼 글자로 맞고(ae = ä), 앞의 der/die/das 는 무시, 한국어 뜻도 찾는다(서버 /api/words).
+// 판 4 과제 17(J2): 표현 탭(/expressions)도 이 화면이다(kind=expr: 품사가 표현인 단어만). 단어 탭은 표현을 뺀다.
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BottomSheet, Button, SearchField, Skeleton, TopNavigationButton, SegmentedControl, SegmentedControlItem } from '../k/index.tsx'
 import { IconCheck, IconChevronRight, IconMore, IconPlus } from '../k/icons.tsx'
-import type { DeckItem, WordsCountsResponse, WordsResponse } from '../../shared/api.ts'
+import type { DeckItem, WordsCountsResponse, WordsKind, WordsResponse } from '../../shared/api.ts'
 import { api, errorText } from '../api.ts'
 import { num } from '../format.ts'
 import { useDebounced } from '../hooks.ts'
@@ -37,11 +38,11 @@ const TAGS: Array<{ key: Exclude<SheetKey, 'sort'>; name: string; opts: Opt<neve
 const OPTS: Record<SheetKey, Opt<never>> = { state: STATE_OPTS as Opt<never>, level: LEVEL_OPTS as Opt<never>, pos: POS_OPTS as Opt<never>, image: IMAGE_OPTS as Opt<never>, sort: SORT_OPTS as Opt<never> }
 const SHEET_TITLE: Record<SheetKey, string> = { state: '상태', level: '레벨', pos: '품사', image: '그림', sort: '정렬' }
 
-// 상세에 갔다 와도 거르기를 기억한다
-let remembered: WordsFilter = EMPTY_FILTER
+// 상세에 갔다 와도 거르기를 기억한다(탭마다 따로)
+const remembered: Record<WordsKind, WordsFilter> = { word: EMPTY_FILTER, expr: EMPTY_FILTER }
 
 /** 줄의 회색 한 줄: 「명사, B1, 6일 뒤 복습」 · 「자주 틀림」 · 「제외」 */
-function metaLine({ word, card }: DeckItem): string {
+function metaLine({ word, card }: DeckItem, kind: WordsKind): string {
   let status: string
   if (card.suspended) status = '제외'
   else if (card.lapses >= 2) status = '자주 틀림'
@@ -50,12 +51,13 @@ function metaLine({ word, card }: DeckItem): string {
     const d = dayDiff(card.due)
     status = d <= 0 ? '오늘 복습' : d === 1 ? '내일 복습' : d < 14 ? `${d}일 뒤 복습` : d < 60 ? `${Math.round(d / 7)}주 뒤 복습` : `${Math.round(d / 30)}개월 뒤 복습`
   }
-  return [posText(word), hasLevel(word) ? word.level : '', status].filter(Boolean).join(', ')
+  return [kind === 'expr' ? '' : posText(word), hasLevel(word) ? word.level : '', status].filter(Boolean).join(', ')
 }
 
-export default function Words({ add = '', url = '', open = false }: { add?: string; url?: string; open?: boolean }) {
+export default function Words({ add = '', url = '', open = false, kind = 'word' }: { add?: string; url?: string; open?: boolean; kind?: WordsKind }) {
   const lang = useLang()
-  const [f, setF] = useState<WordsFilter>(remembered)
+  const expr = kind === 'expr'
+  const [f, setF] = useState<WordsFilter>(remembered[kind])
   // ⋯ 시트: menu = 열림, sheet = 고르는 중인 항목(없으면 항목 목록)
   const [menu, setMenu] = useState(false)
   const [sheet, setSheet] = useState<SheetKey | null>(null)
@@ -80,23 +82,24 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
   const allTotal = useRef<number | null>(null)
   const set = (p: Partial<WordsFilter>) => setF((x) => ({ ...x, ...p }))
   // 영어 단어는 레벨 · 품사를 모른 채 들어와 있다 → 거르기에서 빼고, 독일어에서 켜 둔 값이 남지 않게 푼다
-  const tags = lang === 'en' ? TAGS.filter((t) => t.key !== 'level' && t.key !== 'pos') : TAGS
+  // 표현 탭은 품사가 하나(표현)뿐이라 품사 거르기를 뺀다
+  const tags = lang === 'en' ? TAGS.filter((t) => t.key !== 'level' && t.key !== 'pos') : expr ? TAGS.filter((t) => t.key !== 'pos') : TAGS
   useEffect(() => {
     if (lang === 'en') setF((x) => (x.level === 'all' && x.pos === 'all' ? x : { ...x, level: 'all', pos: 'all' }))
   }, [lang])
 
   useEffect(() => {
-    remembered = f
+    remembered[kind] = f
   }, [f])
   useEffect(() => {
-    api.wordsCounts().then(setCounts, () => setCounts(null))
-  }, [])
+    api.wordsCounts(kind).then(setCounts, () => setCounts(null))
+  }, [kind])
 
   useEffect(() => {
     let live = true
     setLoading(true)
     setError(undefined)
-    api.words({ ...toQuery(q), page, size: SIZE }).then(
+    api.words({ ...toQuery(q), kind, page, size: SIZE }).then(
       (r) => {
         if (!live) return
         if (key === '{}') allTotal.current = r.total
@@ -122,7 +125,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
   const grouped = !filtered
   const practice = () =>
     n > 0 && (
-      <Button variant="text" size="medium" className="wd-practice" onClick={() => navigate('/drill?' + practiceParams(q, n))}>
+      <Button variant="text" size="medium" className="wd-practice" onClick={() => navigate('/drill?' + practiceParams(q, n, kind))}>
         {num(n)}개 연습
       </Button>
     )
@@ -160,19 +163,19 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
       />
       <main className="page wd-page">
         <h1 className="k-ltitle">
-          단어
+          {expr ? '표현' : '단어'}
           {allTotal.current !== null && <small className="num">{num(allTotal.current)}개</small>}
         </h1>
         <SearchField
           size="medium"
-          placeholder={lang === 'en' ? '영어, 뜻 검색' : '독일어, 뜻 검색 (ae = ä)'}
+          placeholder={expr ? '표현, 뜻 검색' : lang === 'en' ? '영어, 뜻 검색' : '독일어, 뜻 검색 (ae = ä)'}
           value={f.q}
           onChange={(e) => set({ q: e.target.value })}
           onReset={() => set({ q: '' })}
-          aria-label="단어 검색"
+          aria-label={expr ? '표현 검색' : '단어 검색'}
         />
-        {/* v11 4단계: 표현은 기사에서 저장한 것 — 화면은 /expressions */}
-        <SegmentedControl size="small" value="words" onValueChange={(v) => v === 'expr' && navigate('/expressions')} aria-label="단어, 표현">
+        {/* 판 4 과제 17: 단어 | 표현 글자 탭. 표현 = 기사에서 저장한 표현 + 띄어쓰기가 있는 단어(품사 표현) */}
+        <SegmentedControl size="small" value={expr ? 'expr' : 'words'} onValueChange={(v) => navigate(v === 'expr' ? '/expressions' : '/words')} aria-label="단어, 표현">
           <SegmentedControlItem value="words">단어</SegmentedControlItem>
           <SegmentedControlItem value="expr">표현</SegmentedControlItem>
         </SegmentedControl>
@@ -202,8 +205,14 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
         ) : fresh.items.length === 0 ? (
           <div className="empty">
             <Emoji name="study" size={120} />
-            <h2>{filtered ? '찾는 단어가 없어요' : '단어가 아직 없어요'}</h2>
-            <p>{filtered ? `철자를 바꾸거나 거르기를 풀어 보세요. ${LANG_NAME[lang]}와 뜻 모두 찾아요.` : '단어를 넣으면 여기에 보여요.'}</p>
+            <h2>{filtered ? (expr ? '찾는 표현이 없어요' : '찾는 단어가 없어요') : expr ? '표현이 아직 없어요' : '단어가 아직 없어요'}</h2>
+            <p>
+              {filtered
+                ? `철자를 바꾸거나 거르기를 풀어 보세요. ${LANG_NAME[lang]}와 뜻 모두 찾아요.`
+                : expr
+                  ? '기사 「표현」 단계에서 고른 표현과 띄어쓰기가 있는 단어가 여기 모여요.'
+                  : '단어를 넣으면 여기에 보여요.'}
+            </p>
             {filtered && dq && lang === 'de' && (
               <Button
                 size="small"
@@ -241,7 +250,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
                         </span>
                       )}
                       <span className="wd-m">{it.word.gloss_ko ?? '뜻 준비 중'}</span>
-                      <span className="wd-meta">{metaLine(it)}</span>
+                      <span className="wd-meta">{metaLine(it, kind)}</span>
                     </a>
                     <SpeakIcon word={it.word} />
                   </li>

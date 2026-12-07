@@ -272,3 +272,17 @@ test('검토 반영: gram 은 아는 칸만, gramOk 로 행마다 거름, 재귀
   const refl = { word: 'bewerben', pos: 'verb', forms: [{ form: 'bewirbt sich', tags: ['present', 'singular', 'third-person'] }, { form: 'bewarb sich', tags: ['past'] }, { form: 'beworben', tags: ['participle', 'past'] }] };
   assert.equal(verbGram(refl).sep, undefined);
 });
+
+test('과제 18: 표현도 예문 속 조각을 받는다(최대 6, 표현 자체 관사로 시작 가능), 한 낱말 규칙은 그대로', async () => {
+  const { acceptHits, hitsPrompt } = await import('../scripts/words/lib.mjs');
+  const list = [
+    { id: 'a', lemma: 'auf etwas hinweisen', example_de: 'Die Ministerin wies auf die Risiken hin.' },
+    { id: 'b', lemma: 'eine Rolle spielen', example_de: 'Das Geld spielt eine große Rolle.' },
+    { id: 'c', lemma: 'geben', example_de: 'Die Mutter gibt.' },
+  ];
+  const m = acceptHits([{ id: 'a', forms: ['wies', 'auf', 'hin'] }, { id: 'b', forms: ['spielt', 'eine', 'Rolle'] }, { id: 'c', forms: ['Die', 'gibt'] }], list);
+  assert.equal(m.get('a'), 'wies|auf|hin');
+  assert.equal(m.get('b'), 'spielt|eine|Rolle');
+  assert.equal(m.has('c'), false, '한 낱말은 관사로 시작하면 안 받음');
+  assert.match(hitsPrompt(list), /multi-word expression/);
+});

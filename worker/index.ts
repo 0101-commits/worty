@@ -198,6 +198,10 @@ const words: Handler = async ({ env, url }) => {
     where.push('w.pos = ?');
     binds.push(pos);
   }
+  // 판 4 과제 17: 단어 탭은 표현(품사 phrase)을 빼고, 표현 탭은 표현만. 없으면 가르지 않는다(연습 등 옛 부름)
+  const kind = url.searchParams.get('kind');
+  if (kind === 'word') where.push("w.pos <> 'phrase'");
+  else if (kind === 'expr') where.push("w.pos = 'phrase'");
   const image = url.searchParams.get('image');
   if (image === 'yes') where.push("w.image_status = 'ok'");
   else if (image === 'no') where.push("w.image_status <> 'ok'");

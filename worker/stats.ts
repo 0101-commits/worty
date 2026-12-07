@@ -34,12 +34,15 @@ export function weekStart(day: string): string {
 export async function wordsCounts({ env, url }: Ctx): Promise<Response> {
   const day = studyDay();
   const lang = langOf(url);
-  const out = await memo(env.DB, `words-counts|${day}|${lang}`, 120_000, async () => {
+  // 판 4 과제 17: 단어 탭(kind=word)은 표현을 빼고 세고, 표현 탭(kind=expr)은 표현만
+  const k = url.searchParams.get('kind');
+  const kind = k === 'word' ? " AND w.pos <> 'phrase'" : k === 'expr' ? " AND w.pos = 'phrase'" : '';
+  const out = await memo(env.DB, `words-counts|${day}|${lang}|${k === 'word' || k === 'expr' ? k : ''}`, 120_000, async () => {
     const [weak, week, learning, npd] = await env.DB.batch([
-      env.DB.prepare(`SELECT count(*) AS n FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND c.lapses >= ${WEAK_MIN}`).bind(lang),
-      env.DB.prepare('SELECT count(*) AS n FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND c.introduced_at >= ?').bind(lang, studyDayStartUtc(addDays(day, -6))),
+      env.DB.prepare(`SELECT count(*) AS n FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND c.lapses >= ${WEAK_MIN}${kind}`).bind(lang),
+      env.DB.prepare(`SELECT count(*) AS n FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND c.introduced_at >= ?${kind}`).bind(lang, studyDayStartUtc(addDays(day, -6))),
       // 단어 목록 묶음 머리(v13 U5): 배우는 중 = 목록 「순서」의 앞쪽(LIST_ORDER 와 같은 가름)
-      env.DB.prepare('SELECT count(*) AS n FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND NOT (c.state = 0 AND c.introduced_at IS NULL)').bind(lang),
+      env.DB.prepare(`SELECT count(*) AS n FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND NOT (c.state = 0 AND c.introduced_at IS NULL)${kind}`).bind(lang),
       env.DB.prepare('SELECT value AS n FROM settings WHERE key = ?').bind(lang === 'en' ? 'en.new_per_day' : 'new_per_day'),
     ]);
     return {

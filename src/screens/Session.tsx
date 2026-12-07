@@ -3,17 +3,14 @@
 // 「섞어서」(#/session?more=1&scope=week&n=10 — 끝 화면 「+10개」 · 오늘 › 연습 맨 위)는 배운 단어로 같은 세션을 돌리고
 // 결과는 연습 기록(/api/practice)에 적는다 — 틀린 단어는 서버가 「다시」로. 끝 화면에 「틀린 단어만 다시」.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { BottomSheet, Button, IconButton, OxBar, ProgressBar, Skeleton, TextField } from '../k/index.tsx'
+import { BottomSheet, Button, IconButton, ProgressBar, Skeleton, TextField } from '../k/index.tsx'
 import { IconClose, IconFlipBackward, IconMore } from '../k/icons.tsx'
 import type { DeckItem, PoolWord, PracticeResultsRequest, PracticeScope, Rating } from '../../shared/api.ts'
 import { api, errorText, sendReviews } from '../api.ts'
-import { articleApi, type SavedExpr } from '../articles.ts'
-import { getLang } from '../lang.ts'
-import { speak } from '../tts.ts'
 import { deckReducer, initDeck, remaining } from '../deck.ts'
 import { useAsync } from '../hooks.ts'
 import { linkTo, navigate, useRoute } from '../router.ts'
-import { EXPR_PER_DAY, MORE_N, autoGrade, limitFor, mergePool, orderToday, oxCount, planStep, practiceMode, type Kind, type Step } from '../session.ts'
+import { MORE_N, autoGrade, limitFor, mergePool, orderToday, oxCount, planStep, practiceMode, type Kind, type Step } from '../session.ts'
 import { CardFace, SwipeDeck } from '../SwipeDeck.tsx'
 import { T } from '../text.ts'
 import { Emoji, ErrorBox, Lemma, useToaster } from '../ui.tsx'
@@ -28,20 +25,14 @@ interface Loaded {
   /** 오늘 학습일 끝(오늘 몫만). 채점 뒤 이보다 앞에 다시 볼 카드는 같은 판 뒤로 */
   dayEnd: string | null
   key: string
-  /** 오늘 몫 끝에 이어 볼 저장한 표현(하루 EXPR_PER_DAY 개, +10개에는 없음) */
-  exprs: SavedExpr[]
 }
 
 async function loadToday(first: string | null): Promise<Loaded> {
   // 보기(오답) 재료는 연습 재료 요청에 딸려 온다. 못 받으면 오늘 카드 단어로만
-  const [t, p, e] = await Promise.all([
-    api.today(),
-    api.practice('all', 1).catch(() => null),
-    // 저장한 표현은 독일어 기사에서 온 것 — 영어 공부에는 안 섞는다
-    getLang() === 'de' ? articleApi.exprDue(EXPR_PER_DAY).catch(() => ({ items: [] as SavedExpr[] })) : Promise.resolve({ items: [] as SavedExpr[] }),
-  ])
+  // 판 4 과제 16: 저장한 표현은 단어 표의 표현 카드가 되어 오늘 몫 안에 섞여 온다(따로 잇던 표현 복습 단계 없앰)
+  const [t, p] = await Promise.all([api.today(), api.practice('all', 1).catch(() => null)])
   const queue = orderToday(t, first)
-  return { mode: 'today', queue, pool: mergePool(p?.pool ?? [], queue), dayEnd: t.day_end, key: t.date + t.settings.review_only_day + (first ?? ''), exprs: e.items }
+  return { mode: 'today', queue, pool: mergePool(p?.pool ?? [], queue), dayEnd: t.day_end, key: t.date + t.settings.review_only_day + (first ?? '') }
 }
 
 const MORE_SCOPES: PracticeScope[] = ['today', 'week', 'all', 'wrong']
@@ -52,12 +43,12 @@ async function loadMore(scope: PracticeScope | null, n: number, only: DeckItem[]
   const usable = (items: DeckItem[]) => items.filter((it) => it.word.gloss_ko)
   if (only) {
     const p = await api.practice('all', 1).catch(() => null)
-    return { mode: 'more', queue: only, pool: mergePool(p?.pool ?? [], only), dayEnd: null, key: 'more' + Date.now(), exprs: [] }
+    return { mode: 'more', queue: only, pool: mergePool(p?.pool ?? [], only), dayEnd: null, key: 'more' + Date.now() }
   }
   let r = await api.practice(scope ?? 'week', n)
   if (!scope && usable(r.items).length < 4) r = await api.practice('all', n)
   const queue = usable(r.items).slice(0, n)
-  return { mode: 'more', queue, pool: mergePool(r.pool, queue), dayEnd: null, key: 'more' + Date.now(), exprs: [] }
+  return { mode: 'more', queue, pool: mergePool(r.pool, queue), dayEnd: null, key: 'more' + Date.now() }
 }
 
 export default function Session() {
@@ -142,10 +133,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
   const [menu, setMenu] = useState(false)
   const closeMenu = useCallback(() => setMenu(false), [])
   const [skipped, setSkipped] = useState(0)
-  // 카드 줄이 끝나면 저장한 표현을 이어서(같은 진행 막대). ei = 지금 표현 차례, eox = 표현 O·X
-  const [ei, setEi] = useState(0)
-  const [eox, setEox] = useState({ o: 0, x: 0 })
-  const total = s.queue.length + d.exprs.length
+  const total = s.queue.length
   // 진행 표시 = 남은 낱말(소개 뒤 퀴즈·다시 보기로 줄이 늘어도 늘지 않음, v13 U2)
   const left0 = remaining(s)
   const answered = useRef<Answered | null>(null)
@@ -273,28 +261,12 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
     setUndoable(false)
   }
 
-  if (s.finished && ei < d.exprs.length) {
-    const gradeExpr = (rating: 1 | 3) => {
-      articleApi.gradeExpr(d.exprs[ei].id, rating).catch((e) => toast(T.sendFail(errorText(e)), 'negative'))
-      setEox((v) => (rating === 1 ? { ...v, x: v.x + 1 } : { ...v, o: v.o + 1 }))
-      setEi((n) => n + 1)
-    }
-    return (
-      <div className="ss">
-        <SessionHead value={(left0.total + ei) / Math.max(1, left0.total + d.exprs.length)} count={T.left(d.exprs.length - ei)} />
-        <main className="page ss-page" data-step="expr">
-          <ExprStep key={d.exprs[ei].id} x={d.exprs[ei]} onGrade={gradeExpr} />
-        </main>
-      </div>
-    )
-  }
-
   if (s.finished) {
     const c = oxCount(s.pending)
     // 섞어서 연습에서 틀린 카드(한 장씩만 나온다)
     const wrongIds = new Set(s.pending.filter((p) => p.rating === 1).map((p) => p.word_id))
     const wrong = [...new Map(s.queue.filter((it) => wrongIds.has(it.word.id)).map((it) => [it.word.id, it] as const)).values()]
-    const ox = { o: c.o + eox.o, x: c.x + eox.x }
+    const ox = c
     return (
       <div className="ss">
         <SessionHead value={1} count="" />
@@ -302,7 +274,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
           <section className="ss-end">
             <Emoji name={ox.x <= ox.o / 4 ? 'happy' : 'study'} size={104} />
             <h1>{total === 0 ? (today ? T.planEmpty : T.moreEmpty) : today ? T.planDone : T.sessionMore}</h1>
-            {s.pending.length + eox.o + eox.x > 0 && (
+            {s.pending.length > 0 && (
               <p className="ss-ox" aria-label={`${T.srO} ${ox.o}, ${T.srX} ${ox.x}`}>
                 <span className="o">
                   {T.o} <b className="num">{ox.o}</b>
@@ -355,8 +327,8 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
   return (
     <div className="ss">
       <SessionHead
-        value={(left0.total - left0.left) / Math.max(1, left0.total + d.exprs.length)}
-        count={T.left(left0.left + d.exprs.length)}
+        value={(left0.total - left0.left) / Math.max(1, left0.total)}
+        count={T.left(left0.left)}
         pos={s.index + 1}
         onUndo={ans ? undoAnswer : undoable && s.history ? undo : undefined}
         onMenu={single ? () => setMenu(true) : undefined}
@@ -370,39 +342,6 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
       </main>
       <MoreMenu open={menu} item={item} onClose={closeMenu} onSkip={skip} />
     </div>
-  )
-}
-
-/** 저장한 표현: 뜻 보고 떠올리기 → 「표현 보기」 → X · O (X = 다시, O = 좋음) */
-function ExprStep({ x, onGrade }: { x: SavedExpr; onGrade: (rating: 1 | 3) => void }) {
-  const [shown, setShown] = useState(false)
-  return (
-    <>
-      <section className="ss-expr" data-testid="expr">
-        <p className="cap">저장한 표현, 뜻을 보고 떠올려 보세요</p>
-        <p className="mean">{x.meaning_ko}</p>
-        {shown ? (
-          <>
-            <p className="base" lang="de">{x.base}</p>
-            {x.sentence ? <p className="sent" lang="de">{x.sentence}</p> : null}
-          </>
-        ) : null}
-      </section>
-      <div className="ss-bar">
-        <div className="ss-bar-in">
-          {shown ? (
-            <OxBar onX={() => onGrade(1)} onO={() => onGrade(3)} />
-          ) : (
-            <Button fullWidth size="large" onClick={() => {
-              setShown(true)
-              speak(x.base, 'de')
-            }}>
-              표현 보기
-            </Button>
-          )}
-        </div>
-      </div>
-    </>
   )
 }
 

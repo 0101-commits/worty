@@ -71,6 +71,9 @@ const SEED: Seed[] = [
   ['zunehmen', 'verb', null, null, '[ˈt͡suːˌneːmən]', '늘다, 살찌다', 'to increase, to gain weight', 'Ich habe im Urlaub zugenommen.', '휴가 중에 살이 쪘어요.', 'B1'],
   ['Verantwortungsbewusstsein', 'noun', 'das', null, '', '책임감', 'sense of responsibility', 'Sie zeigt großes Verantwortungsbewusstsein.', '그녀는 큰 책임감을 보여요.', 'C1'],
   ['Staatsanwaltschaft', 'noun', 'die', 'Staatsanwaltschaften', '', '검찰', "public prosecutor's office", 'Die Staatsanwaltschaft ermittelt gegen den Manager.', '검찰이 그 관리자를 수사하고 있어요.', 'C1'],
+  // 판 4 과제 17: 독일어 표현 탭 견본(품사 표현)
+  ['in Kraft treten', 'phrase', null, null, '', '발효되다, 시행되다', 'come into force', 'Das Gesetz tritt im Januar in Kraft.', '그 법은 1월에 시행돼요.', 'B2'],
+  ['auf etwas hinweisen', 'phrase', null, null, '', '~을 가리키다, 지적하다', 'point to', 'Die Ministerin wies auf die Risiken hin.', '장관은 위험을 지적했어요.', 'C1'],
 ]
 
 // 영어 견본 단어(v15, 공개 일반 단어). 영어는 기본 덱 없이 넣은 단어만 있다
@@ -229,6 +232,8 @@ function wordsList(q: URLSearchParams): WordsResponse {
       return it.card.state === 2 && it.card.stability >= 30
     })
     .filter((it) => !q.get('pos') || q.get('pos') === 'all' || it.word.pos === q.get('pos'))
+    // 판 4 과제 17: 단어 탭은 표현 빼고, 표현 탭은 표현만
+    .filter((it) => (q.get('kind') === 'word' ? it.word.pos !== 'phrase' : q.get('kind') === 'expr' ? it.word.pos === 'phrase' : true))
     .filter((it) => !q.get('image') || (q.get('image') === 'yes') === it.word.image)
     .filter((it) => q.get('weak') !== '1' || it.card.lapses >= 2)
     .filter((it) => q.get('week') !== '1' || (it.card.introduced_at ?? '') > ago(7))

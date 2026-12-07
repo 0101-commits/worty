@@ -17,7 +17,8 @@ export type Article = {
 }
 export type ArticleRow = Pick<Article, 'id' | 'url' | 'title' | 'category' | 'day' | 'role' | 'words' | 'status' | 'quiz_score'> & { saved: number }
 export type WordInArticle = { article_id: number; day: string; title: string; de: string; ko: string; form: string }
-export type SavedExpr = { id: number; article_id: number | null; base: string; meaning_ko: string; sentence: string | null; state: number; due: string; reps: number; lapses: number }
+/** 기사에서 저장한 표현(판 4 과제 16부터 품사 표현 단어: id = 단어 id) */
+export type SavedExpr = { id: string; article_id: number | null; base: string; meaning_ko: string; sentence: string | null; state: number; due: string; reps: number; lapses: number }
 
 const mock = <T,>(v: T) => Promise.resolve(structuredClone(v))
 
@@ -29,16 +30,13 @@ export const articleApi = {
   progress: (id: number, body: { opened?: boolean; done?: boolean; quiz_score?: number }) =>
     MOCK ? mock({ ok: true }) : request<{ ok: boolean }>('POST', `/api/articles/${id}/progress`, body),
   exprs: () => (MOCK ? mock({ items: getLang() === 'en' ? [] : MOCK_EXPRS }) : request<{ items: SavedExpr[] }>('GET', withLang('/api/expressions'))),
-  exprDue: (limit = 10) => (MOCK ? mock({ items: getLang() === 'en' ? [] : MOCK_EXPRS }) : request<{ items: SavedExpr[] }>('GET', withLang(`/api/expressions/due?limit=${limit}`))),
   saveExprs: (article_id: number, items: Array<{ base: string; meaning_ko: string; sentence?: string }>) =>
     MOCK ? mock({ saved: items.length }) : request<{ saved: number }>('POST', '/api/expressions', { article_id, items }),
-  delExpr: (id: number) => (MOCK ? mock({ ok: true }) : request<{ ok: boolean }>('DELETE', `/api/expressions/${id}`)),
   wordArticles: (wordId: string) =>
     MOCK ? mock({ items: [] as WordInArticle[] }) : request<{ items: WordInArticle[] }>('GET', `/api/word/${encodeURIComponent(wordId)}/articles`),
   /** 공부 자료 낱말을 단어장에 바로 넣고 오늘 공부로(이미 있으면 그 카드를 오늘로) */
   addWord: (id: number, lemma: string) =>
     MOCK ? mock({ ok: true as const, mode: 'new' as const, id: 'w900', created: true }) : request<AddFromArticleResponse>('POST', `/api/articles/${id}/add-word`, { lemma }),
-  gradeExpr: (id: number, rating: 1 | 3) => (MOCK ? mock({ ok: true }) : request<unknown>('POST', `/api/expressions/${id}/grade`, { rating })),
 }
 
 export { speak, stopSpeak } from './tts.ts'
@@ -125,5 +123,5 @@ const MOCK_LIST: ArticleRow[] = [
   { id: 0, url: 'https://world.kbs.co.kr/', title: 'Koreanische Exporte im Oktober auf 115 Milliarden Dollar gestiegen', category: 'Wirtschaft', day: '2026-10-30', role: 'main', words: 123, status: 'done', quiz_score: 3, saved: 2 },
 ]
 const MOCK_EXPRS: SavedExpr[] = [
-  { id: 1, article_id: 0, base: 'auf etwas abzielen', meaning_ko: '무엇을 목표로 하다', sentence: 'Die Regierung zielt mit ihrem Haushaltsplan darauf ab, …', state: 0, due: '2026-11-02T00:00:00.000Z', reps: 0, lapses: 0 },
+  { id: 'w9001', article_id: 0, base: 'auf etwas abzielen', meaning_ko: '무엇을 목표로 하다', sentence: 'Die Regierung zielt mit ihrem Haushaltsplan darauf ab, …', state: 0, due: '2026-11-02T00:00:00.000Z', reps: 0, lapses: 0 },
 ]

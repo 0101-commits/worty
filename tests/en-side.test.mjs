@@ -85,7 +85,7 @@ test('영어 쪽: 기사 · 표현은 비고, 기록은 언어별 장 수, 독�
   assert.deepEqual(a.deToday, { title: 'A1', more: 1 });
   assert.equal(a.deList, 1);
   assert.deepEqual(a.deExpr, ['auf etwas hinweisen']);
-  assert.equal(a.deDue, 1);
+  assert.equal(a.deDue, 0, '판 4 과제 16: 표현 복습은 오늘 카드에 섞여 와 옛 길은 빈 목록');
   assert.equal(a.deWordArt, 2, "두 기사 모두");
   // 영어에는 독일어 기사 · 표현이 하나도 안 나온다
   assert.deepEqual(a.enToday, { day: a.enToday.day, article: null, is_today: false, more_left: 0 });
