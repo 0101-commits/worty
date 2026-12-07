@@ -78,6 +78,17 @@ export function rowToItem(r: Record<string, unknown>): DeckItem {
 }
 
 /** 설정 수준에서 새 단어로 꺼낼 수 있는 등급: B1 → B1만, B2 → B1·B2, C1 → B1·B2·C1 */
+const levelOf = (v: string | undefined): Level => (v === 'C1' ? 'C1' : v === 'B2' ? 'B2' : 'B1');
+
+/**
+ * 새 카드 레벨 거르기(SQL 조각 + 묶을 값). 내가 넣은 단어(pinned)는 레벨과 상관없이 들어온다.
+ * 영어는 모카에서 옮긴 단어(source csv)가 모두 pinned 라 그 단어는 레벨을 따른다(안 그러면 영어 레벨 설정이 아무것도 안 거른다)
+ */
+export function levelWhere(lang: Lang, levels: Level[]): { sql: string; binds: string[] } {
+  const inLv = `w.level IN (${levels.map(() => '?').join(',')})`;
+  return { sql: lang === 'en' ? `(${inLv} OR (w.pinned = 1 AND w.source <> 'csv'))` : `(${inLv} OR w.pinned = 1)`, binds: levels };
+}
+
 export function levelsFor(level: Level): Level[] {
   return level === 'C1' ? ['B1', 'B2', 'C1'] : level === 'B2' ? ['B1', 'B2'] : ['B1'];
 }
@@ -90,7 +101,8 @@ export async function loadSettings(db: D1Database, lang: Lang = 'de'): Promise<S
     // 영어는 'en.' 접두 키(없으면 기본 5). 나머지 설정은 두 언어가 함께 쓴다
     new_per_day: Number(lang === 'en' ? (m['en.new_per_day'] ?? 5) : (m.new_per_day ?? 5)),
     session_max: Number(m.session_max ?? 25),
-    level: m.level === 'C1' ? 'C1' : m.level === 'B2' ? 'B2' : 'B1',
+    // 영어 레벨은 'en.level'(없으면 C1 = 모든 레벨, 레벨을 매기기 전과 같은 범위)
+    level: levelOf(lang === 'en' ? (m['en.level'] ?? 'C1') : m.level),
     vacation_until: m.vacation_until ?? '',
     swipe_mode: m.swipe_mode === '2' ? 2 : 4,
     onboarded: m.onboarded === '1',
@@ -201,15 +213,15 @@ export async function wakeSuspended(db: D1Database, now: Date = new Date()): Pro
 /** 새 단어 후보: 안 배운 카드, 레벨 안(또는 내가 넣은 단어), 학습 순서. except = 이미 고른 id(JSON 배열).
  *  비슷한 단어는 같은 날 겹치지 않게(L7): have = 이미 그날 목록·오늘 배운 단어의 표제어. 건너뛴 단어는 다른 날 후보로 남는다 */
 async function freshCandidates(db: D1Database, settings: Settings, n: number, except: string[] = [], have: string[] = [], lang: Lang = 'de') {
-  const levels = levelsFor(settings.level);
+  const lv = levelWhere(lang, levelsFor(settings.level));
   const { results } = await db
     .prepare(
       `SELECT w.id, w.lemma FROM cards c JOIN words w ON w.id = c.word_id
-       WHERE c.state = 0 AND c.suspended = 0 AND w.lang = ? AND (${lang === 'en' ? '1 = 1' : `w.level IN (${levels.map(() => '?').join(',')}) OR w.pinned = 1`})
+       WHERE c.state = 0 AND c.suspended = 0 AND w.lang = ? AND ${lv.sql}
          AND w.id NOT IN (SELECT value FROM ${jsonEach(db, 'j')})
        ORDER BY w.pinned DESC, w.seq, w.lemma LIMIT ?`,
     )
-    .bind(lang, ...(lang === 'en' ? [] : levels), JSON.stringify(except), n * 6 + 30)
+    .bind(lang, ...lv.binds, JSON.stringify(except), n * 6 + 30)
     .all<{ id: string; lemma: string }>();
   return pickDistinct(results, have, n);
 }

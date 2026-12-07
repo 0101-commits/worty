@@ -13,7 +13,7 @@ import { linkTo, navigate } from '../router.ts'
 import { AddWord } from '../AddWord.tsx'
 import { dayDiff } from '../format.ts'
 import { EMPTY_FILTER, practiceParams, toQuery, withGroups, type SortKey, type WordsFilter } from '../wordsFilter.ts'
-import { Emoji, ErrorBox, Lemma, POS_LABEL, SpeakIcon, hasLevel, posText, Top } from '../ui.tsx'
+import { Emoji, ErrorBox, Lemma, POS_LABEL, SpeakIcon, posText, Top } from '../ui.tsx'
 import { LANG_NAME, useLang } from '../lang.ts'
 import { setPrefs, usePrefs } from '../studyPrefs.ts'
 import { hyphenate } from '../hyphen.ts'
@@ -54,7 +54,7 @@ function metaLine({ word, card }: DeckItem, kind: WordsKind): string {
     const d = dayDiff(card.due)
     status = d <= 0 ? '오늘 복습' : d === 1 ? '내일 복습' : d < 14 ? `${d}일 뒤 복습` : d < 60 ? `${Math.round(d / 7)}주 뒤 복습` : `${Math.round(d / 30)}개월 뒤 복습`
   }
-  return [kind === 'expr' ? '' : posText(word), hasLevel(word) ? word.level : '', status].filter(Boolean).join(', ')
+  return [kind === 'expr' ? '' : posText(word), word.level, status].filter(Boolean).join(', ')
 }
 
 export default function Words({ add = '', url = '', open = false, kind = 'word' }: { add?: string; url?: string; open?: boolean; kind?: WordsKind }) {
@@ -87,11 +87,11 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
   // 큰 제목의 「N개」 = 거르기 없는 목록의 전체 수(거르는 중엔 마지막으로 본 수)
   const allTotal = useRef<number | null>(null)
   const set = (p: Partial<WordsFilter>) => setF((x) => ({ ...x, ...p }))
-  // 영어 단어는 레벨 · 품사를 모른 채 들어와 있다 → 거르기에서 빼고, 독일어에서 켜 둔 값이 남지 않게 푼다
+  // 영어 단어는 품사를 모른 채 들어와 있다(레벨은 AI 가 매김) → 품사 거르기를 빼고, 독일어에서 켜 둔 품사가 남지 않게 푼다
   // 표현 탭은 품사가 하나(표현)뿐이라 품사 거르기를 뺀다
-  const tags = lang === 'en' ? TAGS.filter((t) => t.key !== 'level' && t.key !== 'pos') : expr ? TAGS.filter((t) => t.key !== 'pos') : TAGS
+  const tags = lang === 'en' || expr ? TAGS.filter((t) => t.key !== 'pos') : TAGS
   useEffect(() => {
-    if (lang === 'en') setF((x) => (x.level === 'all' && x.pos === 'all' ? x : { ...x, level: 'all', pos: 'all' }))
+    if (lang === 'en') setF((x) => (x.pos === 'all' ? x : { ...x, pos: 'all' }))
   }, [lang])
 
   useEffect(() => {
@@ -278,7 +278,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
                   ? '기사 「표현」 단계에서 고른 표현과 띄어쓰기가 있는 단어가 여기 모여요.'
                   : '단어를 넣으면 여기에 보여요.'}
             </p>
-            {filtered && dq && lang === 'de' && (
+            {filtered && dq && (
               <Button
                 size="small"
                 className="k-btn-wrap"
@@ -287,7 +287,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
                   setAddOpen(true)
                 }}
               >
-                「{hyphenate(dq)}」 단어장에 넣기
+                「{lang === 'en' ? dq : hyphenate(dq)}」 단어장에 넣기
               </Button>
             )}
             {filtered && (

@@ -1,12 +1,13 @@
 // 판 4 과제 20 ✦(해커스 1차 「AI 뜻 채우기」): 단어 추가에서 ✦ 를 누르면 Gemini 가 뜻, 예문, 외울 거리를 채워 준다.
 //   GET  /api/fill        — {enabled}: Worker 에 GEMINI_API_KEY 가 있을 때만 true(없으면 화면이 ✦ 를 숨긴다)
-//   POST /api/fill {text} — {meaning, example, example_ko, memo}. 열쇠가 없으면 503 no_key, AI 실패면 502 ai_failed
+//   POST /api/fill {text} — {meaning, example, example_ko, memo}(?lang=en 이면 영어 프롬프트, level 도). 열쇠가 없으면 503 no_key, AI 실패면 502 ai_failed
 // 넣지는 않는다: 채운 값은 입력칸에 들어가고, 사용자가 고친 뒤 저장(/api/requests)한다. 열쇠는 헤더로(URL 에 넣으면 오류 문구에 찍힌다).
 // 시험: tests/v4-fill.test.mjs
 import type { Env } from './env.ts';
 import { HttpError, bad } from './http.ts';
 import { REQ_TEXT } from '../shared/request.ts';
-import type { FillInfoResponse, FillResponse } from '../shared/api.ts';
+import type { FillInfoResponse, FillResponse, Lang, Level } from '../shared/api.ts';
+import { langOf } from './stats.ts';
 
 interface Ctx {
   req: Request;
@@ -31,6 +32,26 @@ export function fillPrompt(text: string): string {
   ].join('\n');
 }
 
+/** 영어 프롬프트: 뜻, 예문, 외울 거리 + CEFR 레벨(영어 카드는 넣을 때 바로 만들어져 레벨도 같이 받는다) */
+export function fillPromptEn(text: string): string {
+  return [
+    '영어 학습 카드를 채운다(학습자 = 한국어 화자, B1~C1). 아래 낱말(또는 표현)에 대해 JSON 객체 하나만 답하라.',
+    '{"meaning": 한국어 뜻(가장 흔한 뜻 1~3개, 쉼표로, 40자 이내),',
+    ' "example": 이 낱말이 들어간 자연스러운 영어 예문 한 문장(20단어 이내),',
+    ' "example_ko": 그 예문의 자연스러운 한국어 번역(~해요체),',
+    ' "memo": 외울 거리 한두 줄(어원, 함께 쓰는 말, 헷갈리는 낱말 중 확실한 것만, 80자 이내, 모르면 빈 문자열),',
+    ' "level": 이 뜻의 CEFR 레벨(A1|A2|B1|B2|C1|C2)}',
+    '변화형이면 기본형 기준으로 뜻을 쓴다. 지어내지 말 것.',
+    `낱말: ${text}`,
+  ].join('\n');
+}
+
+/** CEFR 6단 → 앱 3단(A1~B1 → B1, C2 → C1). 모르는 값은 null */
+export function cefr3(v: unknown): Level | null {
+  const x = typeof v === 'string' ? v.trim().toUpperCase() : '';
+  return x === 'A1' || x === 'A2' || x === 'B1' ? 'B1' : x === 'B2' ? 'B2' : x === 'C1' || x === 'C2' ? 'C1' : null;
+}
+
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 /** Gemini 응답 본문 → FillResponse. 뜻이 비면 null */
@@ -52,7 +73,8 @@ export function parseFill(j: unknown): FillResponse | null {
   }
   const o = (Array.isArray(v) ? v[0] : v) as Record<string, unknown> | null;
   if (!o || typeof o !== 'object') return null;
-  const out = { meaning: str(o.meaning, 80), example: str(o.example, 200), example_ko: str(o.example_ko, 200), memo: str(o.memo, 200) };
+  const lv = cefr3(o.level);
+  const out: FillResponse = { meaning: str(o.meaning, 80), example: str(o.example, 200), example_ko: str(o.example_ko, 200), memo: str(o.memo, 200), ...(lv ? { level: lv } : {}) };
   return out.meaning ? out : null;
 }
 
@@ -60,23 +82,18 @@ async function fillInfo({ env }: Ctx): Promise<Response> {
   return Response.json({ enabled: Boolean(env.GEMINI_API_KEY) } satisfies FillInfoResponse);
 }
 
-async function postFill({ req, env }: Ctx): Promise<Response> {
-  let body: { text?: unknown };
-  try {
-    body = (await req.json()) as { text?: unknown };
-  } catch {
-    throw bad('invalid_json');
-  }
-  const text = typeof body?.text === 'string' ? body.text.trim().replace(/…/g, '...') : '';
-  if (!REQ_TEXT.test(text)) throw bad('text must be one word or phrase');
-  const key = env.GEMINI_API_KEY;
+/** Gemini 에 한 번 묻는다. 열쇠가 없으면 503 no_key, 붐비면 429 ai_busy, 그 밖 실패는 502 ai_failed */
+export async function askFill(text: string, lang: Lang, key: string | undefined): Promise<FillResponse> {
   if (!key) throw new HttpError(503, 'no_key');
   let res: Response;
   try {
     res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${FILL_MODEL}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: fillPrompt(text) }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } }),
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: lang === 'en' ? fillPromptEn(text) : fillPrompt(text) }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+      }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
@@ -89,7 +106,19 @@ async function postFill({ req, env }: Ctx): Promise<Response> {
   }
   const out = parseFill(await res.json().catch(() => null));
   if (!out) throw new HttpError(502, 'ai_failed');
-  return Response.json(out satisfies FillResponse);
+  return out;
+}
+
+async function postFill({ req, env, url }: Ctx): Promise<Response> {
+  let body: { text?: unknown };
+  try {
+    body = (await req.json()) as { text?: unknown };
+  } catch {
+    throw bad('invalid_json');
+  }
+  const text = typeof body?.text === 'string' ? body.text.trim().replace(/…/g, '...') : '';
+  if (!REQ_TEXT.test(text)) throw bad('text must be one word or phrase');
+  return Response.json((await askFill(text, langOf(url), env.GEMINI_API_KEY)) satisfies FillResponse);
 }
 
 export const FILL_ROUTES: Array<[string, RegExp, (c: Ctx) => Promise<Response>]> = [

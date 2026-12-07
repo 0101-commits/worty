@@ -1,0 +1,42 @@
+# 영어 빈 칸(뜻, 예문, 예문 번역)과 레벨 채우기를 손으로 한 번 더 돌릴 때(12-07). 매일 몫은 words.yml 안의 같은 단계가 한다.
+# 비밀값: APP_URL · API_TOKEN · GEMINI_API_KEY · DISCORD_WEBHOOK_URL (words.yml 과 같음). 아무것도 커밋하지 않는다.
+name: en-fill
+
+on:
+  workflow_dispatch:
+    inputs:
+      max:
+        description: '이번에 채울 단어 수(기본 300, 처음 한 번은 800)'
+        type: string
+        default: '300'
+      dry:
+        description: '서버에 쓰지 않고 앞 5건만 보기(--dry)'
+        type: boolean
+        default: false
+
+concurrency: words
+
+permissions:
+  contents: read
+
+jobs:
+  en-fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      API_TOKEN: ${{ secrets.API_TOKEN }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      MAX: ${{ inputs.max }}
+      DRY: ${{ inputs.dry && '--dry' || '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          check-latest: true
+      - name: 앱 주소 점검
+        run: node scripts/verify-deploy.mjs --app
+      - name: en-fill.mjs
+        run: node scripts/words/en-fill.mjs --max="${MAX:-300}" $DRY

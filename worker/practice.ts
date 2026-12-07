@@ -63,9 +63,9 @@ export async function practiceItems(
     db
       .prepare(
         `SELECT w.id, w.lemma, w.pos, w.gender, w.gloss_ko, w.plural, w.gram FROM words w JOIN cards c ON c.word_id = w.id
-         WHERE c.state = 0 AND w.lang = ? AND w.gloss_ko IS NOT NULL${lang === 'en' ? '' : ` AND w.level IN (${levels.map(() => '?').join(',')})`} ORDER BY w.seq LIMIT ?`,
+         WHERE c.state = 0 AND w.lang = ? AND w.gloss_ko IS NOT NULL AND w.level IN (${levels.map(() => '?').join(',')}) ORDER BY w.seq LIMIT ?`,
       )
-      .bind(lang, ...(lang === 'en' ? [] : levels), POOL_MORE),
+      .bind(lang, ...levels, POOL_MORE),
   ]);
   // 판 4 과제 13: 보기를 예문 꼴로 바꾸려고 문법 칸(gram)과 복수형도 싣는다
   const plain = (r: D1Result) => (r.results as Record<string, unknown>[]).map((x) => ({ ...x, gram: parseGram(x.gram) }));

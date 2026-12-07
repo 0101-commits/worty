@@ -406,6 +406,11 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
     c.suspended = 0
     return { ok: true, mode: c.state === 0 ? 'new' : 'review' }
   }
+  if (p === '/api/lookup' && langOf(url.searchParams) === 'en') {
+    const f = (url.searchParams.get('form') ?? '').trim().toLowerCase()
+    const hit = visible('en').filter((w) => w.lemma.toLowerCase() === f)
+    return { items: hit.map((w) => ({ id: w.id, lemma: w.lemma, pos: w.pos, gender: null, gloss_ko: w.gloss_ko, level: w.level, learned: (cards.find((c) => c.word_id === w.id)?.reps ?? 0) > 0, suspended: false })) }
+  }
   if (p === '/api/lookup') {
     const f = (url.searchParams.get('form') ?? '').toLowerCase()
     const fk = formKey(f)
@@ -418,6 +423,7 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
   if (p === '/api/fill' && method === 'GET') return { enabled: true }
   if (p === '/api/fill' && method === 'POST') {
     const t = String((body as { text?: string })?.text ?? '')
+    if (langOf(url.searchParams) === 'en') return { meaning: '목업 뜻', example: `Here is ${t} in a sentence.`, example_ko: '여기 문장에 그 낱말이 있어요.', memo: '목업 외울 거리', level: 'C1' }
     return { meaning: '목업 뜻', example: `Hier steht ${t} im Satz.`, example_ko: '여기 문장에 그 낱말이 있다.', memo: '목업 외울 거리' }
   }
   if (/^\/api\/articles\/\d+\/add-word$/.test(p) && method === 'POST') return { ok: true, mode: 'new', id: 'w900', created: true }
@@ -455,7 +461,23 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
     if ((body as { note?: string })?.note === '실패시험') throw new Error('서버 오류 500')
     return { ok: true, id: 1 }
   }
-  if (p === '/api/requests' && method === 'GET') return { items: requests }
+  if (p === '/api/requests' && method === 'GET') {
+    const en = langOf(url.searchParams) === 'en'
+    return { items: requests.filter((r) => (r.word_id?.startsWith('e') ?? false) === en) }
+  }
+  if (p === '/api/requests' && method === 'POST' && langOf(url.searchParams) === 'en') {
+    // 영어는 바로 카드(서버 addEnglish 흉내): 같은 표제어면 맨 앞으로, 아니면 새 단어
+    const b = body as { text: string; url?: string; meaning?: string; memo?: string }
+    const have = visible('en').find((w) => w.lemma.toLowerCase() === b.text.toLowerCase())
+    const id = have?.id ?? `e${String(900 + requests.length)}`
+    if (!have) {
+      words.push({ ...visible('en')[0], id, lemma: b.text, pos: /\s/.test(b.text) ? 'phrase' : 'other', ipa: null, level: 'C1', gloss_ko: b.meaning || '목업 뜻', example_de: `Here is ${b.text} in a sentence.`, example_ko: '여기 문장에 그 낱말이 있어요.' })
+      cards.push({ ...cards.find((c) => c.word_id === visible('en')[0].id)!, word_id: id, state: 0, reps: 0, lapses: 0, introduced_at: null })
+    }
+    const status = have ? 'exists' : 'added'
+    requests.unshift({ id: requests.length + 1, text: b.text, url: b.url ?? null, created_at: iso(now()), status, word_id: id, lemma: have?.lemma ?? b.text, note: null, meaning: b.meaning ?? null, memo: b.memo ?? null, learned: false })
+    return { ok: true, id: requests.length, duplicate: false, status, word_id: id }
+  }
   if (p === '/api/requests' && method === 'POST') {
     const b = body as { text: string; url?: string; meaning?: string; memo?: string }
     requests.unshift({ id: requests.length + 1, text: b.text, url: b.url ?? null, created_at: iso(now()), status: 'queued', word_id: null, lemma: null, note: null, meaning: b.meaning ?? null, memo: b.memo ?? null, learned: false })

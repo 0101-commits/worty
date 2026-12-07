@@ -1,9 +1,9 @@
 // 카드 정기 검토 · 뉴스 단어 · 신고 · 내가 넣은 단어 — DB 함수(설계 docs/superpowers/specs/2026-10-15-word-review-news-design.md).
 // index.ts 처리기는 요청을 풀어 여기로 넘기기만 한다. 시험: tests/words-db.test.mjs(node:sqlite D1 흉내).
-import type { AdminWordsRequest, ChangeItem, ReviewQueueItem, ReviewStats, WordRequestItem } from '../shared/api.ts';
+import type { AddRequestResponse, AdminWordsRequest, ChangeItem, FillResponse, Lang, ReviewQueueItem, ReviewStats, WordRequestItem } from '../shared/api.ts';
 import { WEAK_LAPSES } from '../shared/fsrs.ts';
 import { REQ_TEXT } from '../shared/request.ts';
-import { levelsFor, loadSettings } from './deck.ts';
+import { levelWhere, levelsFor, loadSettings } from './deck.ts';
 import { HttpError, bad } from './http.ts';
 import { addDays, kstDay } from './time.ts';
 import { concatDistinct, crossJoin, jsonEach } from './db.ts';
@@ -13,8 +13,8 @@ const LEVELS = new Set(['B1', 'B2', 'C1']);
 const GENDERS = new Set(['der', 'die', 'das']);
 const GLOSS_STATUS = new Set(['generated', 'checked', 'mine']);
 // list = 보강 목록(scripts/words/backlog.json, 기능어 · 숙어 · 빈도 높은 낱말)
-const LEVEL_SRC = new Set(['goethe', 'wordhoard', 'news', 'mine', 'list']);
-const TEXT_FIELDS = ['gloss_ko', 'example_de', 'example_ko', 'scene_en', 'gloss_status', 'example_src', 'gender', 'plural', 'level'] as const;
+const LEVEL_SRC = new Set(['goethe', 'wordhoard', 'news', 'mine', 'list', 'ai']);
+const TEXT_FIELDS = ['gloss_ko', 'example_de', 'example_ko', 'scene_en', 'gloss_status', 'example_src', 'gender', 'plural', 'level', 'level_src'] as const;
 const CHANGE_FIELDS = new Set(['gloss_ko', 'example_de', 'example_ko', 'gender', 'plural', 'level', 'note']);
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -69,6 +69,7 @@ export async function patchWords(db: D1Database, items: AdminWordsRequest['items
       if (k === 'gloss_status' && !GLOSS_STATUS.has(v)) throw bad('bad gloss_status');
       if (k === 'gender' && v !== '' && !GENDERS.has(v)) throw bad('bad gender');
       if (k === 'level' && !LEVELS.has(v)) throw bad('bad level');
+      if (k === 'level_src' && !LEVEL_SRC.has(v)) throw bad('bad level_src');
       put(k, (k === 'gender' || k === 'plural') && v === '' ? null : v);
     }
     // 예전 규칙(daily.mjs): 뜻이 오면 generated, 예문이 오면 gen
@@ -250,15 +251,16 @@ export async function putSkips(db: D1Database, items: Array<{ key?: unknown; rea
 
 // ---------- 검토할 줄 ----------
 
-const reviewCols = (db: D1Database) => `w.id, w.lemma, w.pos, w.gender, w.plural, w.level, w.level_src, w.gloss_ko, w.gloss_status, w.example_de, w.example_ko, w.checked_at,
+const reviewCols = (db: D1Database) => `w.id, w.lang, w.lemma, w.pos, w.gender, w.plural, w.level, w.level_src, w.gloss_ko, w.gloss_status, w.example_de, w.example_ko, w.example_src, w.checked_at,
   (SELECT ${concatDistinct(db, 'x.field')} FROM word_changes x WHERE x.word_id = w.id AND x.reverted_at IS NOT NULL) AS reverted`;
 
 /** 검토할 단어: 열린 신고 → 약한 단어(잊은 4번 이상, 7일 안 검토 제외 — 예문을 먼저 고친다) → 앞으로 14일 안 새 카드 → 3일 안 복습 → 안 본 것(seq) → 180일 지난 것. 최근 검토는 빠진다. */
-export async function reviewQueue(db: D1Database, limit: number, now = new Date()): Promise<ReviewQueueItem[]> {
-  const s = await loadSettings(db);
+export async function reviewQueue(db: D1Database, limit: number, now = new Date(), lang: Lang = 'de'): Promise<ReviewQueueItem[]> {
+  const s = await loadSettings(db, lang);
+  const L = lang === 'en' ? "'en'" : "'de'"; // 두 값 중 하나라 글로 넣는다
   const REVIEW_COLS = reviewCols(db);
   const lv = levelsFor(s.level);
-  const inLevel = `(w.level IN (${lv.map(() => '?').join(', ')}) OR w.pinned = 1)`;
+  const inLevel = levelWhere(lang, lv).sql;
   const stale = new Date(now.getTime() - 180 * DAY).toISOString();
   const soon = new Date(now.getTime() + 3 * DAY).toISOString();
   const week = new Date(now.getTime() - 7 * DAY).toISOString();
@@ -267,18 +269,18 @@ export async function reviewQueue(db: D1Database, limit: number, now = new Date(
   const ID = 'w.id AS id';
   const parts = await db.batch([
     db.prepare(`SELECT ${ID}, r.kind AS report_kind, r.note AS report_note
-      FROM word_reports r JOIN words w ON w.id = r.word_id WHERE w.lang = 'de' AND r.closed_at IS NULL ORDER BY r.created_at LIMIT ?`).bind(limit),
+      FROM word_reports r JOIN words w ON w.id = r.word_id WHERE w.lang = ${L} AND r.closed_at IS NULL ORDER BY r.created_at LIMIT ?`).bind(limit),
     // 약한 단어(L6): 많이 잊은 순. 예문이 단어를 못 붙들었을 수 있어 신고 다음으로 먼저 본다
     db.prepare(`SELECT ${ID} FROM words w JOIN cards c ON c.word_id = w.id
-      WHERE w.lang = 'de' AND c.lapses >= ? AND (w.checked_at IS NULL OR w.checked_at < ?) ORDER BY c.lapses DESC, w.seq LIMIT ?`).bind(WEAK_LAPSES, week, limit),
+      WHERE w.lang = ${L} AND c.lapses >= ? AND (w.checked_at IS NULL OR w.checked_at < ?) ORDER BY c.lapses DESC, w.seq LIMIT ?`).bind(WEAK_LAPSES, week, limit),
     db.prepare(`SELECT ${ID} FROM (
         SELECT w.id, w.checked_at FROM words w JOIN cards c ON c.word_id = w.id
-        WHERE w.lang = 'de' AND c.state = 0 AND c.suspended = 0 AND ${inLevel} ORDER BY w.pinned DESC, w.seq, w.lemma LIMIT ?
+        WHERE w.lang = ${L} AND c.state = 0 AND c.suspended = 0 AND ${inLevel} ORDER BY w.pinned DESC, w.seq, w.lemma LIMIT ?
       ) w WHERE ${notFresh}`).bind(...lv, 14 * s.new_per_day, stale),
     db.prepare(`SELECT ${ID} FROM words w JOIN cards c ON c.word_id = w.id
-      WHERE w.lang = 'de' AND c.state IN (1, 2, 3) AND c.suspended = 0 AND c.due < ? AND ${notFresh} ORDER BY c.due LIMIT ?`).bind(soon, stale, limit),
-    db.prepare(`SELECT ${ID} FROM words w WHERE w.lang = 'de' AND w.checked_at IS NULL ORDER BY w.seq, w.lemma LIMIT ?`).bind(limit),
-    db.prepare(`SELECT ${ID} FROM words w WHERE w.lang = 'de' AND w.checked_at < ? ORDER BY w.checked_at LIMIT ?`).bind(stale, limit),
+      WHERE w.lang = ${L} AND c.state IN (1, 2, 3) AND c.suspended = 0 AND c.due < ? AND ${notFresh} ORDER BY c.due LIMIT ?`).bind(soon, stale, limit),
+    db.prepare(`SELECT ${ID} FROM words w WHERE w.lang = ${L} AND w.checked_at IS NULL ORDER BY w.seq, w.lemma LIMIT ?`).bind(limit),
+    db.prepare(`SELECT ${ID} FROM words w WHERE w.lang = ${L} AND w.checked_at < ? ORDER BY w.checked_at LIMIT ?`).bind(stale, limit),
   ]);
   const picked: Array<{ id: string; kind: unknown; note: unknown }> = [];
   const seen = new Set<string>();
@@ -319,12 +321,27 @@ export async function reviewQueue(db: D1Database, limit: number, now = new Date(
       gloss_status: String(r.gloss_status),
       example_de: t('example_de'),
       example_ko: t('example_ko'),
+      lang: r.lang === 'en' ? 'en' : 'de',
+      example_src: t('example_src'),
       checked_at: t('checked_at'),
       reverted: r.reverted ? String(r.reverted).split(',') : [],
       report: p.kind ? { kind: String(p.kind), note: p.note == null ? null : String(p.note) } : null,
     });
   }
   return out;
+}
+
+// ---------- 영어 빈 칸 채우기(scripts/words/en-fill.mjs) ----------
+
+/** 영어 단어 중 뜻, 예문, 예문 번역이 비었거나 레벨을 아직 안 매긴(level_src mine) 것. 그림은 영어에 없다(사용자 결정 12-07) */
+export async function enFillWords(db: D1Database, limit: number) {
+  const r = await db
+    .prepare(`SELECT id, lemma, pos, gloss_ko, gloss_status, example_de, example_ko, example_src, level, level_src FROM words
+      WHERE lang = 'en' AND (gloss_ko IS NULL OR gloss_ko = '' OR example_de IS NULL OR example_ko IS NULL OR level_src = 'mine')
+      ORDER BY pinned DESC, seq, id LIMIT ?`)
+    .bind(limit)
+    .all();
+  return { items: r.results.map(plain) };
 }
 
 // ---------- 예문 속 표제어 낱말(기획 v8 W1) ----------
@@ -419,8 +436,8 @@ export async function addReport(db: D1Database, wordId: string, body: { kind?: u
   return { ok: true as const, id: Number(r?.id) };
 }
 
-/** 「단어 넣기」 — 다음 새벽 작업(news.mjs)이 카드로 만든다. 같은 글이 대기 중이면 그 번호 */
-export async function addRequest(db: D1Database, body: { text?: unknown; url?: unknown; meaning?: unknown; memo?: unknown } | null, now = new Date()) {
+/** 넣기 글 칸 검사(독일어 대기, 영어 바로 넣기 공용): 단어 글 · 기사 주소(https) · 뜻(한 줄 80자) · 설명(여러 줄 500자) */
+function requestFields(body: { text?: unknown; url?: unknown; meaning?: unknown; memo?: unknown } | null) {
   const text = typeof body?.text === 'string' ? body.text.trim().replace(/\s+/g, ' ') : '';
   if (!REQ_TEXT.test(text)) throw bad('bad_text');
   let url: string | null = null;
@@ -433,7 +450,7 @@ export async function addRequest(db: D1Database, body: { text?: unknown; url?: u
     }
     url = body.url;
   }
-  // 판 4 과제 10: 뜻(한 줄 80자)과 설명(여러 줄 500자). 비우면 새벽 작업이 뜻을 채운다
+  // 판 4 과제 10: 뜻(한 줄 80자)과 설명(여러 줄 500자). 비우면 새벽 작업이(영어는 넣을 때 AI 가) 뜻을 채운다
   const opt = (v: unknown, max: number, multi: boolean) => {
     if (v == null || v === '') return null;
     if (typeof v !== 'string') throw bad('bad_text');
@@ -441,8 +458,12 @@ export async function addRequest(db: D1Database, body: { text?: unknown; url?: u
     if (t.length > max || /[<>]/.test(t)) throw bad('bad_text');
     return t || null;
   };
-  const meaning = opt(body?.meaning, 80, false);
-  const memo = opt(body?.memo, 500, true);
+  return { text, url, meaning: opt(body?.meaning, 80, false), memo: opt(body?.memo, 500, true) };
+}
+
+/** 「단어 넣기」 — 다음 새벽 작업(news.mjs)이 카드로 만든다. 같은 글이 대기 중이면 그 번호 */
+export async function addRequest(db: D1Database, body: { text?: unknown; url?: unknown; meaning?: unknown; memo?: unknown } | null, now = new Date()): Promise<AddRequestResponse> {
+  const { text, url, meaning, memo } = requestFields(body);
   const dup = await db.prepare("SELECT id FROM word_requests WHERE status = 'queued' AND text = ?").bind(text).first<{ id: number }>();
   if (dup) {
     if (meaning || memo) await db.prepare('UPDATE word_requests SET meaning = coalesce(?, meaning), memo = coalesce(?, memo) WHERE id = ?').bind(meaning, memo, dup.id).run();
@@ -455,12 +476,71 @@ export async function addRequest(db: D1Database, body: { text?: unknown; url?: u
   return { ok: true as const, id: Number(r?.id), duplicate: false };
 }
 
+/** 영어 단어 찾기: 대소문자 무시, 품사 상관없이 같은 표제어 */
+const enWord = (db: D1Database, lemma: string) =>
+  db.prepare("SELECT id FROM words WHERE lang = 'en' AND lower(lemma) = lower(?) ORDER BY id LIMIT 1").bind(lemma).first<{ id: string }>();
+
+/**
+ * 영어 「단어 넣기」 — 독일어처럼 새벽 작업을 기다리지 않고 바로 카드를 만든다(새벽 작업은 독일어 전용이라 대기열에 넣으면 독일어 카드가 된다).
+ * ai(열쇠가 있을 때): 뜻을 비웠으면 뜻까지, 아니면 예문, 번역, 레벨만 받는다. AI 가 실패해도 뜻이 있으면 넣고, 빈 칸은 새벽 en-fill 이 채운다.
+ * 이미 있는 단어(대소문자 무시)면 새 카드 맨 앞(pinned)으로만. 「최근 넣은 단어」에는 added/exists 로 남긴다(queued 로 남기지 않는다).
+ */
+export async function addEnglish(
+  db: D1Database,
+  body: { text?: unknown; url?: unknown; meaning?: unknown; memo?: unknown } | null,
+  ai: ((text: string) => Promise<FillResponse>) | null,
+  now = new Date(),
+): Promise<AddRequestResponse> {
+  const { text, url, meaning, memo } = requestFields(body);
+  const log = (status: 'added' | 'exists', wordId: string, note: string) =>
+    db
+      .prepare('INSERT INTO word_requests(text, url, created_at, status, word_id, note, meaning, memo) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
+      .bind(text, url, now.toISOString(), status, wordId, note, meaning, memo)
+      .first<{ id: number }>();
+  const have = await enWord(db, text);
+  if (have) {
+    // 모카에서 옮긴 단어(csv)는 레벨을 따른다 → 다시 넣으면 「여기서 넣은 단어」(mine)로 바꿔 레벨과 상관없이 맨 앞에 나오게
+    await db.prepare("UPDATE words SET pinned = 1, source = CASE WHEN source = 'csv' THEN 'mine' ELSE source END, memo = coalesce(memo, ?) WHERE id = ?").bind(memo, have.id).run();
+    const r = await log('exists', have.id, '이미 있음');
+    return { ok: true, id: Number(r?.id), duplicate: false, status: 'exists', word_id: have.id };
+  }
+  let x: FillResponse | null = null;
+  if (ai) {
+    try {
+      x = await ai(text);
+    } catch (e) {
+      if (!meaning) throw e; // 뜻을 못 얻었다 → 화면이 AI 오류 문구를 보여 준다
+    }
+  }
+  const gloss = meaning ?? x?.meaning ?? null;
+  if (!gloss) throw bad('meaning_required');
+  const row = {
+    lemma: text, pos: /\s/.test(text) ? 'phrase' : 'other',
+    level: x?.level ?? 'B2', level_src: x?.level ? 'ai' : 'mine', lang: 'en', source: 'mine',
+    gloss_ko: gloss, gloss_status: meaning ? 'mine' : 'generated',
+    example_de: x?.example || null, example_ko: x?.example ? x.example_ko || null : null, example_src: x?.example ? 'ai' : null,
+    memo, pinned: 1,
+  };
+  try {
+    await insertWords(db, [row]);
+  } catch (e) {
+    // 두 번 눌러 같은 번호를 잡았으면(기본키 충돌) 먼저 들어간 단어를 쓴다
+    if (!(await enWord(db, text))) throw e;
+  }
+  const made = await enWord(db, text);
+  if (!made) throw new HttpError(500, 'insert_failed');
+  const r = await log('added', made.id, '바로 넣음');
+  return { ok: true, id: Number(r?.id), duplicate: false, status: 'added', word_id: made.id };
+}
+
 /** status 를 주면 그 상태만 오래된 순(작업용), 안 주면 최근 순(앱) */
-export async function listRequests(db: D1Database, status: string | undefined, limit: number): Promise<WordRequestItem[]> {
+export async function listRequests(db: D1Database, status: string | undefined, limit: number, lang: Lang = 'de'): Promise<WordRequestItem[]> {
+  // 앱 목록(status 없음)은 언어별: 영어 = 영어 단어가 된 줄 · 독일어 = 대기 중(아직 단어 없음)이거나 독일어 단어가 된 줄
+  const byLang = lang === 'en' ? "w.lang = 'en'" : "(q.word_id IS NULL OR w.lang IS NULL OR w.lang = 'de')";
   const r = await db.prepare(`SELECT q.id, q.text, q.url, q.created_at, q.status, q.word_id, w.lemma, q.note, q.meaning, q.memo,
         CASE WHEN c.state IS NOT NULL AND (c.state != 0 OR c.introduced_at IS NOT NULL) THEN 1 ELSE 0 END AS learned
       FROM word_requests q LEFT JOIN words w ON w.id = q.word_id LEFT JOIN cards c ON c.word_id = q.word_id
-      ${status ? 'WHERE q.status = ?' : ''} ORDER BY q.id ${status ? 'ASC' : 'DESC'} LIMIT ?`)
+      WHERE ${status ? 'q.status = ?' : byLang} ORDER BY q.id ${status ? 'ASC' : 'DESC'} LIMIT ?`)
     .bind(...(status ? [status, limit] : [limit]))
     .all();
   return r.results.map((x) => ({ ...plain(x), learned: Boolean((x as { learned: number }).learned) }) as unknown as WordRequestItem);

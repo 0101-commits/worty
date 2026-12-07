@@ -1,5 +1,6 @@
 // fetch 감싸기 + 접속 키. VITE_MOCK=1 이면 src/mock.ts 가 대신 답한다.
 import type {
+  AddRequestResponse,
   ChangesResponse,
   DeckListResponse,
   DrillScope,
@@ -268,18 +269,18 @@ export const api = {
   pushUnsubscribe: (endpoint: string) => request<{ ok: boolean; count: number }>('DELETE', '/api/push/subscribe', { endpoint }),
   /** 「이상해요」 → 다음 검토 때 먼저 */
   report: (id: string, body: ReportRequest) => request<{ ok: boolean }>('POST', `/api/words/${encodeURIComponent(id)}/report`, body),
-  requests: () => request<WordRequestsResponse>('GET', '/api/requests'),
+  requests: () => request<WordRequestsResponse>('GET', withLang('/api/requests')),
   /** 오늘 공부에 넣기: 새 단어 = 오늘 새 단어 맨 앞 · 배운 단어 = 오늘 복습으로 */
   studyToday: (id: string) => {
     todayPrefetch = null
     return request<StudyTodayResponse>('POST', `/api/word/${encodeURIComponent(id)}/today`)
   },
   /** 본문 낱말(활용형)로 단어장 찾기 */
-  lookup: (form: string) => request<LookupResponse>('GET', '/api/lookup?' + qs({ form })),
+  lookup: (form: string) => request<LookupResponse>('GET', withLang('/api/lookup?' + qs({ form }))),
   fillInfo: () => request<FillInfoResponse>('GET', '/api/fill'),
-  fill: (text: string) => request<FillResponse>('POST', '/api/fill', { text }),
+  fill: (text: string) => request<FillResponse>('POST', withLang('/api/fill'), { text }),
   addRequest: (text: string, url?: string, meaning?: string, memo?: string) =>
-    request<{ ok: boolean; id: number; duplicate: boolean }>('POST', '/api/requests', { text, ...(url ? { url } : {}), ...(meaning ? { meaning } : {}), ...(memo ? { memo } : {}) }),
+    request<AddRequestResponse>('POST', withLang('/api/requests'), { text, ...(url ? { url } : {}), ...(meaning ? { meaning } : {}), ...(memo ? { memo } : {}) }),
   /** 100개씩, before(번호)를 주면 그보다 앞의 것 */
   changes: (before?: number) => request<ChangesResponse>('GET', '/api/changes' + (before ? `?before=${before}` : '')),
   revertChange: (id: number) => request<{ ok: boolean }>('POST', `/api/changes/${id}/revert`),

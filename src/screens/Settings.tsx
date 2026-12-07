@@ -131,7 +131,7 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
         <h3 className="k-group-title">공부</h3>
         <ul className="k-list">
           <NavRow label="하루 새 단어" value={<span className="num">{settings.new_per_day}</span>} onClick={() => setSheet('perday')} />
-          {lang === 'de' && <NavRow label="레벨" value={settings.level} onClick={() => setSheet('level')} />}
+          <NavRow label="레벨" value={settings.level} onClick={() => setSheet('level')} />
         </ul>
 
         <h3 className="k-group-title">알림</h3>
@@ -206,7 +206,7 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
         )}
         {sheet === 'level' && (
           <>
-            <p className="st-note">{LEVEL_HINT}</p>
+            <p className="st-note">{lang === 'en' ? '고른 레벨까지의 단어가 나와요. 여기서 넣은 단어는 레벨과 상관없이 나와요' : LEVEL_HINT}</p>
             <ul className="k-list" role="radiogroup" aria-label="레벨">
               {LEVELS.map((lv) => (
                 <li key={lv}>
