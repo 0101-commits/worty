@@ -28,3 +28,14 @@ export function foldSql(col: string): string {
   for (const [a, b] of [['Ä', 'ae'], ['Ö', 'oe'], ['Ü', 'ue'], ['ä', 'ae'], ['ö', 'oe'], ['ü', 'ue'], ['ß', 'ss']]) e = `replace(${e}, '${a}', '${b}')`;
   return `lower(${e})`;
 }
+
+/** 판 4 과제 11: 활용형 검색어. 두 조각 꼴 「nimmt … zu」, 「nimmt...zu」 는 빈칸 하나로, 앞 관사 떼고 움라우트 풀기 */
+export function formTerm(q: string): string {
+  return searchTerm(q.replace(/\s*(?:…|\.{2,})\s*/g, ' ')).trim();
+}
+
+/** forms 칸(소문자, 움라우트 그대로)과 맞출 꼴: 앞 관사 떼고, 두 조각 이어 붙이고, 소문자. 글자 아닌 것이 있으면 '' */
+export function formKey(q: string): string {
+  const t = stripArticle(q.replace(/\s*(?:…|\.{2,})\s*/g, ' ')).toLowerCase().trim();
+  return /^[a-zäöüß' -]{2,60}$/.test(t) ? t : '';
+}

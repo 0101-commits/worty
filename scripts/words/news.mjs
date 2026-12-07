@@ -11,6 +11,7 @@ import { ensureIndex } from './sources.mjs';
 import {
   acceptContent, acceptRequests, cefr3, contentPrompt, countNews, levelVote, newsItems, newsProblems, own, parseRss, parseTagesschau, pickBacklog, pickCandidates, requestPrompt, wordKey,
 } from './lib.mjs';
+import { gramOfFacts } from './gram.lib.mjs';
 
 const DRY = process.argv.includes('--dry');
 const MAX = Number((process.argv.find((a) => a.startsWith('--max=')) || '').slice(6)) || 10;
@@ -63,7 +64,7 @@ async function requests(index, keys) {
   const q = (await api('/api/admin/requests?status=queued')).items;
   log.requests = { queued: q.length, added: 0, exists: 0, rejected: 0 };
   if (!q.length) return;
-  const got = acceptRequests(await askJson(requestPrompt(q.map((r) => ({ id: r.id, text: r.text })))), q.map((r) => r.id));
+  const got = acceptRequests(await askJson(requestPrompt(q.map((r) => ({ id: r.id, text: r.text, ...(r.meaning ? { meaning_ko: r.meaning } : {}) })))), q.map((r) => r.id));
   const have = lowerKeys(keys.items);
   const settle = [];
   const fresh = [];
@@ -78,6 +79,8 @@ async function requests(index, keys) {
     const id = have.get(key.toLowerCase());
     if (id) {
       settle.push([r.id, { status: 'exists', word_id: id }]);
+      // 판 4 과제 10: 이미 있는 단어면 넣을 때 쓴 설명을 그 단어에 붙인다(뜻은 상세에서 고친다)
+      if (r.memo && !DRY) await api('/api/admin/words', { method: 'POST', body: { items: [{ id, memo: r.memo }] } });
       continue;
     }
     const raw = index ? own(index.daflex, o.lemma.toLowerCase()) : undefined;
@@ -85,8 +88,11 @@ async function requests(index, keys) {
       req: r.id, key,
       row: {
         lemma: o.lemma, pos: o.pos, gender: o.gender, plural: o.plural, level: cefr3(raw) ?? o.level, level_src: 'mine',
-        gloss_ko: o.gloss_ko, gloss_status: 'generated', example_de: o.example_de, example_ko: o.example_ko, example_src: 'gen',
+        // 판 4 과제 10: 사용자가 친 뜻이 있으면 그 뜻(gloss_status mine = 검토 작업이 안 덮음), 설명은 words.memo 로
+        gloss_ko: r.meaning || o.gloss_ko, gloss_status: r.meaning ? 'mine' : 'generated', ...(r.memo ? { memo: r.memo } : {}),
+        example_de: o.example_de, example_ko: o.example_ko, example_src: 'gen',
         scene_en: o.scene_en, news_rank: index ? (own(index.leipzig, key) ?? null) : null, pinned: 1,
+        ...gramOfFacts(own(index?.facts, key), o.pos),
       },
     });
   }
@@ -149,7 +155,7 @@ async function candidates(index) {
     items.push({
       lemma: c.lemma, pos: c.pos, gender: f?.g?.[0] ?? null, plural: f?.pl ?? null, level: levelVote([c.dl, c.rl, o.cefr]), level_src: 'news',
       gloss_en: f?.en ?? null, gloss_ko: o.gloss_ko, gloss_status: 'generated', example_de: o.example_de, example_ko: o.example_ko,
-      example_src: 'gen', scene_en: o.scene_en, news_rank: c.rank,
+      example_src: 'gen', scene_en: o.scene_en, news_rank: c.rank, ...gramOfFacts(f, c.pos),
     });
   }
   if (items.length) log.added = (await api('/api/admin/words/insert', { method: 'POST', body: { items } })).inserted;
@@ -189,7 +195,7 @@ async function backlog(index) {
       items.push({
         lemma: c.lemma, pos: c.pos, gender: c.pos === 'noun' ? (f?.g?.[0] ?? null) : null, plural: f?.pl ?? null, level: c.level, level_src: 'list',
         gloss_en: f?.en ?? null, gloss_ko: o.gloss_ko, gloss_status: 'generated', example_de: o.example_de, example_ko: o.example_ko,
-        example_src: 'gen', scene_en: o.scene_en, news_rank: c.rank,
+        example_src: 'gen', scene_en: o.scene_en, news_rank: c.rank, ...gramOfFacts(f, c.pos),
       });
     }
   }

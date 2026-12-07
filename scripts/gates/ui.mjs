@@ -271,6 +271,28 @@ try {
         table.push({ route: '네 탭 언어 토글', vp: '390', light: tok ? 'ok' : 'FAIL', dark: '-', sw: got.join(' · ') })
       }
 
+      // 판 4 과제 10, 11: 단어 추가 전체 화면(활용형 → 기본형, 문법 줄)과 활용형 검색(「nahm의 기본형」)
+      if (vp.name === '390' && scheme === 'light') {
+        errors = []
+        await page.goto(BASE + '#/words', { waitUntil: 'networkidle' })
+        await page.getByRole('button', { name: '단어 넣기' }).click()
+        await page.waitForSelector('.aw-page')
+        const pg = await page.locator('.aw-page').boundingBox()
+        await page.getByLabel('넣을 단어').fill('nahm')
+        const base = await page.locator('[data-aw-base]').filter({ hasText: 'zunehmen' }).waitFor({ timeout: 3000 }).then(() => true, () => false)
+        const baseText = (await page.locator('[data-aw-base]').textContent().catch(() => '')) ?? ''
+        await checkA11y(page, '단어 추가')
+        await page.screenshot({ path: join(SHOTS, 'addword-390.png'), fullPage: false })
+        await page.getByLabel('닫기').click()
+        await page.getByLabel('단어 검색').fill('nahm')
+        const hit = await page.locator('.wd-hit').filter({ hasText: 'nahm' }).waitFor({ timeout: 3000 }).then(() => true, () => false)
+        await page.screenshot({ path: join(SHOTS, 'words-formhit-390.png'), fullPage: false })
+        const full = Math.round(pg?.height ?? 0) === 844 || Math.round(pg?.height ?? 0) >= 800
+        const aok = full && base && /nahm의 기본형/.test(baseText) && /nimmt zu, nahm zu, hat zugenommen/.test(baseText) && hit && errors.length === 0
+        if (!aok) fail(`단어 추가: 전체 화면 ${full} · 기본형 ${base} (${baseText.slice(0, 80)}) · 검색 표시 ${hit}${errors.length ? ' · 콘솔 오류 ' + errors.join(' | ') : ''}`)
+        table.push({ route: '단어 추가, 활용형 검색', vp: '390', light: aok ? 'ok' : 'FAIL', dark: '-', sw: `${Math.round(pg?.height ?? 0)}px · ${base ? '기본형' : '-'} · ${hit ? 'nahm의 기본형' : '-'}` })
+      }
+
       // 연결 설정: QR 이 그려지고, 웹후크를 붙여 넣고 저장하면 토스트 + 「연결됨」
       if (vp.name === '390' && scheme === 'light') {
         errors = []

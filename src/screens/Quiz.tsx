@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../k/index.tsx'
 import { IconPlay } from '../k/icons.tsx'
 import type { DeckItem, PoolWord } from '../../shared/api.ts'
-import { checkWrite, withArticle, type Choice, type ChoiceQ, type MatchQ, type WriteQ } from '../practice.ts'
+import { checkWrite, whyLine, withArticle, writeForm, type Choice, type ChoiceQ, type MatchQ, type WriteQ } from '../practice.ts'
 import { T } from '../text.ts'
 import { Example, Lemma, LevelBadge, POS_LABEL, hasLevel, posText } from '../ui.tsx'
 import { speak } from '../tts.ts'
@@ -55,13 +55,22 @@ export function NextButton({ onNext }: { onNext: () => void }) {
 }
 
 /** 결과 줄: 「O · die Erfahrung = 경험」 / 「X 정답 die Erfahrung = 경험」. 낭독은 맞힘 · 틀림 */
-export function Verdict({ ok, word }: { ok: boolean; word: Pick<PoolWord, 'lemma' | 'pos' | 'gender' | 'gloss_ko'> }) {
+export function Verdict({ ok, word, why, note }: { ok: boolean; word: Pick<PoolWord, 'lemma' | 'pos' | 'gender' | 'gloss_ko'>; why?: string | null; note?: string | null }) {
   return (
-    <p className={'q-verdict ' + (ok ? 'ok' : 'ng')} role="status">
-      <span className="sr-only">{ok ? T.srO : T.srX} · </span>
-      <b aria-hidden>{ok ? T.verdictO : T.verdictX}</b> {ok && <span aria-hidden>· </span>}
-      <Lemma word={word} /> {word.gloss_ko && <span className="q-verdict-gl">= {word.gloss_ko}</span>}
-    </p>
+    <div className={'q-verdict ' + (ok ? 'ok' : 'ng')} role="status">
+      <p>
+        <span className="sr-only">{ok ? T.srO : T.srX} · </span>
+        <b aria-hidden>{ok ? T.verdictO : T.verdictX}</b> {ok && <span aria-hidden>· </span>}
+        <Lemma word={word} /> {word.gloss_ko && <span className="q-verdict-gl">= {word.gloss_ko}</span>}
+      </p>
+      {/* 판 4 과제 14, 15: 왜 그런지 한 줄(예문 꼴, 관사 규칙, 세 기본형)과 활용형으로 쓴 안내 */}
+      {note && <p className="q-why">{note}</p>}
+      {why && (
+        <p className="q-why" data-why>
+          <span className="q-why-k">왜</span> <span lang="de">{why}</span>
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -120,7 +129,8 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listen, w.id])
   // 답한 뒤 보기마다 아래에 작게: 뜻 고르기 = 그 뜻의 독일어, 나머지 = 그 단어의 뜻
-  const sub = (c: Choice) => (toKo ? withArticle(c.word) : c.word.gloss_ko)
+  // 예문 꼴 보기(zugenommen)는 고른 뒤 기본형을 같이 보여 준다
+  const sub = (c: Choice) => (q.form ? `${withArticle(c.word)} · ${c.word.gloss_ko ?? ''}` : toKo ? withArticle(c.word) : c.word.gloss_ko)
   const wrongPick = picked && picked !== w.id ? q.choices.find((c) => c.id === picked) : undefined
   return (
     <>
@@ -190,7 +200,7 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
       </div>
       {picked ? (
         <>
-          <Verdict ok={picked === w.id} word={w} />
+          <Verdict ok={picked === w.id} word={w} why={whyLine(w, q.mode === 'cloze' ? q.cloze?.hit : null, q.choices.map((c) => c.word))} />
           {(wrongPick || q.mode !== 'cloze' || (q.cloze && q.cloze.hit.toLowerCase() !== w.lemma.replace(/^sich\s+/i, '').toLowerCase())) && (
             <div className="pgloss">
               {q.mode === 'cloze'
@@ -225,13 +235,16 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
 export function WriteView({ q, onAnswer, onNext }: ViewProps<WriteQ>) {
   const [value, setValue] = useState('')
   const [done, setDone] = useState<boolean | null>(null)
+  const [form, setForm] = useState<string | null>(null)
   const [hint, setHint] = useState(false)
   const elapsed = useStartTime()
   const w = q.item.word
   const head = w.lemma.replace(/^sich\s+/i, '').charAt(0)
   const check = () => {
     if (done !== null || !value.trim()) return
-    const ok = checkWrite(q.item, value)
+    const form = checkWrite(q.item, value) ? null : writeForm(q.item, value)
+    const ok = checkWrite(q.item, value) || Boolean(form)
+    setForm(form)
     setDone(ok)
     onAnswer(ok, w.id, { ms: elapsed(), hint })
   }
@@ -285,7 +298,7 @@ export function WriteView({ q, onAnswer, onNext }: ViewProps<WriteQ>) {
           </Button>
         ) : (
           <>
-            <Verdict ok={done} word={w} />
+            <Verdict ok={done} word={w} note={form ? `${form}은 활용형이에요. 기본형은 ${w.lemma}` : null} why={whyLine(w)} />
             {w.example_de && (
               <div className="pgloss">
                 <p className="small" lang="de">
@@ -441,7 +454,7 @@ export function ArtikelView({ item, onAnswer, onNext }: { item: DeckItem; onAnsw
       </div>
       {picked ? (
         <>
-          <Verdict ok={picked === w.gender} word={w} />
+          <Verdict ok={picked === w.gender} word={w} why={whyLine(w)} />
           <NextButton onNext={onNext} />
         </>
       ) : (

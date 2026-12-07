@@ -510,6 +510,24 @@ mark.hit {
 .q-verdict-gl {
   color: var(--g70);
 }
+.q-verdict p {
+  margin: 0;
+}
+/* 판 4 과제 14: 해설 「왜」 한 줄 */
+.q-why {
+  margin-top: 4px !important;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--g80);
+  background: var(--gram-bg);
+  border-radius: var(--r-lg);
+  padding: 8px 12px;
+}
+.q-why-k {
+  font-weight: 700;
+  color: var(--prefix);
+  margin-right: 4px;
+}
 .pline {
   margin: 0;
   line-height: 1.5;

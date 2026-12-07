@@ -1,5 +1,5 @@
 // 오늘 카드 고르기. GET /api/today 와 아침 알림(cron)이 같은 함수를 쓴다.
-import type { CardState, DeckItem, Lang, Level, Pos, Settings, WordPart } from '../shared/api.ts';
+import type { CardState, DeckItem, Lang, Level, Pos, Settings, WordGram, WordPart } from '../shared/api.ts';
 import { addDays, studyDay, studyDayStartUtc } from './time.ts';
 import { bad } from './http.ts';
 import { retrievability } from './fsrs.ts';
@@ -8,7 +8,7 @@ import { crossJoin, jsonEach } from './db.ts';
 
 /** words w JOIN cards c 에서 DeckItem 을 만들 때 고르는 열(열 이름이 겹치지 않게 w.id / c.word_id) */
 export const ITEM_SELECT = `w.id, w.lang, w.lemma, w.pos, w.gender, w.plural, w.ipa, w.level, w.gloss_en, w.gloss_ko,
-  w.example_de, w.example_ko, w.example_hit, w.image_status, w.seq, w.parts,
+  w.example_de, w.example_ko, w.example_hit, w.image_status, w.seq, w.parts, w.gram,
   c.word_id, c.state, c.due, c.stability, c.difficulty, c.elapsed_days, c.scheduled_days,
   c.learning_steps, c.reps, c.lapses, c.last_review, c.introduced_at, c.suspended`;
 
@@ -18,6 +18,19 @@ export function parseParts(v: unknown): WordPart[] | null {
   try {
     const a = JSON.parse(v);
     return Array.isArray(a) && a.length >= 2 && a.every((x) => x && typeof x.p === 'string') ? (a as WordPart[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 문법 칸(JSON, 판 4) → WordGram. 꼴이 이상하면 null */
+export function parseGram(v: unknown): WordGram | null {
+  if (typeof v !== 'string' || v.length < 8) return null;
+  try {
+    const g = JSON.parse(v);
+    if (g?.k === 'v' && typeof g.p3 === 'string' && typeof g.pret === 'string' && typeof g.pp === 'string') return g as WordGram;
+    if (g?.k === 'n') return g as WordGram;
+    return null;
   } catch {
     return null;
   }
@@ -44,6 +57,7 @@ export function rowToItem(r: Record<string, unknown>): DeckItem {
       image: r.image_status === 'ok',
       seq: n('seq'),
       parts: r.lang === 'en' ? null : parseParts(r.parts), // 합성어 풀이는 독일어 전용
+      gram: r.lang === 'en' ? null : parseGram(r.gram),
     },
     card: {
       word_id: String(r.word_id),

@@ -35,7 +35,7 @@ import { memo, clearMemo } from './memo.ts';
 import { meterDb, isBulkPath, overBudget, recordReads } from './budget.ts';
 import { drawSteps } from './draw-steps.ts';
 import { ciLike, crossJoin, dayOf, isPg, withDb } from './db.ts';
-import { foldSql, searchTerm } from '../shared/search.ts';
+import { foldDe, foldSql, formTerm, searchTerm } from '../shared/search.ts';
 import { POS_SET, WEAK_MIN, langOf, records, suspendWord, wordsCounts } from './stats.ts';
 import { MAX_IMAGE_BYTES, approvePending, deletePending, getPending, listPending, putPending, rejectPending, reviewPending, listReviewLog, deleteReviewLog } from './pending.ts';
 import {
@@ -189,8 +189,9 @@ const words: Handler = async ({ env, url }) => {
     // 표제어는 움라우트를 푼 글자로(ae = ä · ss = ß), 앞의 der/die/das/sich 는 뗀다(shared/search.ts). 뜻은 그대로 부분 일치
     const esc = (t: string) => `%${t.replace(/[\\%_]/g, '\\$&')}%`;
     const lk = ciLike(env.DB);
-    where.push(`(${foldSql('w.lemma')} LIKE ? ESCAPE '\\' OR w.gloss_ko ${lk} ? ESCAPE '\\' OR w.gloss_en ${lk} ? ESCAPE '\\')`);
-    binds.push(esc(searchTerm(q)), esc(q), esc(q));
+    // 판 4 과제 11: 활용형으로도 찾는다(nahm → zunehmen, Pläne → Plan). forms 칸은 '|nahm|zugenommen|' 꼴이라 낱말 통째로만 맞춘다
+    where.push(`(${foldSql('w.lemma')} LIKE ? ESCAPE '\\' OR w.gloss_ko ${lk} ? ESCAPE '\\' OR w.gloss_en ${lk} ? ESCAPE '\\' OR ${foldSql('w.forms')} LIKE ? ESCAPE '\\')`);
+    binds.push(esc(searchTerm(q)), esc(q), esc(q), esc(`|${formTerm(q)}|`));
   }
   const pos = url.searchParams.get('pos');
   if (pos && POS_SET.has(pos)) {
@@ -268,8 +269,25 @@ const words: Handler = async ({ env, url }) => {
     const key = `words-count|${from}|${JSON.stringify(binds)}`;
     total = await memo(env.DB, key, 120_000, async () => count(await env.DB.prepare(`SELECT count(*) AS n ${from}`).bind(...binds).all()));
   }
+  if (q && got.length) await markFormHits(env.DB, got, q);
   return json({ total, page, size, items: got } satisfies WordsResponse);
 };
+
+/** 표제어로는 안 맞고 활용형으로 맞은 줄에 그 꼴을 적는다(목록이 「nahm → zunehmen」을 보여 주게). 쪽 크기(≤200)만큼만 읽는다 */
+async function markFormHits(db: D1Database, items: WordsResponse['items'], q: string) {
+  const term = formTerm(q);
+  const need = items.filter((it) => it.word.lang !== 'en' && !foldDe(it.word.lemma).includes(searchTerm(q)));
+  if (!term || !need.length) return;
+  const r = await db
+    .prepare(`SELECT id, forms FROM words WHERE id IN (${need.map(() => '?').join(', ')})`)
+    .bind(...need.map((it) => it.word.id))
+    .all<{ id: string; forms: string | null }>();
+  const forms = new Map(r.results.map((x) => [x.id, x.forms]));
+  for (const it of need) {
+    const hit = (forms.get(it.word.id) ?? '').split('|').find((f) => f && foldDe(f) === term);
+    if (hit) it.form_hit = hit;
+  }
+}
 
 /** 가나다 정렬 열쇠: sich 빼고, 움라우트·ß 를 풀고, 소문자(lower 는 ASCII 만이라 Ä 등은 직접) */
 const ALPHA_KEY = (() => {
@@ -324,7 +342,7 @@ const artikel: Handler = async ({ env, url }) => {
 
 const wordDetail: Handler = async ({ env, params: [id] }) => {
   const [row, revs, ox] = await env.DB.batch([
-    env.DB.prepare(`SELECT ${ITEM_SELECT}, w.scene_en FROM words w JOIN cards c ON c.word_id = w.id WHERE w.id = ?`).bind(id),
+    env.DB.prepare(`SELECT ${ITEM_SELECT}, w.scene_en, w.memo FROM words w JOIN cards c ON c.word_id = w.id WHERE w.id = ?`).bind(id),
     env.DB.prepare(
       'SELECT id, rating, reviewed_at, scheduled_days FROM reviews WHERE word_id = ? ORDER BY reviewed_at DESC LIMIT 20',
     ).bind(id),
@@ -337,7 +355,8 @@ const wordDetail: Handler = async ({ env, params: [id] }) => {
   const r = row.results[0];
   if (!r) throw new HttpError(404, 'not_found');
   const item = rowToItem(r as Record<string, unknown>);
-  return json({ ...item, scene_en: ((r as Record<string, unknown>).scene_en as string | null) ?? null, reviews: revs.results, ox: { o: Number(oxRow.n ?? 0) - x, x } } as WordDetailResponse);
+  const memo = ((r as Record<string, unknown>).memo as string | null) ?? null;
+  return json({ ...item, scene_en: ((r as Record<string, unknown>).scene_en as string | null) ?? null, ...(memo ? { memo } : {}), reviews: revs.results, ox: { o: Number(oxRow.n ?? 0) - x, x } } as WordDetailResponse);
 };
 
 const stats: Handler = async ({ env, url }) => {

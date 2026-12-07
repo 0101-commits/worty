@@ -16,6 +16,7 @@ import './word-detail.css'
 import { speak } from '../tts.ts'
 import { LANG_NAME } from '../lang.ts'
 import { PartsLine } from '../SwipeDeck.tsx'
+import { GramLine, PresTable } from '../Gram.tsx'
 
 /** 「다음 복습 12/3, 맞음 6, 틀림 1」 — 내부 용어(안정도 · 난이도) 없이 날짜와 맞음 · 틀림 수만 */
 function myRecord(d: WordDetailResponse): string {
@@ -110,6 +111,9 @@ function Body({ d, reload, menu, onMenuClose }: { d: WordDetailResponse; reload:
         </p>
         <p className="wdt-mean">{w.gloss_ko ?? '뜻 준비 중'}</p>
         <PartsLine parts={w.parts} className="wdt-parts" />
+        <GramLine word={w} className="gm-line wdt-gram" />
+        <PresTable word={w} />
+        {d.memo && <p className="wdt-memo">{d.memo}</p>}
         {w.example_de && (
           <>
             <hr className="wdt-hr" />

@@ -10,9 +10,10 @@ import { pipeline } from 'node:stream/promises';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { indexLooksSane, wordKey } from './lib.mjs';
+import { mergeGrams, nounGram, verbGram } from './gram.lib.mjs';
 
 /** 색인 만드는 규칙의 판. 규칙을 바꾸면 올린다 → 같은 달이라도 캐시 색인을 다시 만든다. 2 = 동음 복수형 「모름」(10-15) · 3 = 뜻풀이 꼬리표 fl(11-02) */
-export const INDEX_VERSION = 3;
+export const INDEX_VERSION = 4; // 4 = 판 4 문법 칸(facts.gm: 동사 세 기본형, 조동사, 현재 6칸, 앞말, 강변화, 명사 2격)
 
 // 2026-11-02 v10 검사: C2 260개 대부분이 오스트리아·스위스 말·옛말·속어, 항목 문제 120개 중 영어·약어가 많았다.
 // 위키낱말사전 뜻풀이 꼬리표로 거른다 — 모든 뜻이 그 꼬리표를 달 때만(한 뜻이라도 보통 말이면 보통 단어).
@@ -112,6 +113,7 @@ export async function buildIndex({ kaikkiLines, daflexText, leipzigText, deckKey
   const fn = new Set();
   const facts = new Map();
   const plurals = new Map();
+  const grams = new Map(); // 판 4: key → 항목마다 gram(동음 표제어끼리 갈리면 mergeGrams 가 비움)
   const put = (m, f, key) => {
     const a = m.get(f) ?? [];
     if (!a.includes(key)) a.push(key);
@@ -150,6 +152,11 @@ export async function buildIndex({ kaikkiLines, daflexText, leipzigText, deckKey
     for (const f of fs) if (inDeck || vocab.has(f)) put(forms, f, key);
     for (const f of sp) put(sep, f, key);
     const prev = facts.get(key);
+    if (o.pos === 'verb' || o.pos === 'noun') {
+      const gs = grams.get(key) ?? [];
+      gs.push(o.pos === 'verb' ? verbGram(o) : nounGram(o));
+      grams.set(key, gs);
+    }
     const en = prev?.en ?? o.senses?.find((x) => x.glosses?.length)?.glosses[0]?.slice(0, 80) ?? null;
     // 동음 표제어가 여럿이면 꼬리표는 모두에 있는 것만(하나라도 보통 말이면 보통 단어)
     const mine = entryFlags(o);
@@ -167,6 +174,10 @@ export async function buildIndex({ kaikkiLines, daflexText, leipzigText, deckKey
   }
   // 복수형: 동음 표제어끼리 다르면 「모름」(칸 없음) — 그 값을 Claude 에게도 보여 주므로, 하나만 고르면 「사전과 같을 때만」 검사가 독립 근거가 아니게 된다
   for (const [key, ps] of plurals) if (ps.size === 1) facts.get(key).pl = [...ps][0] || null;
+  for (const [key, gs] of grams) {
+    const g = facts.has(key) ? mergeGrams(gs, key.endsWith('|verb') ? 'verb' : 'noun') : null;
+    if (g && (g.k === 'v' || g.gen)) facts.get(key).gm = g;
+  }
   // Leipzig 순위: 활용형 횟수를 기본형으로 모은다. 기능어 글꼴(einen = 관사)은 안 센다.
   // 1차 = 한 기본형에만 걸리는 활용형, 2차 = 여러 기본형에 걸친 활용형을 나눔 —
   // DAFlex 품사별 빈도가 있으면 그것에 비례(schon → 부사 schon, 명령형 schonen 아님), 없으면 1차 몫에 비례, 둘 다 0이면 똑같이.

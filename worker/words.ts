@@ -104,6 +104,13 @@ export async function patchWords(db: D1Database, items: AdminWordsRequest['items
       if (!ok) throw bad('bad parts');
       put('parts', JSON.stringify(it.parts.map((x) => ({ p: x.p, ...(x.ko ? { ko: x.ko } : {}), ...(x.link ? { link: true } : {}) }))));
     }
+    // 판 4 문법 칸(scripts/words/gram.mjs): 동사 세 기본형 · 명사 2격. 글자만 짧게 받는다
+    if (it.gram !== undefined) put('gram', gramCell(it.gram));
+    if (it.forms !== undefined) put('forms', formsCellOk(it.forms));
+    if (it.memo !== undefined) {
+      if (it.memo !== null && (typeof it.memo !== 'string' || it.memo.length > 500)) throw bad('bad memo');
+      put('memo', it.memo);
+    }
     if (it.checked) put('checked_at', at);
     if (it.image_reset) sets.push("image_status = 'none'");
     if (sets.length) {
@@ -127,8 +134,38 @@ export async function patchWords(db: D1Database, items: AdminWordsRequest['items
 
 // ---------- 넣기 · 열쇠 · 뺀 후보 ----------
 
+/** 판 4 문법 칸 검사: 맞으면 DB 에 넣을 JSON 글(null = 지움), 아니면 400 */
+export function gramCell(v: unknown): string | null {
+  if (v === null) return null;
+  const g = v as Record<string, unknown>;
+  const w = (x: unknown, max = 40) => x === undefined || (typeof x === 'string' && x.length <= max && /^[A-Za-zÄÖÜäöüß' -]*$/.test(x));
+  const str = (x: unknown) => typeof x === 'string' && w(x);
+  const ok =
+    (g?.k === 'v' && str(g.p3) && str(g.pret) && str(g.pp) &&
+      (g.aux === undefined || g.aux === 'h' || g.aux === 's' || g.aux === 'hs') &&
+      (g.pres === undefined || (Array.isArray(g.pres) && g.pres.length === 6 && g.pres.every(str))) &&
+      w(g.sep, 20) && w(g.insep, 20) && (g.strong === undefined || g.strong === 1 || g.strong === true)) ||
+    (g?.k === 'n' && (g.gen == null || w(g.gen)));
+  if (!ok) throw bad('bad gram');
+  // 아는 칸만 옮겨 담는다(모르는 칸, 큰 값이 그대로 저장되지 않게)
+  const out: Record<string, unknown> = { k: g.k };
+  if (g.k === 'v') {
+    Object.assign(out, { p3: g.p3, pret: g.pret, pp: g.pp });
+    for (const key of ['aux', 'pres', 'sep', 'insep'] as const) if (g[key] !== undefined) out[key] = g[key];
+    if (g.strong) out.strong = 1;
+  } else if (typeof g.gen === 'string') out.gen = g.gen;
+  return JSON.stringify(out);
+}
+
+/** 검색용 활용형 칸 검사('|nahm|zugenommen|' 소문자, 1500자까지) */
+export function formsCellOk(v: unknown): string | null {
+  if (v === null) return null;
+  if (typeof v !== 'string' || v.length > 1500 || !/^\|([a-zäöüß' -]+\|)+$/.test(v)) throw bad('bad forms');
+  return v;
+}
+
 const INSERT_COLS = ['lemma', 'pos', 'gender', 'plural', 'ipa', 'level', 'level_src', 'gloss_en', 'gloss_ko', 'gloss_status',
-  'example_de', 'example_ko', 'example_src', 'scene_en', 'freq_rank', 'news_rank', 'pinned', 'lang', 'source'] as const;
+  'example_de', 'example_ko', 'example_src', 'scene_en', 'freq_rank', 'news_rank', 'pinned', 'lang', 'source', 'gram', 'forms', 'memo'] as const;
 const LANGS = new Set(['de', 'en']);
 const SOURCES = new Set(['deck', 'mine', 'csv']);
 
@@ -141,6 +178,9 @@ export async function insertWords(db: D1Database, items: Array<Record<string, un
     if (!LEVEL_SRC.has(String(it.level_src))) throw bad('bad level_src');
     if (it.lang !== undefined && !LANGS.has(String(it.lang))) throw bad('bad lang');
     if (it.source !== undefined && !SOURCES.has(String(it.source))) throw bad('bad source');
+    if (it.gram !== undefined) it.gram = gramCell(it.gram);
+    if (it.forms !== undefined) it.forms = formsCellOk(it.forms);
+    if (it.memo !== undefined && it.memo !== null && (typeof it.memo !== 'string' || it.memo.length > 500)) throw bad('bad memo');
   }
   const top = await db.prepare('SELECT max(CAST(substr(id, 2) AS INTEGER)) AS n, max(seq) AS s FROM words').first<{ n: number | null; s: number | null }>();
   let n = top?.n ?? 0;
@@ -378,7 +418,7 @@ export async function addReport(db: D1Database, wordId: string, body: { kind?: u
 }
 
 /** 「단어 넣기」 — 다음 새벽 작업(news.mjs)이 카드로 만든다. 같은 글이 대기 중이면 그 번호 */
-export async function addRequest(db: D1Database, body: { text?: unknown; url?: unknown } | null, now = new Date()) {
+export async function addRequest(db: D1Database, body: { text?: unknown; url?: unknown; meaning?: unknown; memo?: unknown } | null, now = new Date()) {
   const text = typeof body?.text === 'string' ? body.text.trim().replace(/\s+/g, ' ') : '';
   if (!REQ_TEXT.test(text)) throw bad('bad_text');
   let url: string | null = null;
@@ -391,15 +431,31 @@ export async function addRequest(db: D1Database, body: { text?: unknown; url?: u
     }
     url = body.url;
   }
+  // 판 4 과제 10: 뜻(한 줄 80자)과 설명(여러 줄 500자). 비우면 새벽 작업이 뜻을 채운다
+  const opt = (v: unknown, max: number, multi: boolean) => {
+    if (v == null || v === '') return null;
+    if (typeof v !== 'string') throw bad('bad_text');
+    const t = (multi ? v.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n') : v.replace(/\s+/g, ' ')).trim();
+    if (t.length > max || /[<>]/.test(t)) throw bad('bad_text');
+    return t || null;
+  };
+  const meaning = opt(body?.meaning, 80, false);
+  const memo = opt(body?.memo, 500, true);
   const dup = await db.prepare("SELECT id FROM word_requests WHERE status = 'queued' AND text = ?").bind(text).first<{ id: number }>();
-  if (dup) return { ok: true as const, id: Number(dup.id), duplicate: true };
-  const r = await db.prepare('INSERT INTO word_requests(text, url, created_at) VALUES (?, ?, ?) RETURNING id').bind(text, url, now.toISOString()).first<{ id: number }>();
+  if (dup) {
+    if (meaning || memo) await db.prepare('UPDATE word_requests SET meaning = coalesce(?, meaning), memo = coalesce(?, memo) WHERE id = ?').bind(meaning, memo, dup.id).run();
+    return { ok: true as const, id: Number(dup.id), duplicate: true };
+  }
+  const r = await db
+    .prepare('INSERT INTO word_requests(text, url, created_at, meaning, memo) VALUES (?, ?, ?, ?, ?) RETURNING id')
+    .bind(text, url, now.toISOString(), meaning, memo)
+    .first<{ id: number }>();
   return { ok: true as const, id: Number(r?.id), duplicate: false };
 }
 
 /** status 를 주면 그 상태만 오래된 순(작업용), 안 주면 최근 순(앱) */
 export async function listRequests(db: D1Database, status: string | undefined, limit: number): Promise<WordRequestItem[]> {
-  const r = await db.prepare(`SELECT q.id, q.text, q.url, q.created_at, q.status, q.word_id, w.lemma, q.note,
+  const r = await db.prepare(`SELECT q.id, q.text, q.url, q.created_at, q.status, q.word_id, w.lemma, q.note, q.meaning, q.memo,
         CASE WHEN c.state IS NOT NULL AND (c.state != 0 OR c.introduced_at IS NOT NULL) THEN 1 ELSE 0 END AS learned
       FROM word_requests q LEFT JOIN words w ON w.id = q.word_id LEFT JOIN cards c ON c.word_id = q.word_id
       ${status ? 'WHERE q.status = ?' : ''} ORDER BY q.id ${status ? 'ASC' : 'DESC'} LIMIT ?`)

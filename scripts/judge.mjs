@@ -115,7 +115,7 @@ export function styleVerdict(o, it) {
   const panels = Number(o.panels);
   if (it.twoPanel === true && panels && panels !== 2) bad.push('두 칸 아님');
   if (it.twoPanel === false && panels >= 2 && !bad.includes('틀·테두리')) bad.push('칸 나뉨');
-  const scene = typeof o.scene === 'string' && /\bBorti\b/.test(o.scene) && !bannedIn(o.scene).length ? stripPin(o.scene).trim().slice(0, SCENE_MAX) : null;
+  const scene = typeof o.scene === 'string' && (/\bBorti\b/.test(o.scene) || /^\s*Object\s*:/i.test(o.scene)) && !bannedIn(o.scene).length ? stripPin(o.scene).trim().slice(0, SCENE_MAX) : null;
   const why = bad.length ? `${bad.join('·')} 문제${o.why ? ` — ${String(o.why).slice(0, 60)}` : ''}` : String(o.why ?? '통과').slice(0, 120);
   return { ok: bad.length === 0, why: why.slice(0, 120), scene: bad.length ? scene : null };
 }

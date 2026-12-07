@@ -225,7 +225,7 @@ test('buildIndex: 말뭉치·덱에 있는 표제어만, 활용형 → 기본형
   assert.deepEqual(ix.forms['haben'], ['haben|verb'], '조동사 칸(ermitteln 의 haben)은 활용형 아님');
   assert.equal(Object.hasOwn(ix.forms, 'Berlin'), false, '고유명사(name)는 안 넣음');
   for (const fw of ['zu', 'habe', 'viel']) assert.equal(Object.hasOwn(ix.forms, fw), false, `${fw} 는 두 낱말 활용형의 앞 낱말일 뿐`);
-  assert.deepEqual(ix.facts['Umzug|noun'], { g: ['der'], pl: 'Umzüge', en: 'move, relocation' });
+  assert.deepEqual(ix.facts['Umzug|noun'], { g: ['der'], pl: 'Umzüge', en: 'move, relocation', gm: { k: 'n', gen: 'Umzugs' } });
   assert.deepEqual(ix.facts['ermitteln|verb'], { en: 'to investigate' });
   assert.equal(Object.hasOwn(ix.facts, 'Zzzwort|noun'), false, '말뭉치에도 덱에도 없음');
   // 빈도 = 한 기본형에만 걸리는 활용형 횟수 + 여러 기본형에 걸친 활용형은 그 몫에 비례해 나눔(hatte 1000 → haben 998 · haten 2),

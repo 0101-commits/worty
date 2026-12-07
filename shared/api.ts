@@ -37,7 +37,14 @@ export interface Word {
   seq: number;
   /** 합성어 풀이(v13 L4, 아직 없거나 합성어가 아니면 null). 카드 줄바꿈 자리 · 뒷면 풀이 줄 · 단어 상세 */
   parts?: WordPart[] | null;
+  /** 독일어 문법 칸(판 4, 위키낱말사전에서). 없으면 null */
+  gram?: WordGram | null;
 }
+
+/** 동사: 3인칭 현재 · 과거 · 과거분사 · 완료 조동사(h = haben, s = sein, hs = 둘 다) · 현재 6칸(ich, du, er, wir, ihr, sie) · 떨어지는 앞말 · 안 떨어지는 앞말 · 강변화. 명사: 2격 */
+export type WordGram =
+  | { k: 'v'; p3: string; pret: string; pp: string; aux?: 'h' | 's' | 'hs'; pres?: string[]; sep?: string; insep?: string; strong?: 1 }
+  | { k: 'n'; gen?: string };
 
 export interface Card {
   word_id: string;
@@ -160,7 +167,7 @@ export type PracticeMode = 'cloze' | 'match' | 'meaning' | 'meaning_rev' | 'writ
 /** wrong = 연습에서 마지막으로 틀린 단어(최근 30일) */
 export type PracticeScope = DrillScope | 'wrong';
 /** 보기(오답) 재료 — 배운 단어 위주, 모자라면 안 배운 같은 레벨 단어 */
-export type PoolWord = Pick<Word, 'id' | 'lemma' | 'pos' | 'gender' | 'gloss_ko' | 'lang'>;
+export type PoolWord = Pick<Word, 'id' | 'lemma' | 'pos' | 'gender' | 'gloss_ko' | 'lang'> & Partial<Pick<Word, 'gram' | 'plural'>>;
 /** GET /api/practice?scope=&n= */
 export interface PracticeResponse {
   items: DeckItem[];
@@ -185,13 +192,16 @@ export interface WordsResponse {
   total: number;
   page: number;
   size: number;
-  items: DeckItem[];
+  /** form_hit = 표제어가 아니라 활용형으로 맞았을 때 그 꼴(판 4 과제 11, 「nahm」 → zunehmen) */
+  items: Array<DeckItem & { form_hit?: string }>;
 }
 
 /** GET /api/word/:id */
 export interface WordDetailResponse extends DeckItem {
   /** 그림 장면(영어 한 줄). 매일 작업이 새 장면을 못 쓰면 이것으로 그린다 */
   scene_en: string | null;
+  /** 판 4 과제 10: 넣을 때 쓴 설명(여러 줄) */
+  memo?: string;
   reviews:Array<{ id: number; rating: Rating; reviewed_at: string; scheduled_days: number }>;
   /** 채점 횟수: X = 다시(틀림) · O = 그 밖(맞힘). 되돌린 채점은 뺀다 */
   ox: { o: number; x: number };
@@ -305,6 +315,12 @@ export interface AdminWordsRequest {
     example_hit?: string | null;
     /** 합성어 풀이(v13 L4): 조각 배열, [] = 합성어 아님. 이어 붙여 lemma 와 같은지는 scripts/words/lib.mjs acceptParts 가 본다 */
     parts?: WordPart[];
+    /** 판 4 문법 칸(scripts/words/gram.mjs). null = 지움 */
+    gram?: WordGram | null;
+    /** 검색용 활용형 '|nimmt|nahm|…|'. null = 지움 */
+    forms?: string | null;
+    /** 판 4 과제 10: 넣을 때 쓴 설명 */
+    memo?: string | null;
     scene_en?: string;
     gloss_status?: 'generated' | 'checked' | 'mine';
     example_src?: string;
@@ -358,6 +374,9 @@ export interface WordRequestItem {
   /** 카드가 된 단어의 표제어 */
   lemma: string | null;
   note: string | null;
+  /** 판 4 과제 10: 사용자가 친 뜻(있으면 그 뜻으로 카드를 만든다)과 설명 */
+  meaning?: string | null;
+  memo?: string | null;
   /** 그 단어를 이미 배우는 중(새 카드 아님) */
   learned: boolean;
 }
@@ -384,6 +403,9 @@ export interface LookupItem {
   level: string;
   learned: boolean;
   suspended: boolean;
+  /** 판 4: 문법 칸과, 활용형(forms)으로 맞았으면 그 꼴 */
+  gram?: WordGram | null;
+  via?: string;
 }
 export interface LookupResponse {
   items: LookupItem[];

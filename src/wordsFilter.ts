@@ -59,7 +59,7 @@ export function parseWordsParams(q: URLSearchParams): WordsQuery {
  * 묶음 머리(v13 U5 · L5): 거르기 없는 「순서」 목록에서 배우는 중 → 다음 30일(하루 새 단어 × 30) → 1년 안 → 그 뒤.
  * 목록이 9,000개를 묶음 없이 한 줄로 보여 주던 것. 거르기·검색 중엔 머리를 안 단다
  */
-export function withGroups(items: DeckItem[], on: boolean, counts: WordsCountsResponse | null): Array<{ it: DeckItem; head: string | null }> {
+export function withGroups<T extends DeckItem>(items: T[], on: boolean, counts: WordsCountsResponse | null): Array<{ it: T; head: string | null }> {
   const perDay = counts?.new_per_day ?? 5
   const next30 = perDay * 30
   // 배울 범위(v13 L5): 지금 속도로 1년 치(하루 새 단어 × 365)까지가 「앞으로 배울 단어」, 그 뒤는 참고용

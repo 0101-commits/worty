@@ -256,6 +256,7 @@ export function acceptContent(arr, list) {
 /** 내가 넣은 단어(활용형·오타 가능) → 기본형·품사 + 카드 글 */
 export function requestPrompt(list) {
   return `You turn words that a Korean learner of German (B1 → C1) met while reading news into flashcards (personal app "Worty"). Each item is exactly what the learner typed: it may be inflected ("ermittelte"), part of a separable verb, or misspelled.
+If an item has meaning_ko, the learner chose that sense: pick the lemma, example and scene for that sense.
 Return exactly one object per input item, same order, id copied unchanged.
 - A real German word or fixed expression → {"id", "keep": true, "lemma", "pos", "gender", "plural", "level", "gloss_ko", "example_de", "example_ko", "scene_en"}
   · lemma: dictionary form (nouns capitalized without article, verbs infinitive, adjectives base form).

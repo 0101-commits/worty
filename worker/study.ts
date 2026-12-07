@@ -4,7 +4,8 @@
 //   GET  /api/lookup?form=…         — 본문 낱말(활용형)로 단어장 찾기(어미 떼기 · 과거분사 되돌리기, 정확히 같은 기본형만)
 // SQL 은 D1·Postgres 공용 꼴. 시험: tests/study.test.mjs
 import type { AddFromArticleResponse, Lang, LookupResponse, StudyTodayResponse } from '../shared/api.ts';
-import { ensurePlan, loadSettings, planKey } from './deck.ts';
+import { ensurePlan, loadSettings, parseGram, planKey } from './deck.ts';
+import { formKey } from '../shared/search.ts';
 import type { Env } from './env.ts';
 import { HttpError, bad } from './http.ts';
 import { clearMemo } from './memo.ts';
@@ -139,23 +140,27 @@ export async function lookup(db: D1Database, form: string): Promise<LookupRespon
   const cands = lemmaCandidates(form);
   if (!cands.length) return { items: [] };
   const all = [...cands, ...cands.map((c) => 'sich ' + c)];
+  // 판 4 과제 10, 11: 활용형 칸(forms)에 통째로 있는 꼴도 찾는다(nahm, nimmt … zu, Pläne)
+  const fk = formKey(form);
   const r = await db
     .prepare(
-      `SELECT w.id, w.lemma, w.pos, w.gender, w.gloss_ko, w.level, c.state, c.reps, c.suspended FROM words w LEFT JOIN cards c ON c.word_id = w.id
-       WHERE w.lang = 'de' AND w.lemma IN (${all.map(() => '?').join(',')})`,
+      `SELECT w.id, w.lemma, w.pos, w.gender, w.gloss_ko, w.level, w.gram, w.forms, c.state, c.reps, c.suspended FROM words w LEFT JOIN cards c ON c.word_id = w.id
+       WHERE w.lang = 'de' AND (w.lemma IN (${all.map(() => '?').join(',')})${fk ? ' OR w.forms LIKE ?' : ''})`,
     )
-    .bind(...all)
-    .all<{ id: string; lemma: string; pos: string; gender: string | null; gloss_ko: string | null; level: string; state: number | null; reps: number | null; suspended: number | null }>();
+    .bind(...all, ...(fk ? [`%|${fk}|%`] : []))
+    .all<{ id: string; lemma: string; pos: string; gender: string | null; gloss_ko: string | null; level: string; gram: string | null; forms: string | null; state: number | null; reps: number | null; suspended: number | null }>();
   const rank = (lemma: string) => {
     const i = all.indexOf(lemma);
-    return i < 0 ? 999 : i % cands.length;
+    return i < 0 ? 500 : i % cands.length;
   };
   const items = r.results
-    .sort((a, b) => rank(a.lemma) - rank(b.lemma))
+    .sort((a, b) => rank(a.lemma) - rank(b.lemma) || (a.lemma < b.lemma ? -1 : a.lemma > b.lemma ? 1 : 0))
     .slice(0, 3)
     .map((x) => ({
       id: x.id, lemma: x.lemma, pos: x.pos, gender: x.gender, gloss_ko: x.gloss_ko, level: x.level,
       learned: Number(x.reps ?? 0) > 0, suspended: Number(x.suspended ?? 0) === 1,
+      gram: parseGram(x.gram),
+      ...(all.includes(x.lemma) || !fk || !(x.forms ?? '').includes(`|${fk}|`) ? {} : { via: fk }),
     }));
   return { items };
 }

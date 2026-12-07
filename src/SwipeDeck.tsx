@@ -17,6 +17,7 @@ import { article } from './format.ts'
 import { modalOpen } from './screens/Quiz.tsx'
 import { Emoji, Example, hasLevel, posText } from './ui.tsx'
 import './screens/session.css'
+import { GramLine } from './Gram.tsx'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
@@ -181,6 +182,7 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
         </div>
         <div className="fc-body">
           <PartsLine parts={word.parts} />
+          {back && <GramLine word={word} className="gm-line fc-gram" />}
           {meta}
         </div>
       </>
@@ -194,6 +196,7 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
         <CardWord word={word} className={back ? 'sm' : ''} fit />
         {mean}
         {back && <PartsLine parts={word.parts} />}
+        {back && <GramLine word={word} className="gm-line fc-gram" />}
         {word.example_de && (
           <p className="fc-ex">
             <span lang="de">
