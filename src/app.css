@@ -19,7 +19,7 @@ html {
 input,
 textarea,
 select {
-  font-size: 16px !important;
+  font-size: 17px !important;
 }
 body {
   margin: 0;
@@ -45,7 +45,7 @@ h1 {
   font-weight: 700;
 }
 h2 {
-  font-size: 18px;
+  font-size: 17px;
   line-height: 26px;
   font-weight: 700;
 }
@@ -85,7 +85,7 @@ code {
   text-align: center;
 }
 .bad {
-  color: var(--bad);
+  color: var(--bad-ink);
 }
 .lead {
   font-size: 15px;
@@ -144,9 +144,10 @@ code {
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+/* 판 4 문제 ①: 관사는 단어 앞 같은 줄에 단어와 같은 크기, 굵기만 한 단 낮게 */
 .art {
-  font-size: 0.62em;
-  font-weight: 600;
+  font-size: 1em;
+  font-weight: 500;
   letter-spacing: 0;
 }
 .art.der {
@@ -179,7 +180,7 @@ code {
 /* 오늘은 복습만(B6) — 덱 시작 전에만 보임 */
 .revonly {
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   padding: 4px 9px;
   border-radius: 999px;
@@ -205,7 +206,7 @@ code {
 }
 .bento .b {
   background: var(--bg2);
-  border-radius: 16px;
+  border-radius: var(--card-r);
   padding: 14px 16px;
   min-width: 0;
 }
@@ -268,7 +269,7 @@ code {
 }
 .kv .sub {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--ink3);
 }
 .kv.col {
@@ -307,11 +308,11 @@ code {
 }
 .date {
   font: inherit;
-  font-size: 16px;
+  font-size: 17px;
   color: var(--ink);
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   height: 40px;
   padding: 0 10px;
   color-scheme: light;
@@ -346,7 +347,7 @@ code {
   height: 150px;
   max-width: 100%;
   object-fit: cover;
-  border-radius: 20px;
+  border-radius: var(--r-lg);
   background: var(--bg2);
 }
 .empty h2 {
@@ -391,22 +392,22 @@ code {
 .cell .th {
   width: 56px;
   height: 42px;
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   overflow: hidden;
 }
 .cell .th .letter {
-  font-size: 20px;
+  font-size: 17px;
 }
 .cell .mid {
   min-width: 0;
 }
 .cell .w {
   display: block;
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.3;
 }
 .cell .art {
-  font-size: 0.8em;
+  font-size: 1em;
 }
 .cell .wl {
   display: flex;
@@ -431,7 +432,7 @@ code {
   display: grid;
   justify-items: end;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--ink3);
   white-space: nowrap;
 }
@@ -439,7 +440,7 @@ code {
 /* ── 단어 상세 ── */
 .wcard {
   border: 1px solid var(--line2);
-  border-radius: 20px;
+  border-radius: var(--card-r);
   overflow: hidden;
 }
 .wcard .ill {
@@ -461,7 +462,7 @@ code {
   line-height: 1.15;
 }
 .wcard .mn {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
 }
 .revs .kv {
@@ -472,13 +473,13 @@ code {
   min-width: 48px;
 }
 .rate.r1 {
-  color: var(--bad) !important;
+  color: var(--bad-ink) !important;
 }
 .rate.r2 {
   color: var(--warn) !important;
 }
 .rate.r3 {
-  color: var(--ok) !important;
+  color: var(--ok-ink) !important;
 }
 .rate.r4 {
   color: var(--easy) !important;
@@ -568,7 +569,7 @@ code {
 /* ── 받은편지함 ── */
 .inbox {
   border: 1px solid var(--line2);
-  border-radius: 16px;
+  border-radius: var(--card-r);
   overflow: hidden;
   background: #fff;
 }
@@ -595,7 +596,7 @@ code {
   min-width: 0;
 }
 .inbox .bd {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink2);
   white-space: pre-line;
 }
@@ -639,7 +640,7 @@ code {
   width: 200px;
   height: 200px;
   max-width: 100%;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   border: 1px solid var(--line2);
 }
 .hook {
@@ -655,7 +656,7 @@ code {
   list-style: none;
   display: grid;
   gap: 6px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink2);
 }
 .steps li {
@@ -679,7 +680,7 @@ code {
 }
 .linkrow .sub {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 400;
   color: var(--ink3);
 }
@@ -746,7 +747,7 @@ code {
   color: var(--ink3);
 }
 .art-blank.ok {
-  color: var(--ok);
+  color: var(--ok-ink);
 }
 .art-blank.no.der {
   color: var(--der);
@@ -764,7 +765,7 @@ code {
 }
 .art-btn {
   font: inherit;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 800;
   padding: 18px 0;
   border: 0;
@@ -812,7 +813,7 @@ code {
 /* 「이상해요」 창(native dialog) */
 .report-dlg {
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--card-r);
   padding: 0;
   width: min(calc(100vw - 32px), 420px);
   background: var(--paper);
@@ -823,7 +824,7 @@ code {
 }
 .report-err {
   margin: 10px 0 0;
-  color: var(--bad);
+  color: var(--bad-ink);
 }
 .report-dlg::backdrop {
   background: rgb(0 0 0 / 0.35);
@@ -873,7 +874,7 @@ code {
 }
 .chg .diff {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--ink2);
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -899,7 +900,7 @@ code {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink2);
 }
 .rv-prog {
@@ -916,7 +917,7 @@ code {
 }
 .rv-pic {
   aspect-ratio: 4 / 3;
-  border-radius: 20px;
+  border-radius: var(--r-lg);
   overflow: hidden;
   background: var(--bg2);
   display: grid;
@@ -929,7 +930,7 @@ code {
   display: block;
 }
 .rv-word {
-  font-size: 22px;
+  font-size: 24px;
   text-align: center;
 }
 .rv-word small {
@@ -970,12 +971,12 @@ code {
   gap: 8px;
 }
 .landing-head .brand {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 .landing-t {
-  font-size: 20px;
+  font-size: 24px;
   line-height: 1.35;
   text-align: center;
   margin: 0;
@@ -984,7 +985,7 @@ code {
 .preview {
   margin: 0;
   border: 1px solid var(--line2);
-  border-radius: 16px;
+  border-radius: var(--card-r);
   padding: 12px 14px 14px;
   display: grid;
   gap: 4px;
@@ -1032,7 +1033,7 @@ code {
   display: grid;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--card-r);
   background: var(--accent-bg);
 }
 .devices {
@@ -1049,7 +1050,7 @@ code {
   gap: 10px;
   padding: 8px 10px;
   border: 1px solid var(--line2);
-  border-radius: 10px;
+  border-radius: var(--card-r);
 }
 .devices li > span {
   display: grid;
@@ -1080,3 +1081,16 @@ code {
 
 /* M1 말해보카식(2026-12-03 밤): 남은 테두리 상자도 둥근 흰 카드로 */
 .wcard, .inbox, .preview, .devices li { border: 0; border-radius: var(--card-r); box-shadow: var(--card-shadow); background: var(--g0); }
+
+/* 판 4 문제 ④: 목록 속 단어 링크와 접기 줄도 누르는 칸 44 */
+.chg .kv > a,
+.aw-req > a.k-row-main {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+summary {
+  min-height: 44px;
+  box-sizing: border-box;
+}

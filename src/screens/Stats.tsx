@@ -16,7 +16,7 @@ export default function Stats() {
   const d = r.data
   return (
     <>
-      <Top title="기록" actions />
+      <Top title="기록" actions lang />
       <main className="page st-page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />

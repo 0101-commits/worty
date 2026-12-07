@@ -66,6 +66,11 @@ const SEED: Seed[] = [
   ['erheblich', 'adj', null, null, '[ɛɐ̯ˈheːplɪç]', '상당한', 'considerable', 'Die Kosten sind erheblich gestiegen.', '비용이 상당히 올랐어요.', 'C1'],
   ['Nachweis', 'noun', 'der', 'Nachweise', '[ˈnaːxvaɪ̯s]', '증명(서)', 'proof', 'Bitte legen Sie einen Nachweis vor.', '증명서를 내 주세요.', 'C1'],
   ['bewältigen', 'verb', null, null, '[bəˈvɛltɪɡn̩]', '해내다, 극복하다', 'to cope with', 'Sie hat die Aufgabe gut bewältigt.', '그녀는 그 일을 잘 해냈어요.', 'C1'],
+  // 판 4(12-07): 긴 낱말 넘침 점검(과제 24)과 동사 문법 칸(과제 12) 견본. 꼴과 예문은 앱 단어장, 위키낱말사전 그대로
+  ['Leistungsbilanzüberschuss', 'noun', 'der', 'Leistungsbilanzüberschüsse', '', '경상수지 흑자', 'current account surplus', 'Das Institut wies auf den großen Leistungsbilanzüberschuss hin.', '연구소는 큰 경상수지 흑자를 지적했어요.', 'B2'],
+  ['zunehmen', 'verb', null, null, '[ˈt͡suːˌneːmən]', '늘다, 살찌다', 'to increase, to gain weight', 'Ich habe im Urlaub zugenommen.', '휴가 중에 살이 쪘어요.', 'B1'],
+  ['Verantwortungsbewusstsein', 'noun', 'das', null, '', '책임감', 'sense of responsibility', 'Sie zeigt großes Verantwortungsbewusstsein.', '그녀는 큰 책임감을 보여요.', 'C1'],
+  ['Staatsanwaltschaft', 'noun', 'die', 'Staatsanwaltschaften', '', '검찰', "public prosecutor's office", 'Die Staatsanwaltschaft ermittelt gegen den Manager.', '검찰이 그 관리자를 수사하고 있어요.', 'C1'],
 ]
 
 // 영어 견본 단어(v15, 공개 일반 단어). 영어는 기본 덱 없이 넣은 단어만 있다
@@ -95,6 +100,8 @@ const words: Word[] = SEED.map(([lemma, pos, gender, plural, ipa, ko, en, de, de
   image: i >= 1 && i <= 4, // public/mascot 에 있는 4장만(api.ts imgSrc). 없는 그림은 404 콘솔 오류
   seq: i + 1,
   ...(lemma === 'allerdings' ? { parts: [{ p: 'all', ko: '모든' }, { p: 'er' }, { p: 'dings', ko: '것' }] } : {}),
+  ...(lemma === 'Leistungsbilanzüberschuss' ? { parts: [{ p: 'Leistungs', ko: '성과' }, { p: 'bilanz', ko: '수지' }, { p: 'überschuss', ko: '흑자' }] } : {}),
+  ...(lemma === 'zunehmen' ? { example_hit: 'zugenommen' } : {}),
 }))
 
 words.push(
@@ -149,6 +156,8 @@ const cards: Card[] = words.map((w, i) => {
   if (w.lang === 'en') return w.id <= 'e002' ? { ...base, state: 2, due: ago(0.2), stability: 9, difficulty: 5, scheduled_days: 9, reps: 3, last_review: ago(9), introduced_at: ago(12) } : base
   if (i < 8) return { ...base, state: 2, due: ago(0.2), stability: 6 + i * 5, difficulty: 5, scheduled_days: 6 + i * 5, reps: 4 + i, lapses: i % 4, last_review: ago(6 + i * 5), introduced_at: ago(40) }
   if (i < 12) return { ...base, state: 1, due: ago(0.1), stability: 1.2, difficulty: 6, learning_steps: 1, reps: 1, last_review: ago(0.5), introduced_at: ago(1) }
+  // 판 4 견본: 긴 낱말과 동사 견본은 오늘 복습에 들어오게(학습 카드, 오늘 목록, 문제에서 넘침을 본다)
+  if (w.lemma === 'Leistungsbilanzüberschuss' || w.lemma === 'zunehmen') return { ...base, state: 2, due: ago(0.2), stability: 12, difficulty: 5, scheduled_days: 12, reps: 5, last_review: ago(12), introduced_at: ago(30) }
   if (i < 14) return { ...base, state: 2, due: later(3), stability: 44, difficulty: 4, scheduled_days: 44, reps: 9, last_review: ago(41), introduced_at: ago(120) }
   return base
 })

@@ -57,7 +57,7 @@
   overflow-wrap: anywhere;
 }
 .td-lemma .art {
-  font-size: 0.8em;
+  font-size: 1em;
 }
 .td-mean {
   font-size: var(--fs-body);
@@ -80,6 +80,7 @@
 
 /* 목록 아래 줄: 복습만 · 이번 주 · 오늘의 기사 · 표현 복습 · +10개 · 연습 */
 .td-switch {
+  cursor: pointer;
   align-items: center;
 }
 .td-more {

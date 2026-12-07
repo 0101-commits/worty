@@ -3,7 +3,7 @@
 // 검색은 움라우트를 푼 글자로 맞고(ae = ä), 앞의 der/die/das 는 무시, 한국어 뜻도 찾는다(서버 /api/words).
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BottomSheet, Button, SearchField, Skeleton, TopNavigationButton, SegmentedControl, SegmentedControlItem } from '../k/index.tsx'
-import { IconCheck, IconChevronDown, IconChevronRight, IconMore, IconPlus } from '../k/icons.tsx'
+import { IconCheck, IconChevronRight, IconMore, IconPlus } from '../k/icons.tsx'
 import type { DeckItem, WordsCountsResponse } from '../../shared/api.ts'
 import { api, errorText } from '../api.ts'
 import { num } from '../format.ts'
@@ -12,7 +12,7 @@ import { linkTo, navigate } from '../router.ts'
 import { AddWord } from '../AddWord.tsx'
 import { dayDiff } from '../format.ts'
 import { EMPTY_FILTER, practiceParams, toQuery, withGroups, type SortKey, type WordsFilter } from '../wordsFilter.ts'
-import { Emoji, ErrorBox, LangSheet, Lemma, POS_LABEL, SpeakIcon, hasLevel, posText, Top } from '../ui.tsx'
+import { Emoji, ErrorBox, Lemma, POS_LABEL, SpeakIcon, hasLevel, posText, Top } from '../ui.tsx'
 import { LANG_NAME, useLang } from '../lang.ts'
 import './words.css'
 
@@ -63,8 +63,6 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
     setMenu(false)
     setSheet(null)
   }, [])
-  const [langOpen, setLangOpen] = useState(false)
-  const closeLang = useCallback(() => setLangOpen(false), [])
   const [addOpen, setAddOpen] = useState(open || Boolean(add || url))
   const closeAdd = useCallback(() => setAddOpen(false), [])
   const [addText, setAddText] = useState(add)
@@ -148,6 +146,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
       <Top
         title=""
         actions
+        lang
         extra={
           <>
             <TopNavigationButton aria-label="단어 넣기" onClick={() => setAddOpen(true)}>
@@ -162,12 +161,7 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
       <main className="page wd-page">
         <h1 className="k-ltitle">
           단어
-          <button type="button" className="k-ltitle-btn sm" data-lang-title aria-haspopup="dialog" onClick={() => setLangOpen(true)}>
-            <span className="sr-only">공부할 언어 </span>
-            {LANG_NAME[lang]}
-            {allTotal.current !== null && `, ${num(allTotal.current)}개`}
-            <IconChevronDown size={18} />
-          </button>
+          {allTotal.current !== null && <small className="num">{num(allTotal.current)}개</small>}
         </h1>
         <SearchField
           size="medium"
@@ -330,7 +324,6 @@ export default function Words({ add = '', url = '', open = false }: { add?: stri
           </>
         )}
       </BottomSheet>
-      <LangSheet open={langOpen} onClose={closeLang} />
       <AddWord key={addText + '|' + url} open={addOpen} onClose={closeAdd} initialWord={addText} initialUrl={url} />
     </>
   )

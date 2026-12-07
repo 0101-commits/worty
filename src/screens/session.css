@@ -26,7 +26,7 @@
   white-space: nowrap;
 }
 .ss-count.warn {
-  color: var(--bad-50);
+  color: var(--bad-ink);
 }
 .ss-page.page {
   /* 아래 고정 막대(버튼 48~60px + 여백) 만큼 비운다. 세션 · 넘겨 보기는 아래 탭이 없다 */
@@ -237,8 +237,8 @@
   font-weight: 700;
 }
 .fc-art {
-  font-size: 0.64em;
-  font-weight: 700;
+  font-size: 1em;
+  font-weight: 500;
   letter-spacing: 0;
 }
 .fc-meta {
@@ -283,7 +283,7 @@
   border: 3px solid currentColor;
   border-radius: var(--r-lg);
   background: var(--g0);
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 800;
   text-align: center;
   pointer-events: none;
@@ -327,7 +327,7 @@
   letter-spacing: 0.02em;
 }
 .q-hint {
-  min-height: 32px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--g20);
@@ -421,12 +421,12 @@ mark.hit {
 .popt.ok {
   border-color: var(--ok-50);
   background: var(--ok-5);
-  color: var(--ok-50);
+  color: var(--ok-ink);
 }
 .popt.ng {
   border-color: var(--bad-50);
   background: var(--bad-5);
-  color: var(--bad-50);
+  color: var(--bad-ink);
 }
 .popt.off {
   color: var(--g50);
@@ -463,9 +463,10 @@ mark.hit {
   font-size: var(--fs-h3);
   font-weight: 800;
 }
-.q-art-btn.g-der:not(.ok):not(.ng):not(.off):not(.cut) { color: var(--der); }
-.q-art-btn.g-die:not(.ok):not(.ng):not(.off):not(.cut) { color: var(--die); }
-.q-art-btn.g-das:not(.ok):not(.ng):not(.off):not(.cut) { color: var(--das); }
+/* 판 4 J4(판 3 H1 「나」): 선택지 줄에서는 관사 색을 끄고 칸 글자색을 따른다 — 정답 초록 칸 안 빨강 die, 오답 빨강과 die 빨강이 섞이지 않게.
+   목록, 카드, 해설의 관사 색은 그대로 */
+.q-art-btn { color: var(--g90); }
+.popt .art, .popt .fc-art, .pmatch .art { color: inherit; }
 /* 짝 맞추기: 왼쪽 독일어 · 오른쪽 뜻 */
 .pmatch {
   display: grid;
@@ -504,7 +505,7 @@ mark.hit {
   color: var(--p50);
 }
 .q-verdict.ng b {
-  color: var(--bad-50);
+  color: var(--bad-ink);
 }
 .q-verdict-gl {
   color: var(--g70);
@@ -515,9 +516,9 @@ mark.hit {
 }
 .ptag {
   display: inline-block;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
-  color: var(--bad-50);
+  color: var(--bad-ink);
   background: var(--bad-5);
   border-radius: var(--r-sm);
   padding: 1px 6px;
@@ -576,7 +577,7 @@ mark.hit {
   color: var(--g60);
 }
 .ss-ox b {
-  font-size: 36px;
+  font-size: 28px;
   color: var(--g90);
 }
 .ss-end-links {
@@ -694,14 +695,14 @@ body:has(main.ss-page), body:has(main.practice-page), body:has(main.q-page) { ba
 .fc-stp { border-radius: 14px; }
 /* 문제 카드 */
 .pcard { border: 0; border-radius: var(--card-r); box-shadow: var(--card-shadow); padding: var(--sp-5); min-height: 200px; align-content: center; }
-.q-tag { display: inline-block; justify-self: start; padding: 3px 10px; border-radius: 8px; background: var(--lvtab-bg); color: var(--lvtab); font-weight: 800; }
+.q-tag { display: inline-block; justify-self: start; padding: 3px 10px; border-radius: 999px; background: var(--lvtab-bg); color: var(--lvtab); font-weight: 800; }
 .q-hint { border: 0; background: var(--p5); color: var(--p60); font-weight: 700; }
 /* 보기 = 말해보카 흰 둥근 단추(연보라 테두리 2px) */
-.popt { border: 2px solid var(--p10); border-radius: 16px; font-weight: 700; min-height: 54px; }
+.popt { border: 2px solid var(--p10); border-radius: var(--r-lg); font-weight: 700; min-height: 54px; }
 .popt:hover:not(:disabled) { border-color: var(--p40); }
 .popt.ok { border-color: var(--ok-50); }
 .popt.ng { border-color: var(--bad-50); }
-.q-art-btn { min-height: 64px; border-radius: 18px; }
+.q-art-btn { min-height: 64px; border-radius: var(--r-lg); }
 .blank { border-bottom-color: var(--p40); }
 .ss-end .k-card, .ss-expr { border-radius: var(--card-r); }
 .ss-expr { padding: var(--sp-5); box-shadow: var(--card-shadow); }

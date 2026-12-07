@@ -7,6 +7,7 @@ import { mkdirSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { measureA11y } from './a11y.mjs'
 
 // 빌려 쓸 playwright 가 든 폴더의 package.json(PC 마다 다르다: GATE_PLAYWRIGHT 로 바꾼다)
 const { chromium } = createRequire(process.env.GATE_PLAYWRIGHT || 'C:/Users/cgpar/economic-site/package.json')('playwright')
@@ -29,6 +30,22 @@ const SCHEMES = ['light', 'dark']
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const failures = []
 const fail = (msg) => failures.push(msg)
+// 읽기 쉬움 기준 3개(판 4 과제 6). GATE_A11Y=report 면 실패로 치지 않고 목록만 낸다
+const A11Y_MODE = process.env.GATE_A11Y === 'report' ? 'report' : 'fail'
+const a11yRows = []
+const a11ySkip = { srOnly: 0, disabled: 0, inlineLink: 0, inBigTarget: 0 }
+async function checkA11y(page, tag) {
+  const r = await page.evaluate(measureA11y)
+  for (const k of Object.keys(a11ySkip)) a11ySkip[k] += r.skipped[k]
+  const probs = []
+  if (r.small.length) probs.push('13px 미만 ' + r.small.length + ': ' + r.small.slice(0, 8).join(' | '))
+  if (r.lowContrast.length) probs.push('대비 부족 ' + r.lowContrast.length + ': ' + r.lowContrast.slice(0, 8).join(' | '))
+  if (r.smallTap.length) probs.push('44 미만 ' + r.smallTap.length + ': ' + r.smallTap.slice(0, 8).join(' | '))
+  a11yRows.push({ tag, small: r.small.length, low: r.lowContrast.length, tap: r.smallTap.length })
+  if (!probs.length) return
+  if (A11Y_MODE === 'fail') probs.forEach((x) => fail(tag + ': ' + x))
+  else probs.forEach((x) => console.log('  [읽기 쉬움] ' + tag + ': ' + x))
+}
 
 /**
  * 세션 한 단계를 알맞게 조작한다: 소개 → 다음 · 뒤집기 → O(→ 키) · 고르기·관사 → 첫 보기 · 쓰기 → 틀린 답 · 짝 → 차례로 맞춤.
@@ -42,6 +59,7 @@ async function playStep(page, seen, shot) {
     if (shot.has(name)) return
     shot.add(name)
     await page.screenshot({ path: join(SHOTS, `session-${name}-390.png`), fullPage: true })
+    await checkA11y(page, '세션 ' + name)
   }
   if (await page.getByTestId('intro').count()) {
     seen.add('intro')
@@ -215,6 +233,7 @@ try {
           if (/독일어/.test(en.body.replace(/독일어/, '')) && /words/.test(route)) problems.push('영어 단어 화면에 「독일어」 문구가 남음')
         }
         problems.forEach((p) => fail(`${tag}: ${p}`))
+        if (vp.name === '390' && scheme === 'light') await checkA11y(page, route)
         await page.screenshot({ path: join(SHOTS, `${(langSpec ? route : route.slice(1)).replace(/\W+/g, '_')}-${vp.name}-${scheme}.png`), fullPage: true })
         let row = table.find((t) => t.route === route && t.vp === vp.name)
         if (!row) table.push((row = { route, vp: vp.name, light: '', dark: '', sw: '' }))
@@ -227,6 +246,29 @@ try {
           })
           await page.reload({ waitUntil: 'networkidle' })
         }
+      }
+
+      // 판 4 J1: 네 탭(오늘, 읽기, 단어, 기록) 위 막대 언어 토글 — 누르면 바로 바뀌고(시트 없음) 기기에 저장된다
+      if (vp.name === '390' && scheme === 'light') {
+        errors = []
+        const got = []
+        for (const r of ['/today', '/read', '/words', '/stats']) {
+          await page.goto(BASE + '#' + r, { waitUntil: 'networkidle' })
+          await page.waitForSelector('[data-lang-toggle]')
+          await page.locator('[data-lang-toggle]').getByRole('radio', { name: '영어' }).click()
+          await sleep(400)
+          const on = await page.locator('[data-lang-toggle] [aria-checked="true"]').textContent()
+          const saved = await page.evaluate(() => localStorage.getItem('worty.lang'))
+          const sheet = await page.locator('[aria-modal="true"]').count()
+          const box = await page.locator('[data-lang-toggle] button').first().boundingBox()
+          got.push(`${r} ${on}/${saved}/${sheet}/${Math.round(box?.height ?? 0)}`)
+          await page.locator('[data-lang-toggle]').getByRole('radio', { name: '독일어' }).click()
+          await sleep(200)
+        }
+        await page.evaluate(() => localStorage.removeItem('worty.lang'))
+        const tok = got.every((g) => / 영어\/en\/0\/44$/.test(g)) && errors.length === 0
+        if (!tok) fail(`언어 토글: ${got.join(' · ')}${errors.length ? ' · 콘솔 오류 ' + errors.join(' | ') : ''}`)
+        table.push({ route: '네 탭 언어 토글', vp: '390', light: tok ? 'ok' : 'FAIL', dark: '-', sw: got.join(' · ') })
       }
 
       // 연결 설정: QR 이 그려지고, 웹후크를 붙여 넣고 저장하면 토스트 + 「연결됨」
@@ -424,7 +466,10 @@ try {
             const subs = await page.locator('.popt .popt-sub').count()
             const verdict = await page.locator('.q-verdict.ng').count()
             if (tag === 1 && subs === 4 && verdict === 1) wrongShown++
-            if (wrongSeen === 1) await page.screenshot({ path: join(SHOTS, 'practice-cloze-wrong-390.png') })
+            if (wrongSeen === 1) {
+              await page.screenshot({ path: join(SHOTS, 'practice-cloze-wrong-390.png') })
+              await checkA11y(page, '연습 빈칸 오답')
+            }
           }
           await page.getByRole('button', { name: '다음' }).click()
           await sleep(150)
@@ -528,6 +573,8 @@ console.log('\n| 경로 | 폭 | light | dark | scrollWidth/clientWidth |')
 console.log('|---|---|---|---|---|')
 for (const r of table) console.log(`| ${r.route} | ${r.vp} | ${r.light} | ${r.dark} | ${r.sw} |`)
 console.log(`\n스크린샷: scripts/gates/shots/`)
+const a11ySum = a11yRows.reduce((a, r) => ({ small: a.small + r.small, low: a.low + r.low, tap: a.tap + r.tap }), { small: 0, low: 0, tap: 0 })
+console.log(`\n읽기 쉬움(${A11Y_MODE === 'fail' ? '실패로 침' : '보고만'}): 화면 ${a11yRows.length} · 13px 미만 ${a11ySum.small} · 대비 부족 ${a11ySum.low} · 44 미만 ${a11ySum.tap} · 뺀 것: 숨김 글자 ${a11ySkip.srOnly}, 못 쓰는 단추 ${a11ySkip.disabled}, 문장 속 링크 ${a11ySkip.inlineLink}, 큰 누르는 곳 안 ${a11ySkip.inBigTarget}`)
 if (failures.length) {
   console.error(`\n실패 ${failures.length}건`)
   for (const f of failures) console.error(' - ' + f)

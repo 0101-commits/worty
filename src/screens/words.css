@@ -40,7 +40,7 @@
 .wd-group .wd-practice { flex: none; margin-bottom: 2px; }
 .wd-list li:first-child.wd-group { padding-top: 0; }
 .wd-w { font-size: var(--fs-body); line-height: 1.35; overflow-wrap: anywhere; }
-.wd-w .art { font-size: 0.8em; }
+.wd-w .art { font-size: 1em; }
 .wd-m { font-size: var(--fs-body); line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wd-meta { font-size: var(--fs-sm); color: var(--g60); }
 
@@ -80,7 +80,7 @@
 .aw-v::placeholder { color: var(--g60); }
 .aw-word { font-weight: 700; }
 .aw-word::placeholder { font-weight: 400; }
-.aw-err { margin: 0; font-size: var(--fs-sm); color: var(--bad-50); }
+.aw-err { margin: 0; font-size: var(--fs-sm); color: var(--bad-ink); }
 .aw-reqs { margin-top: var(--sp-2); }
 .aw-req { align-items: center; min-height: 48px; padding: var(--sp-2) 0; }
 .aw-req a.k-row-main { color: var(--g90); text-decoration: underline; text-decoration-color: var(--g30); text-underline-offset: 3px; }

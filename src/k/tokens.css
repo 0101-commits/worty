@@ -25,6 +25,10 @@
   /* 뜻 색 */
   --ok-50: #228738; --ok-5: #EAF6EC; --warn-50: #8A5C00; --warn-icon: #C98A00; --warn-5: #FFF6E0;
   --bad-50: #DE3412; --bad-5: #FDEFEC;
+  /* 판 4(2026-12-07) 부품표: 정답, 오답 「글자」 전용(칸 색, 테두리, 위험 단추는 위 -50 그대로). 하늘 바탕 위 4.92:1, 흰 위 6.41:1 */
+  --ok-ink: #1B7030; --bad-ink: #B42A0E;
+  /* 판 4 문법 칸: 연회색 칸, 떨어지는 앞말 보라(흰 위 6.65:1), 위 막대 언어 토글 바탕 */
+  --gram-bg: #F5F6FA; --prefix: #5847C9; --ltog-bg: #E6E8F0;
   /* 레벨 — D1 부터 회색 글자(색 칩 없음) */
   --lv-b1: #58616A; --lv-b1-bg: transparent; --lv-b2: #58616A; --lv-b2-bg: transparent; --lv-c1: #58616A; --lv-c1-bg: transparent;
 
@@ -33,7 +37,8 @@
   --fs-display: 28px; --fs-h1: 24px; --fs-h2: 24px; --fs-h3: 17px; --fs-body: 17px; --fs-sm: 15px; --fs-xs: 13px;
   --fs-read: 19px; --lh: 1.5; --lh-read: 1.75;
   /* 모양 */
-  --r-sm: 6px; --r-md: 8px; --r-lg: 14px; --r-xl: 20px;
+  /* 판 4 부품표: 모서리 셋 = 카드 22(--card-r), 칸과 단추 14, 알약 999. 옛 이름 sm, md 도 14 로 모은다(막대, 손잡이 같은 꾸밈만 따로) */
+  --r-sm: 14px; --r-md: 14px; --r-lg: 14px; --r-xl: 22px;
   /* M1 말해보카 부품 값 */
   --card-r: 22px; --card-shadow: 0 2px 10px rgba(80, 70, 160, .07);
   --btn-3d: #4F40C2; --btn-soft-3d: #C9C1F9;
@@ -54,7 +59,8 @@
   --ink: var(--g90); --ink2: var(--g70); --ink3: var(--g50);
   --line: var(--g10); --line2: var(--g10);
   --accent: var(--p50); --accent-ink: var(--p60); --accent-bg: var(--p5); --accent-mid: var(--p40); --accent-light: var(--p10);
-  --der: #2160D8; --die: #D0311C; --das: #1F7A33;
+  /* 판 4: 관사 색 한 단 진하게 — 학습 화면 하늘 바탕(#CFE4FB)에서도 4.5:1 이상(der 5.01, die 4.79, das 5.21) */
+  --der: #1E56C8; --die: #B8291A; --das: #18692D;
   --ok: var(--ok-50); --ok-bg: var(--ok-5); --warn: var(--warn-50); --warn-bg: var(--warn-5); --bad: var(--bad-50); --bad-bg: var(--bad-5);
   --easy: var(--m70); --easy-bg: var(--m5);
   --shadow: var(--elev);
