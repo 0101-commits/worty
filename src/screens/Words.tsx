@@ -16,6 +16,7 @@ import { EMPTY_FILTER, practiceParams, toQuery, withGroups, type SortKey, type W
 import { Emoji, ErrorBox, Lemma, POS_LABEL, SpeakIcon, hasLevel, posText, Top } from '../ui.tsx'
 import { LANG_NAME, useLang } from '../lang.ts'
 import { setPrefs, usePrefs } from '../studyPrefs.ts'
+import { hyphenate } from '../hyphen.ts'
 import './words.css'
 
 const SIZE = 30
@@ -285,7 +286,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
                   setAddOpen(true)
                 }}
               >
-                「{dq}」 단어장에 넣기
+                「{hyphenate(dq)}」 단어장에 넣기
               </Button>
             )}
             {filtered && (

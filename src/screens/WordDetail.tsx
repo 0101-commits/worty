@@ -10,6 +10,7 @@ import { article, fmtDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { ReportButton } from '../Report.tsx'
 import { Example, ErrorBox, Lemma, Top, hasLevel, posText, useToaster } from '../ui.tsx'
+import { hyphenate } from '../hyphen.ts'
 import type { WordDetailResponse } from '../../shared/api.ts'
 import './word-detail.css'
 
@@ -105,7 +106,7 @@ function Body({ d, reload, menu, onMenuClose }: { d: WordDetailResponse; reload:
           {sub}
           {w.plural && (
             <>
-              , <span lang="de">복수 {w.plural}</span>
+              , <span lang="de">복수 {hyphenate(w.plural)}</span>
             </>
           )}
         </p>
