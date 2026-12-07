@@ -363,6 +363,19 @@ const changes: ChangeItem[] = [
   { id: 1, word_id: 'w002', lemma: 'Umzug', field: 'gloss_ko', old: '이동', new: '이사', why: '주된 뜻은 이사', source: 'report', applied: 1, reverted_at: null, at: ago(0) },
 ]
 
+/** 견본 사전 표제어 — 지어낸 글(사전 글 아님) */
+const MOCK_DICT = {
+  id: 9001, lemma: 'Umzug', head: 'U̱m·zug', homonym: null, pos: 'noun', pos_all: 'noun', gender: 'der', plural: 'Umzüge', decl: '-(e)s, Umzüge',
+  ipa: '/ˈʊmtsuːk/', star: 2, strong: 0, aux: null, parent: null,
+  senses: [
+    { seq: 0, grp: 0, pos_label: 'm.', no: '1', frame: null, domain: null, note: null, gloss: '이사, 집 옮기기', see: null,
+      examples: [{ de: 'Der Umzug in die neue Wohnung dauerte zwei Tage.', ko: '새 집으로 이사하는 데 이틀이 걸렸다' }] },
+    { seq: 1, grp: 0, pos_label: 'm.', no: '2', frame: null, domain: '행사', note: '거리에서', gloss: '행렬, 퍼레이드', see: null, examples: [] },
+  ],
+  subs: [{ id: 9002, lemma: 'Umzugskarton', gloss: '이삿짐 상자' }],
+}
+const MOCK_HIT = { id: 9001, lemma: 'Umzug', homonym: null, pos: 'noun', gender: 'der', star: 2, sub: false, gloss: '이사, 집 옮기기' }
+
 export async function mockHandle(method: string, path: string, body?: unknown): Promise<unknown> {
   await wait(120)
   const url = new URL(path, 'http://mock')
@@ -414,8 +427,11 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
     return { ok: true, suspended: Boolean((body as { suspended: boolean }).suspended) }
   }
   // 프라임 사전: 견본에는 사전 글을 두지 않는다(저장소 공개) — 빈 결과만
-  if (p.startsWith('/api/dict/word/')) return { linked: false, entries: [], candidates: [] }
-  if (p === '/api/dict/search') return { de: [], ko: [] }
+  // 화면 확인용 지어낸 표제어 하나(w002 Umzug 만 짝, 나머지는 짝 없음)
+  if (p.startsWith('/api/dict/word/'))
+    return p.endsWith('/w002') ? { linked: true, entries: [MOCK_DICT], candidates: [] } : { linked: false, entries: [], candidates: [MOCK_HIT] }
+  if (p === '/api/dict/entry/' + MOCK_DICT.id) return MOCK_DICT
+  if (p === '/api/dict/search') return url.searchParams.get('q') ? { de: [MOCK_HIT], ko: [] } : { de: [], ko: [] }
   if (/^\/api\/word\/[\w-]+\/dict$/.test(p) && method === 'POST') return { ok: true }
   if (p.startsWith('/api/dict/')) throw new Error('없는 사전 표제어')
   if (p.startsWith('/api/word/')) {
