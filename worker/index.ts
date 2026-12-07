@@ -33,6 +33,7 @@ import { HttpError, bad } from './http.ts';
 import { appKeyState, createPair, joinPair, roleOf, rotateKey } from './appkey.ts';
 import type { Role } from './appkey.ts';
 import { memo, clearMemo } from './memo.ts';
+import { dictClear, dictLink, dictStatus, dictTable, dictUpsert } from './dict.ts';
 import { meterDb, isBulkPath, overBudget, recordReads } from './budget.ts';
 import { drawSteps } from './draw-steps.ts';
 import { ciLike, crossJoin, dayOf, isPg, withDb } from './db.ts';
@@ -683,6 +684,16 @@ const adminWords: Handler = async ({ req, env }) => {
   clearMemo(env.DB);
   return json(out);
 };
+// ---------- 사전 표 싣기(worker/dict.ts · scripts/dict/load.mjs) — 응답은 수만 ----------
+const adminDictPut: Handler = async ({ req, env, params: [t] }) =>
+  json(await dictUpsert(env.DB, dictTable(t), (await readJson<{ rows?: unknown }>(req))?.rows));
+const adminDictClear: Handler = async ({ env, params: [t] }) => json(await dictClear(env.DB, dictTable(t)));
+const adminDictStatus: Handler = async ({ env }) => json(await dictStatus(env.DB));
+const adminDictLink: Handler = async ({ req, env }) => {
+  const out = await dictLink(env.DB, (await readJson<{ items?: unknown }>(req))?.items);
+  clearMemo(env.DB);
+  return json(out);
+};
 const adminReviewQueue: Handler = async ({ env, url }) =>
   json({ items: await reviewQueue(env.DB, clamp(intParam(url.searchParams.get('limit'), 250), 1, 500)) });
 const adminReseq: Handler = async ({ env }) => json(await reseq(env.DB));
@@ -892,6 +903,10 @@ const routes: Route[] = [
   ['POST', /^\/api\/word\/([\w-]+)\/known$/, knownWord],
   ['GET', /^\/api\/admin\/runway$/, runway],
   ['POST', /^\/api\/admin\/words$/, adminWords],
+  ['GET', /^\/api\/admin\/dict\/status$/, adminDictStatus],
+  ['POST', /^\/api\/admin\/dict\/(dict_[a-z]+)$/, adminDictPut],
+  ['DELETE', /^\/api\/admin\/dict\/(dict_[a-z]+)$/, adminDictClear],
+  ['POST', /^\/api\/admin\/dict-link$/, adminDictLink],
   ['PUT', /^\/api\/admin\/image\/([\w-]+)$/, putImage],
   ['POST', /^\/api\/admin\/draw$/, draw],
   ['GET', /^\/api\/admin\/pending$/, listPending],

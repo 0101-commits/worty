@@ -278,3 +278,70 @@ ALTER TABLE words ADD COLUMN IF NOT EXISTS memo TEXT COLLATE "C";
 -- 0018 표현을 단어 표로(판 4 과제 16): 표현을 저장한 기사 번호
 ALTER TABLE words ADD COLUMN IF NOT EXISTS article_id BIGINT;
 CREATE INDEX IF NOT EXISTS words_article ON words(article_id) WHERE article_id IS NOT NULL;
+
+-- 0019 프라임 독한/한독 사전 표 5개(프라임 사전 기획 A2). 글은 PC 정제본에서 scripts/dict/load.mjs 가 싣는다(백업 TABLES 에 넣지 않음)
+CREATE TABLE IF NOT EXISTS dict_entry (
+  id BIGINT PRIMARY KEY,
+  lemma TEXT COLLATE "C" NOT NULL,
+  fold TEXT COLLATE "C" NOT NULL,
+  head TEXT COLLATE "C" NOT NULL,
+  homonym BIGINT,
+  pos TEXT COLLATE "C",
+  pos_all TEXT COLLATE "C",
+  gender TEXT COLLATE "C",
+  plural TEXT COLLATE "C",
+  decl TEXT COLLATE "C",
+  ipa TEXT COLLATE "C",
+  star BIGINT NOT NULL DEFAULT 0,
+  parent_id BIGINT,
+  strong BIGINT NOT NULL DEFAULT 0,
+  aux TEXT COLLATE "C"
+);
+CREATE INDEX IF NOT EXISTS dict_entry_lemma ON dict_entry(lemma);
+CREATE INDEX IF NOT EXISTS dict_entry_fold ON dict_entry(fold);
+CREATE INDEX IF NOT EXISTS dict_entry_parent ON dict_entry(parent_id) WHERE parent_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS dict_sense (
+  entry_id BIGINT NOT NULL,
+  seq BIGINT NOT NULL,
+  grp BIGINT NOT NULL DEFAULT 0,
+  pos_label TEXT COLLATE "C",
+  no TEXT COLLATE "C",
+  frame TEXT COLLATE "C",
+  domain TEXT COLLATE "C",
+  note TEXT COLLATE "C",
+  gloss TEXT COLLATE "C" NOT NULL,
+  see TEXT COLLATE "C",
+  PRIMARY KEY (entry_id, seq)
+);
+CREATE TABLE IF NOT EXISTS dict_example (
+  entry_id BIGINT NOT NULL,
+  seq BIGINT NOT NULL,
+  sense_seq BIGINT,
+  label TEXT COLLATE "C",
+  de TEXT COLLATE "C" NOT NULL,
+  ko TEXT COLLATE "C" NOT NULL,
+  sentence BIGINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (entry_id, seq)
+);
+CREATE TABLE IF NOT EXISTS dict_ko (
+  id BIGINT PRIMARY KEY,
+  head TEXT COLLATE "C" NOT NULL,
+  hanja TEXT COLLATE "C",
+  kind TEXT COLLATE "C",
+  body TEXT COLLATE "C" NOT NULL
+);
+CREATE INDEX IF NOT EXISTS dict_ko_head ON dict_ko(head);
+CREATE TABLE IF NOT EXISTS dict_form (
+  form TEXT COLLATE "C" NOT NULL,
+  entry_id BIGINT NOT NULL,
+  kind TEXT COLLATE "C" NOT NULL,
+  PRIMARY KEY (form, entry_id, kind)
+);
+ALTER TABLE dict_entry ENABLE ROW LEVEL SECURITY;
+ALTER TABLE dict_sense ENABLE ROW LEVEL SECURITY;
+ALTER TABLE dict_example ENABLE ROW LEVEL SECURITY;
+ALTER TABLE dict_ko ENABLE ROW LEVEL SECURITY;
+ALTER TABLE dict_form ENABLE ROW LEVEL SECURITY;
+
+-- 0020 단어 ↔ 사전 짝(프라임 사전 기획 A3). NULL = 짝 없음(품사 다름 · 못 찾음)
+ALTER TABLE words ADD COLUMN IF NOT EXISTS dict_id BIGINT;
