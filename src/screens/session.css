@@ -797,3 +797,9 @@ mark.hit { background: var(--hl-bg); color: var(--hl); }
 .ss-cards .x b {
   color: var(--bad-ink);
 }
+/* 판 4 과제 20: 자동 넘기기 듣기 */
+.ap { display: grid; gap: var(--sp-3); }
+.ap-card { position: relative; }
+.ap-bar { display: flex; align-items: center; gap: var(--sp-3); }
+.ap-pos { font-weight: 700; color: var(--g90); }
+.ap-meta { flex: 1; font-size: var(--fs-sm); color: var(--g70); }

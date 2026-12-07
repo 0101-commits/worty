@@ -11,6 +11,8 @@ import { deckReducer, initDeck, shuffle } from '../deck.ts'
 import { useAsync } from '../hooks.ts'
 import { navigate, useRoute } from '../router.ts'
 import { SwipeDeck } from '../SwipeDeck.tsx'
+import { AutoPlay } from '../AutoPlay.tsx'
+import { usePrefs } from '../studyPrefs.ts'
 import { MODE_NAME, T } from '../text.ts'
 import { Emoji, ErrorBox, Top, useToaster } from '../ui.tsx'
 import './session.css'
@@ -62,6 +64,7 @@ export default function Drill() {
 }
 
 function Run({ items, onAgain }: { items: DeckItem[]; onAgain: () => void }) {
+  const prefs = usePrefs()
   // X(다시 1)는 줄 뒤로(최대 2번), O(좋음 3)는 빼기
   const [s, dispatch] = useReducer(deckReducer, items, (it) => initDeck(shuffle(it), 2))
   const toast = useToaster()
@@ -138,7 +141,12 @@ function Run({ items, onAgain }: { items: DeckItem[]; onAgain: () => void }) {
           {s.index + 1} / {s.queue.length}
         </span>
       </div>
-      <SwipeDeck cards={cards} onGrade={(rating) => dispatch({ type: 'grade', rating, at: new Date().toISOString() })} onUndo={() => dispatch({ type: 'undo' })} />
+      {/* 판 4 과제 20: 자동 넘기기 듣기(채점 없음) */}
+      {prefs.autoPlay ? (
+        <AutoPlay items={items} onDone={() => undefined} />
+      ) : (
+        <SwipeDeck cards={cards} onGrade={(rating) => dispatch({ type: 'grade', rating, at: new Date().toISOString() })} onUndo={() => dispatch({ type: 'undo' })} />
+      )}
     </>
   )
 }
