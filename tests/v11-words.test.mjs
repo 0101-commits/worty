@@ -24,7 +24,7 @@ test('buildIndex: 꼬리표 fl 은 동음 표제어 모두에 있을 때만', as
   const ix = await buildIndex({ kaikkiLines: lines, daflexText: '"word"\t"tag"\n', leipzigText: '1\tMarille\t9\n2\tBank\t9\n', month: '2026-11' });
   assert.deepEqual(ix.facts['Marille|noun'].fl, ['region']);
   assert.equal(ix.facts['Bank|noun'].fl, undefined);
-  assert.equal(ix.v, 3);
+  assert.equal(ix.v, 4);
 });
 
 test('feminineOf: -in 여성형 + 남성형 명사 있음', () => {

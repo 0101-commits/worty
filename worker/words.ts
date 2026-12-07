@@ -104,6 +104,9 @@ export async function patchWords(db: D1Database, items: AdminWordsRequest['items
       if (!ok) throw bad('bad parts');
       put('parts', JSON.stringify(it.parts.map((x) => ({ p: x.p, ...(x.ko ? { ko: x.ko } : {}), ...(x.link ? { link: true } : {}) }))));
     }
+    // 판 4 문법 칸(scripts/words/gram.mjs): 동사 세 기본형 · 명사 2격. 글자만 짧게 받는다
+    if (it.gram !== undefined) put('gram', gramCell(it.gram));
+    if (it.forms !== undefined) put('forms', formsCellOk(it.forms));
     if (it.checked) put('checked_at', at);
     if (it.image_reset) sets.push("image_status = 'none'");
     if (sets.length) {
@@ -127,8 +130,31 @@ export async function patchWords(db: D1Database, items: AdminWordsRequest['items
 
 // ---------- 넣기 · 열쇠 · 뺀 후보 ----------
 
+/** 판 4 문법 칸 검사: 맞으면 DB 에 넣을 JSON 글(null = 지움), 아니면 400 */
+export function gramCell(v: unknown): string | null {
+  if (v === null) return null;
+  const g = v as Record<string, unknown>;
+  const w = (x: unknown, max = 40) => x === undefined || (typeof x === 'string' && x.length <= max && /^[A-Za-zÄÖÜäöüß' -]*$/.test(x));
+  const str = (x: unknown) => typeof x === 'string' && w(x);
+  const ok =
+    (g?.k === 'v' && str(g.p3) && str(g.pret) && str(g.pp) &&
+      (g.aux === undefined || g.aux === 'h' || g.aux === 's' || g.aux === 'hs') &&
+      (g.pres === undefined || (Array.isArray(g.pres) && g.pres.length === 6 && g.pres.every(str))) &&
+      w(g.sep, 12) && w(g.insep, 12) && (g.strong === undefined || g.strong === 1)) ||
+    (g?.k === 'n' && w(g.gen));
+  if (!ok) throw bad('bad gram');
+  return JSON.stringify(g);
+}
+
+/** 검색용 활용형 칸 검사('|nahm|zugenommen|' 소문자, 1500자까지) */
+export function formsCellOk(v: unknown): string | null {
+  if (v === null) return null;
+  if (typeof v !== 'string' || v.length > 1500 || !/^\|([a-zäöüß' -]+\|)+$/.test(v)) throw bad('bad forms');
+  return v;
+}
+
 const INSERT_COLS = ['lemma', 'pos', 'gender', 'plural', 'ipa', 'level', 'level_src', 'gloss_en', 'gloss_ko', 'gloss_status',
-  'example_de', 'example_ko', 'example_src', 'scene_en', 'freq_rank', 'news_rank', 'pinned', 'lang', 'source'] as const;
+  'example_de', 'example_ko', 'example_src', 'scene_en', 'freq_rank', 'news_rank', 'pinned', 'lang', 'source', 'gram', 'forms'] as const;
 const LANGS = new Set(['de', 'en']);
 const SOURCES = new Set(['deck', 'mine', 'csv']);
 
@@ -141,6 +167,8 @@ export async function insertWords(db: D1Database, items: Array<Record<string, un
     if (!LEVEL_SRC.has(String(it.level_src))) throw bad('bad level_src');
     if (it.lang !== undefined && !LANGS.has(String(it.lang))) throw bad('bad lang');
     if (it.source !== undefined && !SOURCES.has(String(it.source))) throw bad('bad source');
+    if (it.gram !== undefined) it.gram = gramCell(it.gram);
+    if (it.forms !== undefined) it.forms = formsCellOk(it.forms);
   }
   const top = await db.prepare('SELECT max(CAST(substr(id, 2) AS INTEGER)) AS n, max(seq) AS s FROM words').first<{ n: number | null; s: number | null }>();
   let n = top?.n ?? 0;

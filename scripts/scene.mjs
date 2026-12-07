@@ -114,20 +114,23 @@ export const CLASS_RULES = [
     "(Richter = judge's robe + gavel at a bench; Bürgermeister = mayor's chain + town hall; Zeuge = raising a paw in a witness stand.)",
   '  · action verb → the action at its most unmistakable moment, with the thing being acted on and its visible result (springen: Borti mid-air over a puddle).',
   '  · state adjective → exaggerate the quality and put its opposite beside it (eng: Borti squeezing through a very narrow gap next to a wide open door); no symbols.',
+  // 판 4 과제 22(12-07): 경제, 수치, 제도, 기관 말은 보르티 없이 사물과 상징으로(진짜 기관 표지 파일은 과제 23 전까지 이 갈래로 내린다)
+  '  · economy, statistics, system or institution noun (Leistungsbilanzüberschuss, Defizit, Inflation, Steuer, Haushalt, Staatsanwaltschaft, Behörde) → ' +
+    'an OBJECT scene WITHOUT Borti or any animal, starting with "Object:": the things that stand for it, large (current-account surplus = a big pile of coins flowing in from export containers, a small pile flowing out; prosecutor office = a courthouse with a scale and a case file). Still no letters, numbers or logos.',
   '  · abstract (adverbs, conjunctions, particles, pronouns, and abstract nouns/verbs/adjectives that cannot be drawn as one object) → ' + TWO_PANEL_RULE,
 ].join('\n');
 
 /** 낱말 종류 분류 지시 + 종류별 규칙 + 금지 목록. lib.mjs RULES · writeText 가 쓰는 짧은 판 */
 export const SCENE_RULE_SHORT =
-  'ONE English line (≤25 words; a two-panel scene up to 60 words) starting with "Borti " (or "Two panels:" for an abstract word) — first classify the word as concrete noun, person/role noun, action verb, state adjective or abstract, then follow that class: ' +
+  'ONE English line (≤25 words; a two-panel scene up to 60 words) starting with "Borti " (or "Object:" for an economy, statistics or institution noun, or "Two panels:" for an abstract word) — first classify the word as concrete noun, person/role noun, action verb, state adjective, economy/institution or abstract, then follow that class: ' +
   'concrete = the object itself large; person/role = the two objects only that role has + its place (judge = robe + gavel at a bench); action = the most unmistakable moment of the action; ' +
-  'state = the exaggerated quality beside its opposite; abstract = "Two panels: left — …; right — …" the same situation differing in exactly one thing that shows the meaning. ' +
+  'state = the exaggerated quality beside its opposite; economy/institution = "Object: …" the objects that stand for it, no Borti; abstract = "Two panels: left — …; right — …" the same situation differing in exactly one thing that shows the meaning. ' +
   `${BAN_LINE} Only Borti unless a second character is needed ("another puppy"). Family-friendly even for crime or violence words (show it symbolically).`;
 
 /** 장면 쓰기 전용 프롬프트(daily.mjs writeScenes · judge 고친 장면)에 넣는 규칙 덩어리 */
 export function sceneRulesBlock() {
-  return `Rules for each scene (ONE English line, max ${SCENE_MAX} characters; normal scenes max 28 words; start with "Borti", or with "Two panels:" for abstract words):
-- FIRST classify the word: concrete noun | person/role noun | action verb | state adjective | abstract. "class_hint" is only a guess; correct it if wrong. When the word has several meanings, draw the first Korean meaning.
+  return `Rules for each scene (ONE English line, max ${SCENE_MAX} characters; normal scenes max 28 words; start with "Borti", with "Object:" for economy, statistics or institution nouns, or with "Two panels:" for abstract words):
+- FIRST classify the word: concrete noun | person/role noun | action verb | state adjective | economy/institution | abstract. "class_hint" is only a guess; correct it if wrong. When the word has several meanings, draw the first Korean meaning.
 - Then follow the rules of that class:
 ${CLASS_RULES}
 - Begin with the key: the ONE object or action that stands for the word, drawn large. At most 2 props and at most one other character (a puppy or kitten), only if the meaning needs them. Place = one short phrase at most.
@@ -152,10 +155,12 @@ export const isTwoPanel = (scene) => parseTwoPanel(scene) !== null;
 // 장면 앞에 「[pin] 」을 붙이면 daily.mjs 가 그 단어의 장면은 다시 쓰지 않는다(redraw_v11.sql 처럼 손으로 쓴 장면용). 그림 프롬프트·판정에는 떼고 보낸다.
 export const isPinned = (s) => /^\s*\[pin\]\s/.test(String(s ?? ''));
 export const stripPin = (s) => String(s ?? '').replace(/^\s*\[pin\]\s+/, '');
-/** 장면 글이 올바른 꼴인가(Borti 로 시작하거나 두 칸) */
+/** 사물과 상징 장면(판 4 과제 22): 「Object: …」 — 보르티 없이 그린다 */
+export const isObjectScene = (s) => /^\s*(?:\[pin\]\s*)?Object\s*:/i.test(String(s ?? ''));
+/** 장면 글이 올바른 꼴인가(Borti 로 시작하거나 두 칸, 또는 Object:) */
 export const sceneShapeOk = (s) => {
   const t = stripPin(s).trim();
-  return /^Borti\b/.test(t) || isTwoPanel(t) || /\bBorti\b/.test(t);
+  return /^Borti\b/.test(t) || isTwoPanel(t) || /\bBorti\b/.test(t) || (isObjectScene(t) && t.length > 14);
 };
 
 // ---------- G5(a) 겹치는 장면 ----------

@@ -19,7 +19,7 @@ import { REF_FILE, imagePrompt } from './style.mjs';
 import { checkFile } from './imgcheck.mjs';
 import { askJson } from './ai.mjs';
 import { judgeImages, setJudgeLedger, setDistractorPool } from './judge.mjs';
-import { FEEDBACK_FILE, SCENES_FILE, SCENE_MAX, SCENE_RULE_SHORT, addFeedback, bannedIn, classifyWord, fewShotBlock, findDuplicateScene, isPinned, isTwoPanel, readJsonFile, roleHint, sceneRulesBlock, sceneShapeOk, stripPin, writeJsonFile } from './scene.mjs';
+import { FEEDBACK_FILE, SCENES_FILE, SCENE_MAX, SCENE_RULE_SHORT, addFeedback, bannedIn, classifyWord, fewShotBlock, findDuplicateScene, isObjectScene, isPinned, isTwoPanel, readJsonFile, roleHint, sceneRulesBlock, sceneShapeOk, stripPin, writeJsonFile } from './scene.mjs';
 import { dhash, loadHashes, nearDuplicate, saveHashes } from './imghash.mjs';
 import { KLEIN4, SCHNELL, DEV, SIZE, ledgerConfig, loadLedger, saveLedger, neuronEstimate, pickModel, hardCandidates, hardSlot, recordDraw, recordAuto, recordJudge, spentToday, dayRec, seedFloor, applyManualDecisions, sentButFailed } from './ledger.mjs';
 import { processPending, sortByVerdict } from './pending.mjs';
@@ -322,7 +322,7 @@ try {
     };
     const drawOnce = async (scene, model) => {
       const gen = async () => {
-        const useRef = !!ref && model !== SCHNELL;
+        const useRef = !!ref && model !== SCHNELL && !isObjectScene(scene); // 판 4 과제 22: 사물 장면은 보르티 참고 그림 없이
         gate(model, useRef);
         const day = utcNow();
         const [width, height] = SIZE[model];
@@ -713,7 +713,7 @@ Items: ${JSON.stringify(items)}`;
   };
   // 한 장면 검사 → 거절 까닭(없으면 null). 사랑·애정 낱말은 하트 허용
   const problem = (id, sc, w) => {
-    if (!sceneShapeOk(sc)) return 'must start with "Borti" or "Two panels:"';
+    if (!sceneShapeOk(sc)) return 'must start with "Borti", "Object:" or "Two panels:"';
     if (/^\s*Two\s+panel/i.test(sc) && !isTwoPanel(sc)) return 'a two-panel scene must read "Two panels: left — …; right — …"';
     const bad = bannedIn(sc, { allowHeart: /\b(love|affection|lieb)/i.test(`${w?.gloss_en ?? ''} ${w?.lemma ?? ''}`) });
     if (bad.length) return `uses forbidden props or symbols: ${bad.join(', ')}`;

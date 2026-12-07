@@ -37,7 +37,14 @@ export interface Word {
   seq: number;
   /** 합성어 풀이(v13 L4, 아직 없거나 합성어가 아니면 null). 카드 줄바꿈 자리 · 뒷면 풀이 줄 · 단어 상세 */
   parts?: WordPart[] | null;
+  /** 독일어 문법 칸(판 4, 위키낱말사전에서). 없으면 null */
+  gram?: WordGram | null;
 }
+
+/** 동사: 3인칭 현재 · 과거 · 과거분사 · 완료 조동사(h = haben, s = sein, hs = 둘 다) · 현재 6칸(ich, du, er, wir, ihr, sie) · 떨어지는 앞말 · 안 떨어지는 앞말 · 강변화. 명사: 2격 */
+export type WordGram =
+  | { k: 'v'; p3: string; pret: string; pp: string; aux?: 'h' | 's' | 'hs'; pres?: string[]; sep?: string; insep?: string; strong?: 1 }
+  | { k: 'n'; gen?: string };
 
 export interface Card {
   word_id: string;
@@ -305,6 +312,10 @@ export interface AdminWordsRequest {
     example_hit?: string | null;
     /** 합성어 풀이(v13 L4): 조각 배열, [] = 합성어 아님. 이어 붙여 lemma 와 같은지는 scripts/words/lib.mjs acceptParts 가 본다 */
     parts?: WordPart[];
+    /** 판 4 문법 칸(scripts/words/gram.mjs). null = 지움 */
+    gram?: WordGram | null;
+    /** 검색용 활용형 '|nimmt|nahm|…|'. null = 지움 */
+    forms?: string | null;
     scene_en?: string;
     gloss_status?: 'generated' | 'checked' | 'mine';
     example_src?: string;

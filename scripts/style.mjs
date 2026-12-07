@@ -6,7 +6,7 @@
 // 2026-10-14 밤: 장마다 보르티 생김새가 흔들려(물개형·타원형·귀 색) 참고 그림 borti-ref.png(이모티콘 think 에서 뜸)를
 // FLUX.2 input_image_0 으로 함께 보낸다. 그림체를 바꾸면 .data/restyle.json 에 예전 그림 id 를 넣어 매일 작업이 다시 그리게 한다.
 import { fileURLToPath } from 'node:url';
-import { parseTwoPanel, stripPin } from './scene.mjs';
+import { isObjectScene, parseTwoPanel, stripPin } from './scene.mjs';
 
 export const REF_FILE = fileURLToPath(new URL('./borti-ref.png', import.meta.url));
 export const STYLE_INTRO = 'Cute simple hand-drawn doodle, like a Korean messenger emoticon sticker.';
@@ -36,6 +36,11 @@ export const STYLE_TEXT_ONLY =
 // Worker 는 2,000자까지 받음. 고정 문장(그림체·보르티·참고 그림) ≈ 1,000자 + 장면 ≈ 250자(두 칸 장면은 ≈ 450자)
 const PROMPT_MAX = 1300;
 const PROMPT_MAX_TWO = 1950;
+// 사물과 상징 그림(판 4 과제 22): 보르티 문장을 뺀 그림체
+const STYLE_OBJECT =
+  'Medium-thin slightly wobbly black pen outlines, flat fills, no shading, no gradients, no shine. ' +
+  'Mostly white with at most three pastel accents (butter yellow, baby pink, sky blue, mint). Pure white background with a white margin, one short ground line. ' +
+  'The key objects large and clear. No text, letters, numbers or logos. No frame or border. No ? ! check marks or X marks.';
 // 두 칸 그림(G2, 추상어): 가운데 가는 세로선 하나만 허용 — 바깥 틀·테두리는 계속 금지
 const STYLE_TWO =
   'Medium-thin slightly wobbly black pen outlines, flat fills, no shading, no gradients, no shine. ' +
@@ -47,6 +52,14 @@ const TWO_PANEL_LAYOUT =
 // 장면이 앞, 보르티 설명이 뒤. 장면을 뒤에 두었더니 마스코트만 크게 나오고 뜻이 안 보였다(2026-10-13 사용자 지적).
 // daily.mjs 와 kaggle.mjs 가 같이 쓴다(그림 프롬프트를 한 곳에서). 「Two panels: left — …; right — …」 장면이면 두 칸 배치 지시를 붙인다
 export function imagePrompt(scene, withRef, textOnly = false) {
+  // 판 4 과제 22: 「Object: …」 장면 = 보르티 없이 사물만(경제, 수치, 기관 말). 참고 그림은 선 모양만 따른다
+  if (isObjectScene(scene)) {
+    const sc0 = stripPin(scene).trim().replace(/^Object\s*:\s*/i, '');
+    const head0 = `${STYLE_INTRO} ${withRef ? 'Use the reference image ONLY for the line and color style; do NOT draw the puppy or any animal. ' : ''}Scene: `;
+    const tail0 = ` No animals, no people, no characters: only the objects. ${STYLE_OBJECT}`;
+    const room0 = PROMPT_MAX - head0.length - tail0.length;
+    return head0 + (sc0.length > room0 ? sc0.slice(0, room0).replace(/[,;]?s+S*$/, '') + '.' : sc0) + tail0;
+  }
   const two = parseTwoPanel(scene);
   // 참고 그림이 없는 모델(schnell)은 보르티·그림체를 글로 더 힘주어 적는다
   const tail = ` ${BORTI} Other animals in the same style. ${two ? STYLE_TWO : STYLE}${textOnly ? ' ' + STYLE_TEXT_ONLY : ''}`;

@@ -11,6 +11,7 @@ import { ensureIndex } from './sources.mjs';
 import {
   acceptContent, acceptRequests, cefr3, contentPrompt, countNews, levelVote, newsItems, newsProblems, own, parseRss, parseTagesschau, pickBacklog, pickCandidates, requestPrompt, wordKey,
 } from './lib.mjs';
+import { gramOfFacts } from './gram.lib.mjs';
 
 const DRY = process.argv.includes('--dry');
 const MAX = Number((process.argv.find((a) => a.startsWith('--max=')) || '').slice(6)) || 10;
@@ -87,6 +88,7 @@ async function requests(index, keys) {
         lemma: o.lemma, pos: o.pos, gender: o.gender, plural: o.plural, level: cefr3(raw) ?? o.level, level_src: 'mine',
         gloss_ko: o.gloss_ko, gloss_status: 'generated', example_de: o.example_de, example_ko: o.example_ko, example_src: 'gen',
         scene_en: o.scene_en, news_rank: index ? (own(index.leipzig, key) ?? null) : null, pinned: 1,
+        ...gramOfFacts(own(index?.facts, key), o.pos),
       },
     });
   }
@@ -149,7 +151,7 @@ async function candidates(index) {
     items.push({
       lemma: c.lemma, pos: c.pos, gender: f?.g?.[0] ?? null, plural: f?.pl ?? null, level: levelVote([c.dl, c.rl, o.cefr]), level_src: 'news',
       gloss_en: f?.en ?? null, gloss_ko: o.gloss_ko, gloss_status: 'generated', example_de: o.example_de, example_ko: o.example_ko,
-      example_src: 'gen', scene_en: o.scene_en, news_rank: c.rank,
+      example_src: 'gen', scene_en: o.scene_en, news_rank: c.rank, ...gramOfFacts(f, c.pos),
     });
   }
   if (items.length) log.added = (await api('/api/admin/words/insert', { method: 'POST', body: { items } })).inserted;
@@ -189,7 +191,7 @@ async function backlog(index) {
       items.push({
         lemma: c.lemma, pos: c.pos, gender: c.pos === 'noun' ? (f?.g?.[0] ?? null) : null, plural: f?.pl ?? null, level: c.level, level_src: 'list',
         gloss_en: f?.en ?? null, gloss_ko: o.gloss_ko, gloss_status: 'generated', example_de: o.example_de, example_ko: o.example_ko,
-        example_src: 'gen', scene_en: o.scene_en, news_rank: c.rank,
+        example_src: 'gen', scene_en: o.scene_en, news_rank: c.rank, ...gramOfFacts(f, c.pos),
       });
     }
   }
