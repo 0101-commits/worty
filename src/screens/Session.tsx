@@ -443,7 +443,7 @@ function MoreMenu({ open, item, onClose, onSkip }: { open: boolean; item: DeckIt
       {form ? (
         <div className="ss-menu-form">
           <TextField placeholder={T.menuNote} aria-label={T.menuNote} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} autoFocus />
-          <div className="ss-menu-act">
+          <div className="ss-menu-act k-btns">
             <Button variant="outlined" color="assistive" onClick={() => setForm(false)}>
               {T.close}
             </Button>

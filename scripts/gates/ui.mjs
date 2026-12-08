@@ -140,7 +140,7 @@ function checkFrames(frames, name, table) {
   const back = list.filter((f) => f.back && !f.intro).length
   const ok = list.length >= 6 && intro > 0 && back > 0 && kinds.length === 1 && !ratioBad.length && !clipped.length
   if (!ok) fail(`${name}: 잰 카드 ${list.length}(소개 ${intro}, 뒷면 ${back}) · 틀 ${kinds.length}종 ${kinds.slice(0, 4).join(' / ')} · 4:3 아님 ${ratioBad.slice(0, 4).join(', ')} · 잘림 ${clipped.slice(0, 4).join(', ')}`)
-  table.push({ route: name, vp: name.split(' ').pop(), light: ok ? 'ok' : 'FAIL', dark: '-', sw: `${list.length}장 · ${kinds.join(' / ')}` })
+  table.push({ route: name, vp: name.split(' ').pop(), light: ok ? 'ok' : 'FAIL', dark: '-', sw: `${list.length}장 · ${kinds.join(' / ')} · 글 줄임 3단계 ${list.filter((f) => f.fit === 3).length}장` })
 }
 
 // 1) 목업 빌드(환경 변수는 셸 문법 대신 env 로 넘긴다)

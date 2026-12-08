@@ -62,7 +62,7 @@ export function ReportButton({ wordId, lemma, children, className = 'revonly' }:
             보내지 못했어요, {err}
           </p>
         )}
-        <div className="report-act">
+        <div className="report-act k-btns">
           <Button variant="outlined" color="assistive" onClick={close}>닫기</Button>
           <Button loading={busy} onClick={send}>보내기</Button>
         </div>

@@ -48,9 +48,9 @@ export function measureButtons() {
   return bad
 }
 
-/** 지금 세션 단계의 카드 틀. 뒤집기 · 소개 카드가 아니면 null */
+/** 지금 세션 단계의 카드 틀(뒤집기, 소개, 자동 듣기 카드). 없으면 null */
 export function measureCard() {
-  const card = document.querySelector('.sd-stage > .fc.top, main > .fc.intro')
+  const card = document.querySelector('.sd-stage > .fc.top, main > .fc.intro, .ap > .fc.ap-card')
   if (!card) return null
   const r = (el) => {
     if (!el) return null
@@ -58,13 +58,17 @@ export function measureCard() {
     return { w: Math.round(b.width), h: Math.round(b.height) }
   }
   const body = card.querySelector('.fc-body')
+  const inner = card.querySelector('.fc-body-in')
+  const speak = card.querySelector('.fc-speak')?.getBoundingClientRect()
+  const cardBox = card.getBoundingClientRect()
   return {
     intro: card.classList.contains('intro'),
     back: !!card.querySelector('.fc-mean'),
     card: r(card),
     pic: r(card.querySelector('.fc-pic')),
-    // 글 칸이 넘쳐 잘린 채로 남았는지(맞춤 3단계는 흐림 처리라 넘침을 허용)
-    clipped: body ? body.scrollHeight > body.clientHeight + 1 && !body.classList.contains('t3') : false,
+    // 글이 넘쳐 잘린 채로 남았는지(맞춤 3단계는 흐림 처리라 넘침을 허용) · 듣기 단추는 어느 단계에서도 카드 안에 다 보여야 한다
+    clipped: (inner ? inner.scrollHeight > inner.clientHeight + 1 && !body.classList.contains('t3') : false) || (speak ? speak.bottom > cardBox.bottom + 0.5 || speak.bottom > body.getBoundingClientRect().bottom + 0.5 : true),
+    fit: body ? ['t1', 't2', 't3'].filter((c) => body.classList.contains(c)).length : 0,
     word: card.querySelector('.fc-word')?.textContent?.replace(/­/g, '').slice(0, 30) ?? '',
   }
 }

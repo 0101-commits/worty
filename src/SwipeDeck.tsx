@@ -197,7 +197,7 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
     </p>
   )
   const mean = back && <p className="fc-mean">{word.gloss_ko ?? T.meaningPending}</p>
-  const bodyRef = useRef<HTMLDivElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null) // 글 묶음(넘치면 이것만 줄고 잘린다 — 맞춤 단계가 이것을 잰다)
   const tight = useFitHeight(bodyRef, `${word.id}|${back ? 1 : 0}|${prefs.showGram ? 1 : 0}|${pic ? 1 : 0}`)
   // 12-08 카드 틀 하나: 그림이 있든 없든, 앞이든 뒤든, 소개 카드든 같은 짜임 = 4:3 그림 칸(줄지 않음) + 글 칸(남은 높이).
   // 글이 칸보다 길면 글 칸만 한 단계씩 줄인다(t1 글씨 작게 · t2 번역, 문법, 풀이 숨김 · t3 예문 두 줄과 흐림). 그림 칸과 카드 크기는 그대로
@@ -211,8 +211,8 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
           <Emoji name={back ? 'happy' : 'think'} size={132} />
         </div>
       )}
-      <div className={'fc-body' + (tight >= 1 ? ' t1' : '') + (tight >= 2 ? ' t2' : '') + (tight >= 3 ? ' t3' : '')} ref={bodyRef}>
-        <div className="fc-body-in">
+      <div className={'fc-body' + (tight >= 1 ? ' t1' : '') + (tight >= 2 ? ' t2' : '') + (tight >= 3 ? ' t3' : '')}>
+        <div className="fc-body-in" ref={bodyRef}>
           {/* 낱말은 한 줄 전체(v13 U1: ▶·칩이 같은 줄에 있어 글자 칸이 2/3뿐이었다) */}
           <CardWord word={word} className={back ? 'sm' : ''} fit />
           {mean}
@@ -226,8 +226,8 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
               {back && word.example_ko && <span className="ko">{word.example_ko}</span>}
             </p>
           )}
-          {meta}
         </div>
+        {meta}
       </div>
     </>
   )

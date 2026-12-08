@@ -163,13 +163,26 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: var(--sp-2);
   overflow: hidden;
   padding: var(--sp-4) var(--sp-5) var(--sp-3);
 }
+/* 위아래 빈 칸이 글 묶음(글 + 듣기 줄)을 가운데로. 좁으면 빈 칸이 먼저 0 이 되고, 그다음 글만 줄어든다 — 듣기 줄은 잘리지 않는다 */
+.fc-body::before,
+.fc-body::after {
+  content: '';
+  flex: 1 1 0;
+}
 .fc-body-in {
-  margin-block: auto;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
   display: grid;
+  align-content: start;
   gap: var(--sp-2);
+}
+.fc-body > .fc-meta {
+  flex: none;
 }
 .fc-row {
   display: flex;
@@ -608,9 +621,7 @@ mark.hit {
   gap: var(--sp-3);
 }
 .ss-menu-act {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--sp-2);
+  justify-content: end;
 }
 
 /* 키보드 안내는 넓은 화면(마우스)에서만 */
@@ -694,9 +705,9 @@ mark.hit { background: var(--hl-bg); color: var(--hl); }
 .fc-body.t1 .fc-mean { font-size: var(--fs-h3); }
 .fc-body.t1 .fc-ex { font-size: var(--fs-sm); line-height: 1.45; }
 .fc-body.t2 .fc-ex .ko, .fc-body.t2 .fc-gram, .fc-body.t2 .fc-parts { display: none; }
-.fc-body.t3 .fc-body-in { margin-block: 0 auto; }
+.fc-body.t3::before { flex: 0 0 0; }
 .fc-body.t3 .fc-word { font-size: calc(var(--fs-h1) * .84); }
-.fc-body.t3 { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent); }
+.fc-body.t3 .fc-body-in { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent); }
 .fc-body.t3 .fc-ex > span:first-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* 자동 듣기 카드(12-07): 전에는 글 칸이 0 으로 접혀 낱말 위가 잘렸다. 넘겨 보기 카드처럼 남은 높이를 채우고 길면 글 카드 맞춤이 줄인다.
    아래 고정 막대(진행 수, 간격, 멈춤)가 세션 막대보다 40px 쯤 높아 그만큼 더 비운다 */
