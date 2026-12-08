@@ -77,10 +77,6 @@
   border: 1px solid var(--g10);
   border-radius: var(--r-xl);
 }
-.sd-stage.stack .fc-body,
-.sd-stage.stack .fc-txt {
-  padding-inline: var(--sp-5);
-}
 .fc {
   position: relative;
   display: flex;
@@ -112,11 +108,15 @@
   -webkit-user-select: text;
 }
 
-/* 그림 칸 4:3 — 잘리지 않게(두 칸 그림 대비) */
+/* 그림 칸 = 4:3(그림 원본 640x480 과 같아 잘리거나 띠가 생기지 않음). 12-08: 어떤 카드든 같은 크기 — 글이 길어도 줄지 않는다.
+   카드가 아주 낮은 화면(가로로 눕힌 폰)에서만 카드 높이의 58% 로 막고, 그림은 잘리지 않게 contain(흰 바탕이라 띠가 안 보임) */
 .fc-pic {
+  flex: none;
   aspect-ratio: 4 / 3;
-  background: var(--g5);
+  max-height: 58%;
+  background: #fff;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   overflow: hidden;
 }
@@ -127,42 +127,11 @@
   object-fit: contain;
   -webkit-user-drag: none;
 }
-/* 글 카드(v14 U8): 그림이 없는 낱말. 예문이 주인공 */
-.fc-txt {
-  flex: 1 1 auto;
-  min-height: 220px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end; /* U6: 낱말 · 예문을 엄지 닿는 아래쪽으로 */
-  align-items: flex-start;
-  gap: var(--sp-3);
-  padding: var(--sp-6) 0 var(--sp-3);
-}
-.fc-txt .fc-word { align-self: stretch; }
-.fc-txt-ex {
-  margin: var(--sp-2) 0 0;
-  font-size: var(--fs-h2);
-  line-height: 1.5;
-  font-weight: 500;
-  color: var(--g90);
-}
-.fc-txt-ex b {
-  font-weight: 800;
-  color: var(--g90);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-.fc-txt-ko {
-  margin: 0;
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-  color: var(--g60);
-}
-.fc-txt-hint {
-  margin: var(--sp-2) 0 0;
-  font-size: var(--fs-sm);
-  color: var(--g60);
+/* 그림 없는 낱말: 같은 칸에 보르티 */
+.fc-pic-none .emoji {
+  width: auto;
+  height: 62%;
+  aspect-ratio: 1;
 }
 
 /* U6: 세션 카드는 머리 막대와 아래 고정 막대 사이를 꽉 채운다. 낱말은 아래쪽(엄지 닿는 곳) */
@@ -182,24 +151,23 @@
 .ss-flip .sd-stage > .fc {
   min-height: 0;
 }
-.ss-flip .fc-pic {
-  position: relative;
-  aspect-ratio: auto;
-  flex: 1 1 0;
-  min-height: 140px;
-  background: #fff; /* 그림은 흰 바탕이라 칸이 길어져도 위아래 회색 띠가 안 보이게 */
-}
-.ss-flip .fc-pic img {
-  position: absolute;
-  inset: 0;
-}
-.ss-flip .fc-txt {
+/* 소개 카드도 뒤집기 카드와 같은 틀(12-08: 전에는 내용 높이를 따라 카드 크기가 장마다 달랐다) */
+.ss-flip > .fc.intro {
   flex: 1 1 0;
   min-height: 0;
 }
 
+/* 글 칸: 그림 아래 남은 높이 전부. 안쪽 상자를 위아래 auto 여백으로 가운데 두면, 넘칠 때는 여백이 0 이 되어 아래로만 넘친다(맞춤 단계가 잴 수 있게) */
 .fc-body {
-  padding: var(--sp-4) 0 var(--sp-3);
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--sp-4) var(--sp-5) var(--sp-3);
+}
+.fc-body-in {
+  margin-block: auto;
   display: grid;
   gap: var(--sp-2);
 }
@@ -705,11 +673,6 @@ body:has(main.ss-page), body:has(main.practice-page), body:has(main.q-page) { ba
 .ss-bar { background: linear-gradient(rgba(243, 244, 249, 0), var(--bg) 28%); border-top: 0; }
 /* 카드 = 말해보카 흰 카드(모서리 22, 옅은 그림자). 겹친 카드도 같은 모양 */
 .fc, .sd-stage.stack > .fc { border: 0; border-radius: var(--card-r); box-shadow: var(--card-shadow); }
-.fc-body, .fc-txt { padding-inline: var(--sp-5); }
-.fc-pic, .ss-flip .fc-pic { background: #fff; }
-/* 빈 곳 줄이기: 그림 없는 카드는 낱말과 예문을 카드 가운데로(D2 는 아래로 몰아 위 절반이 비었다) */
-.fc-txt { justify-content: center; align-items: center; text-align: center; }
-.fc-txt .fc-row { justify-content: center; }
 .fc-stp { border-radius: 14px; }
 /* 문제 카드 */
 .pcard { border: 0; border-radius: var(--card-r); box-shadow: var(--card-shadow); padding: var(--sp-5); min-height: 200px; align-content: center; }
@@ -725,22 +688,16 @@ body:has(main.ss-page), body:has(main.practice-page), body:has(main.q-page) { ba
 .ss-end .k-card, .ss-expr { border-radius: var(--card-r); }
 .ss-expr { padding: var(--sp-5); box-shadow: var(--card-shadow); }
 mark.hit { background: var(--hl-bg); color: var(--hl); }
-.fc-txt-pic { align-self: center; margin-bottom: var(--sp-2); }
-/* 그림 카드: 그림은 정사각으로 채우고(위아래 흰 띠 없앰), 낱말과 예문은 남은 칸 가운데 */
-.ss-flip .fc-pic { flex: 0 1 auto; aspect-ratio: 1 / 1; min-height: 140px; }
-.ss-flip .fc-pic img { object-fit: cover; }
-.ss-flip .fc-pic + .fc-body { flex: 1 1 auto; align-content: center; }
-.fc-txt-pic { width: min(180px, 46%); height: auto; }
-/* 12-07: 글 카드가 카드보다 길면 한 단계씩 줄인다(SwipeDeck useFitHeight, 단계는 쌓인다 t1 t2 t3). 1 보르티, 안내 숨김 · 2 글씨 작게 · 3 위부터, 예문 3줄 */
-.fc-txt.t1 .fc-txt-pic, .fc-txt.t1 .fc-txt-hint { display: none; }
-.fc-txt.t2 .fc-word { font-size: var(--fs-h1); }
-.fc-txt.t2 .fc-mean { font-size: var(--fs-h3); }
-.fc-txt.t2 .fc-txt-ex { margin-top: 0; font-size: var(--fs-body); }
-/* 3단계도 넘치면(작은 폰 + 큰 글씨 + 긴 표현) 예문 번역을 빼고, 남는 끝은 글자를 반으로 자르지 않게 흐리게 */
-.fc-txt.t3 { justify-content: flex-start; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
-.fc-txt.t3 .fc-txt-ko { display: none; }
-.fc-txt.t3 .fc-word { font-size: var(--fs-h2); }
-.fc-txt.t3 .fc-txt-ex { flex-shrink: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* 글 칸 맞춤(SwipeDeck useFitHeight, 단계는 쌓인다 t1 t2 t3). 그림 칸과 카드 크기는 건드리지 않는다.
+   1 글씨 한 단계 작게 · 2 예문 번역, 문법, 합성어 풀이 숨김(단어 상세에 있음) · 3 위부터 채우고 예문 두 줄, 남는 끝은 흐리게 */
+.fc-body.t1 .fc-word { font-size: var(--fs-h1); }
+.fc-body.t1 .fc-mean { font-size: var(--fs-h3); }
+.fc-body.t1 .fc-ex { font-size: var(--fs-sm); line-height: 1.45; }
+.fc-body.t2 .fc-ex .ko, .fc-body.t2 .fc-gram, .fc-body.t2 .fc-parts { display: none; }
+.fc-body.t3 .fc-body-in { margin-block: 0 auto; }
+.fc-body.t3 .fc-word { font-size: calc(var(--fs-h1) * .84); }
+.fc-body.t3 { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent); }
+.fc-body.t3 .fc-ex > span:first-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* 자동 듣기 카드(12-07): 전에는 글 칸이 0 으로 접혀 낱말 위가 잘렸다. 넘겨 보기 카드처럼 남은 높이를 채우고 길면 글 카드 맞춤이 줄인다.
    아래 고정 막대(진행 수, 간격, 멈춤)가 세션 막대보다 40px 쯤 높아 그만큼 더 비운다 */
 .ss-flip .ap { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding-bottom: 40px; }

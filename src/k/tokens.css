@@ -42,6 +42,8 @@
   /* M1 말해보카 부품 값 */
   --card-r: 22px; --card-shadow: 0 2px 10px rgba(80, 70, 160, .07);
   --btn-3d: #4F40C2; --btn-soft-3d: #C9C1F9;
+  /* 큰 단추 높이 하나(12-08): 「뜻 보기」, 「다시/알아요」, 「다음」이 단계마다 52, 64 로 달랐다 */
+  --btn-lg-h: 56px;
   --q-bg: linear-gradient(#CFE4FB, #E6F0FC 55%, #F3F4F9);
   --q-prog: #4C8DF6;
   --iv: #0E7A6E; --iv-late: #B54A12; --hl-bg: #D6F5EF; --hl: #0E7A6E;

@@ -197,51 +197,37 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
     </p>
   )
   const mean = back && <p className="fc-mean">{word.gloss_ko ?? T.meaningPending}</p>
-  const txtRef = useRef<HTMLDivElement>(null)
-  const tight = useFitHeight(txtRef, `${word.id}|${back ? 1 : 0}|${prefs.showGram ? 1 : 0}`)
-  if (!pic) {
-    // 글 카드(v14 U8): 낱말 · 예문이 주인공 · 합성어 풀이
-    return (
-      <>
-        <div className={'fc-txt' + (tight >= 1 ? ' t1' : '') + (tight >= 2 ? ' t2' : '') + (tight >= 3 ? ' t3' : '')} ref={txtRef}>
-          {/* M1: 그림 없는 낱말은 보르티가 그림 자리에(말해보카 카드처럼 위 그림 + 아래 낱말, 빈 곳 줄이기) */}
-          <Emoji name={back ? 'happy' : 'think'} size={132} className="fc-txt-pic" />
-          <CardWord word={word} fit />
-          {mean}
-          {word.example_de && (
-            <p className="fc-txt-ex" lang="de">
-              <Example de={word.example_de} lemma={word.lemma} hit={word.example_hit} />
-            </p>
-          )}
-          {back && word.example_ko && <p className="fc-txt-ko">{word.example_ko}</p>}
-          {!back && <p className="fc-txt-hint">{T.recallHint}</p>}
-        </div>
-        <div className="fc-body">
-          <PartsLine parts={word.parts} />
-          {back && prefs.showGram && <GramLine word={word} className="gm-line fc-gram" />}
-          {meta}
-        </div>
-      </>
-    )
-  }
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const tight = useFitHeight(bodyRef, `${word.id}|${back ? 1 : 0}|${prefs.showGram ? 1 : 0}|${pic ? 1 : 0}`)
+  // 12-08 카드 틀 하나: 그림이 있든 없든, 앞이든 뒤든, 소개 카드든 같은 짜임 = 4:3 그림 칸(줄지 않음) + 글 칸(남은 높이).
+  // 글이 칸보다 길면 글 칸만 한 단계씩 줄인다(t1 글씨 작게 · t2 번역, 문법, 풀이 숨김 · t3 예문 두 줄과 흐림). 그림 칸과 카드 크기는 그대로
   return (
     <>
-      <CardPicture word={word} onBroken={() => setBroken(true)} />
-      <div className="fc-body">
-        {/* 낱말은 한 줄 전체(v13 U1: ▶·칩이 같은 줄에 있어 글자 칸이 2/3뿐이었다) */}
-        <CardWord word={word} className={back ? 'sm' : ''} fit />
-        {mean}
-        {back && <PartsLine parts={word.parts} />}
-        {back && prefs.showGram && <GramLine word={word} className="gm-line fc-gram" />}
-        {word.example_de && (
-          <p className="fc-ex">
-            <span lang="de">
-              <Example de={word.example_de} lemma={word.lemma} hit={word.example_hit} />
-            </span>
-            {back && word.example_ko && <span className="ko">{word.example_ko}</span>}
-          </p>
-        )}
-        {meta}
+      {pic ? (
+        <CardPicture word={word} onBroken={() => setBroken(true)} />
+      ) : (
+        <div className="fc-pic fc-pic-none" aria-hidden="true">
+          {/* 그림 없는 낱말은 보르티가 그림 자리에 */}
+          <Emoji name={back ? 'happy' : 'think'} size={132} />
+        </div>
+      )}
+      <div className={'fc-body' + (tight >= 1 ? ' t1' : '') + (tight >= 2 ? ' t2' : '') + (tight >= 3 ? ' t3' : '')} ref={bodyRef}>
+        <div className="fc-body-in">
+          {/* 낱말은 한 줄 전체(v13 U1: ▶·칩이 같은 줄에 있어 글자 칸이 2/3뿐이었다) */}
+          <CardWord word={word} className={back ? 'sm' : ''} fit />
+          {mean}
+          {back && <PartsLine parts={word.parts} />}
+          {back && prefs.showGram && <GramLine word={word} className="gm-line fc-gram" />}
+          {word.example_de && (
+            <p className="fc-ex">
+              <span lang={word.lang ?? 'de'}>
+                <Example de={word.example_de} lemma={word.lemma} hit={word.example_hit} />
+              </span>
+              {back && word.example_ko && <span className="ko">{word.example_ko}</span>}
+            </p>
+          )}
+          {meta}
+        </div>
       </div>
     </>
   )

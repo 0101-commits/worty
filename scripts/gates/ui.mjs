@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { measureA11y } from './a11y.mjs'
+import { measureButtons, measureCard } from './frame.mjs'
 
 // 빌려 쓸 playwright 가 든 폴더의 package.json(PC 마다 다르다: GATE_PLAYWRIGHT 로 바꾼다)
 const { chromium } = createRequire(process.env.GATE_PLAYWRIGHT || 'C:/Users/cgpar/economic-site/package.json')('playwright')
@@ -20,7 +21,9 @@ const VITE = join(ROOT, 'node_modules/vite/bin/vite.js')
 
 const ROUTES = ['/onboarding', '/today', '/session', '/session?more=1', '/deck', '/practice?mode=cloze&scope=week&n=10', '/practice?mode=match&scope=week&n=10', '/practice?mode=meaning&scope=all&n=10', '/practice?mode=meaning_rev&scope=all&n=10', '/words', '/word/w004', '/stats', '/inbox', '/settings', '/setup', '/drill?scope=week&n=10', '/artikel', '/changes', '/words?add=Ermittlung&url=https%3A%2F%2Fwww.dw.com%2Fde%2Fx', '/read', '/article/1', '/expressions',
   // v15: 영어 화면. 접두 en: = 기기 언어를 영어로, en0: = 영어 단어 0개(첫 사용 빈 화면). 언어는 localStorage 라 gate 가 설정하고 다시 불러온다. 꼭 맨 뒤(다시 불러오면 목업 상태가 처음으로 돌아감)
-  'en:/today', 'en0:/today', 'en:/words', 'en:/session', 'en:/practice?mode=meaning&scope=all&n=10', 'en:/read', 'en:/expressions', 'en:/stats', 'en:/settings', 'en:/word/e005']
+  'en:/today', 'en0:/today', 'en:/words', 'en:/session', 'en:/practice?mode=meaning&scope=all&n=10', 'en:/read', 'en:/expressions', 'en:/stats', 'en:/settings', 'en:/word/e005',
+  // 12-08: 이 기기 알림 꺼짐 배너(알림 받기, 닫기)와 처음 묻는 시트(알림 받기, 나중에). 목업은 알림을 안 그리므로 localStorage 'worty.mock.push' 로 띄운다
+  'push:/today', 'pushdenied:/today', 'pushsheet:/today']
 const VIEWPORTS = [
   { name: '390', width: 390, height: 844 },
   { name: '1280', width: 1280, height: 800 },
@@ -51,7 +54,7 @@ async function checkA11y(page, tag) {
  * 세션 한 단계를 알맞게 조작한다: 소개 → 다음 · 뒤집기 → O(→ 키) · 고르기·관사 → 첫 보기 · 쓰기 → 틀린 답 · 짝 → 차례로 맞춤.
  * 단계 꼴마다 첫 화면을 찍는다. 조작한 단계 꼴(없으면 null)을 돌려준다
  */
-async function playStep(page, seen, shot) {
+async function playStep(page, seen, shot, frames) {
   const main = page.locator('main[data-step]')
   if (!(await main.count())) return null
   const kind = await main.getAttribute('data-step')
@@ -63,6 +66,7 @@ async function playStep(page, seen, shot) {
   }
   if (await page.getByTestId('intro').count()) {
     seen.add('intro')
+    if (frames) frames.push(await page.evaluate(measureCard))
     await snap('intro')
     await page.locator('.ss-bar').getByRole('button', { name: '다음' }).click()
     await sleep(150)
@@ -79,6 +83,13 @@ async function playStep(page, seen, shot) {
     return kind
   }
   if (kind === 'flip') {
+    if (frames) {
+      // 앞면 → 탭으로 뒤집어 뒷면도 잰다(카드 틀과 그림 칸은 앞뒤가 같아야 한다)
+      frames.push(await page.evaluate(measureCard))
+      await page.getByTestId('deck-top').click({ position: { x: 60, y: 30 } })
+      await sleep(250)
+      frames.push(await page.evaluate(measureCard))
+    }
     await page.keyboard.press('ArrowRight')
     await sleep(450)
     return kind
@@ -113,6 +124,23 @@ async function playStep(page, seen, shot) {
   await page.locator('.q-next').getByRole('button', { name: '다음' }).click()
   await sleep(150)
   return kind
+}
+
+/**
+ * 12-08 카드 틀: 뒤집기(앞뒤) · 소개 카드가 모두 같은 바깥 상자와 같은 그림 칸(4:3)인지, 글이 잘린 채 남지 않았는지.
+ * 전에는 그림 칸이 글 길이에 따라 줄어 비율이 1.1~2.5 로 흔들리고, 소개 카드는 내용 높이를 따라 장마다 크기가 달랐다
+ */
+function checkFrames(frames, name, table) {
+  const list = frames.filter(Boolean)
+  const key = (f) => `${f.card.w}x${f.card.h} 그림 ${f.pic?.w}x${f.pic?.h}`
+  const kinds = [...new Set(list.map(key))]
+  const ratioBad = list.filter((f) => !f.pic || Math.abs(f.pic.w / f.pic.h - 4 / 3) > 0.02).map((f) => `${f.word} ${f.pic?.w}x${f.pic?.h}`)
+  const clipped = list.filter((f) => f.clipped).map((f) => f.word + (f.back ? '(뒤)' : ''))
+  const intro = list.filter((f) => f.intro).length
+  const back = list.filter((f) => f.back && !f.intro).length
+  const ok = list.length >= 6 && intro > 0 && back > 0 && kinds.length === 1 && !ratioBad.length && !clipped.length
+  if (!ok) fail(`${name}: 잰 카드 ${list.length}(소개 ${intro}, 뒷면 ${back}) · 틀 ${kinds.length}종 ${kinds.slice(0, 4).join(' / ')} · 4:3 아님 ${ratioBad.slice(0, 4).join(', ')} · 잘림 ${clipped.slice(0, 4).join(', ')}`)
+  table.push({ route: name, vp: name.split(' ').pop(), light: ok ? 'ok' : 'FAIL', dark: '-', sw: `${list.length}장 · ${kinds.join(' / ')}` })
 }
 
 // 1) 목업 빌드(환경 변수는 셸 문법 대신 env 로 넘긴다)
@@ -169,6 +197,12 @@ try {
       for (const route of ROUTES) {
         errors = []
         const langSpec = /^(en0?):(.+)$/.exec(route)
+        const pushSpec = /^(push|pushdenied|pushsheet):(.+)$/.exec(route)
+        if (pushSpec) {
+          await page.goto(BASE, { waitUntil: 'networkidle' })
+          await page.evaluate((k) => localStorage.setItem('worty.mock.push', k === 'push' ? 'banner' : k === 'pushdenied' ? 'denied' : 'sheet'), pushSpec[1])
+          await page.reload({ waitUntil: 'networkidle' })
+        }
         if (langSpec) {
           await page.goto(BASE, { waitUntil: 'networkidle' })
           await page.evaluate((k) => {
@@ -177,7 +211,7 @@ try {
           }, langSpec[1])
           await page.reload({ waitUntil: 'networkidle' })
         }
-        await page.goto(BASE + '#' + (langSpec ? langSpec[2] : route), { waitUntil: 'networkidle' })
+        await page.goto(BASE + '#' + (langSpec ? langSpec[2] : pushSpec ? pushSpec[2] : route), { waitUntil: 'networkidle' })
         await page.waitForSelector('main.page')
         await sleep(1000) // 목업 지연 120ms + 숫자 굴림 0.8s
         const m = await page.evaluate(() => {
@@ -215,6 +249,15 @@ try {
         if (errors.length) problems.push('콘솔 오류 ' + errors.join(' | '))
         if (m.smallInputs.length) problems.push('16px 미만 입력칸 ' + m.smallInputs.join(' | '))
         if (m.brokenEmoji.length) problems.push('안 그려진 이모티콘 ' + m.brokenEmoji.join(' | '))
+        // 12-08: 나란한 단추는 크기가 같아야 한다(알림 받기 · 닫기가 달랐다)
+        const btnBad = await page.evaluate(measureButtons)
+        if (btnBad.length) problems.push('나란한 단추 크기 다름 ' + btnBad.slice(0, 6).join(' | '))
+        if (pushSpec) {
+          // 배너는 「알림 받기」 + 「닫기」 두 단추(막힘이면 닫기 하나), 시트는 「알림 받기」 + 「나중에」
+          const want = { push: ['.push-banner', 2], pushdenied: ['.push-banner', 1], pushsheet: ['.push-ask', 2] }[pushSpec[1]]
+          const n = await page.locator(want[0] + ' .k-btn').count()
+          if (n !== want[1]) problems.push(`알림 묻기 단추 ${n}개(기대 ${want[1]})`)
+        }
         if (langSpec) {
           // 영어 화면 내용 검사: 언어 고르기에서 영어가 골라져 있고, 독일어 전용(관사 색 · 오늘의 기사)이 없다
           const en = await page.evaluate(() => ({
@@ -234,15 +277,16 @@ try {
         }
         problems.forEach((p) => fail(`${tag}: ${p}`))
         if (vp.name === '390' && scheme === 'light') await checkA11y(page, route)
-        await page.screenshot({ path: join(SHOTS, `${(langSpec ? route : route.slice(1)).replace(/\W+/g, '_')}-${vp.name}-${scheme}.png`), fullPage: true })
+        await page.screenshot({ path: join(SHOTS, `${(langSpec || pushSpec ? route : route.slice(1)).replace(/\W+/g, '_')}-${vp.name}-${scheme}.png`), fullPage: true })
         let row = table.find((t) => t.route === route && t.vp === vp.name)
         if (!row) table.push((row = { route, vp: vp.name, light: '', dark: '', sw: '' }))
         row[scheme] = problems.length ? 'FAIL' : 'ok'
         row.sw = `${m.sw}/${m.cw}` + (m.emoji ? ` · 보르티 ${m.emoji}` : '')
-        if (langSpec) {
+        if (langSpec || pushSpec) {
           await page.evaluate(() => {
             localStorage.removeItem('worty.lang')
             localStorage.removeItem('worty.mock.en0')
+            localStorage.removeItem('worty.mock.push')
           })
           await page.reload({ waitUntil: 'networkidle' })
         }
@@ -429,9 +473,11 @@ try {
         // 끝까지: 단계마다 알맞은 조작 → 「오늘 몫 끝」(O · X · +10개 · 기록)
         const seen = new Set()
         const shot = new Set()
+        const frames = []
         for (let i = 0; i < 150 && !(await page.getByText('오늘 몫 끝').count()); i++) {
-          if (!(await playStep(page, seen, shot))) await sleep(200)
+          if (!(await playStep(page, seen, shot, frames))) await sleep(200)
         }
+        checkFrames(frames, '세션 카드 틀 390x844', table)
         await sleep(300)
         const done = await page.getByText('오늘 몫 끝').count()
         const oxLine = await page.locator('.ss-cards').count() // 판 4 과제 19: 맞힘, 틀림, 본 단어 수 카드
@@ -540,6 +586,30 @@ try {
       }
       await ctx.close()
     }
+  }
+
+  // 12-08 카드 틀(좁은 높이): 사파리 주소창이 있는 아이폰 13(390x664) + 모든 낱말에 그림 + 큰 글씨, 문법 줄 — 긴 낱말에서도 카드 · 그림 칸이 그대로인지
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, locale: 'ko-KR' })
+    await ctx.addInitScript(() => {
+      localStorage.setItem('worty.mock.img', 'all')
+      localStorage.setItem('worty.studyPrefs', JSON.stringify({ hideMeaning: false, bigText: true, autoPlay: false, gap: 1, rate: 1, showGram: true, quizSound: false }))
+    })
+    const page = await ctx.newPage()
+    const errors = []
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+    page.on('pageerror', (e) => errors.push(String(e)))
+    await page.goto(BASE + '#/session', { waitUntil: 'networkidle' })
+    await page.waitForSelector('main[data-step]')
+    const frames = []
+    const noShot = { has: () => true, add: () => undefined }
+    for (let i = 0; i < 60 && !(await page.getByText('오늘 몫 끝').count()); i++) {
+      if (!(await playStep(page, new Set(), noShot, frames))) await sleep(200)
+    }
+    await page.screenshot({ path: join(SHOTS, 'session-frame-664.png') })
+    checkFrames(frames, '세션 카드 틀 그림, 큰 글씨 390x664', table)
+    if (errors.length) fail('세션 카드 틀 390x664: 콘솔 오류 ' + errors.join(' | '))
+    await ctx.close()
   }
 
   // 폰 흉내(터치·확대 막기): 손가락 하나로 밀면 채점되고, 화면 배율은 1 그대로

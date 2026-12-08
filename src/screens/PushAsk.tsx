@@ -30,7 +30,16 @@ export default function PushAsk() {
   const [sheet, setSheet] = useState(false)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    if (MOCK || !pushSupported()) return
+    // 목업 점검(게이트 전용): localStorage 'worty.mock.push' = banner | denied | sheet 이면 알림 꺼진 기기처럼 띄운다
+    if (MOCK) {
+      const m = get('worty.mock.push')
+      if (m === 'banner' || m === 'denied' || m === 'sheet') {
+        setOff(true)
+        setSheet(m === 'sheet')
+      }
+      return
+    }
+    if (!pushSupported()) return
     pushSync().then(
       (on) => {
         if (on) return
@@ -41,7 +50,8 @@ export default function PushAsk() {
     )
   }, [])
   if (!off) return null
-  const denied = Notification.permission === 'denied'
+  // 목업은 브라우저 권한 대신 스위치를 따른다(헤드리스 브라우저는 늘 denied 라 「알림 받기」 단추를 못 본다)
+  const denied = MOCK ? get('worty.mock.push') === 'denied' : Notification.permission === 'denied'
   const hidden = Number(get(HIDE_UNTIL) ?? 0) > Date.now()
 
   const turnOn = async () => {
@@ -72,7 +82,7 @@ export default function PushAsk() {
       {!sheet && !hidden && (
         <div className="push-banner" role="status">
           <p>{denied ? '이 기기는 알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요.' : '이 기기는 알림이 꺼져 있어요'}</p>
-          <div className="row-g">
+          <div className="k-btns">
             {!denied && (
               <Button size="small" loading={busy} onClick={turnOn}>
                 알림 받기
@@ -88,7 +98,7 @@ export default function PushAsk() {
         <div className="push-ask">
           <Emoji name="mail" size={88} className="hero" />
           <p className="sub">이 기기로 알림이 와요. 설정에서 언제든 끌 수 있어요.</p>
-          <div className="push-ask-btns">
+          <div className="k-btns push-ask-btns">
             <Button size="large" loading={busy} onClick={turnOn}>
               알림 받기
             </Button>

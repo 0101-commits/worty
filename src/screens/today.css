@@ -209,9 +209,14 @@
   border-bottom: 1px solid var(--g10);
 }
 .push-banner p {
+  flex: 1 1 100%;
   margin: 0;
   font-weight: 600;
   font-size: var(--fs-sm);
+}
+/* 12-08: 글 한 줄 + 단추 줄(같은 크기 반반). 전에는 단추가 글자 폭대로라 「알림 받기」와 「닫기」 크기가 달랐다 */
+.push-banner .k-btns {
+  flex: 1 1 100%;
 }
 .push-ask {
   display: grid;
@@ -224,9 +229,6 @@
   margin: 0;
 }
 .push-ask-btns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
   width: 100%;
 }
 

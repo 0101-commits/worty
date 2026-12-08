@@ -1122,5 +1122,5 @@ summary {
 .st-opt.on { border-color: var(--p50); background: var(--p5); color: var(--p70); }
 .st-gear { color: var(--g70); }
 /* 글자 크게(카드, 문제) */
-.big-text .fc-mean, .big-text .pde, .big-text .pline, .big-text .fc-txt-ex { font-size: 1.15em; }
+.big-text .fc-mean, .big-text .pde, .big-text .pline, .big-text .fc-ex { font-size: 1.15em; }
 .big-text .wd-w, .big-text .wd-m { font-size: 1.1em; }

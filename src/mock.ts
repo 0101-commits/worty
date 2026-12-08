@@ -102,6 +102,14 @@ export const MOCK_GRAM: Record<string, { gram: NonNullable<Word['gram']>; forms:
   "Entscheidung": { gram: {"k":"n","gen":"Entscheidung"}, forms: "|entscheidungen|" },
 }
 
+// 그림 있는 카드 점검(게이트 전용): localStorage 'worty.mock.img' = all 이면 모든 독일어 낱말에 그림(없는 것은 _default.webp, 640x480)
+const allImages = (() => {
+  try {
+    return localStorage.getItem('worty.mock.img') === 'all'
+  } catch {
+    return false
+  }
+})()
 const words: Word[] = SEED.map(([lemma, pos, gender, plural, ipa, ko, en, de, deKo, level], i) => ({
   id: `w${String(i + 1).padStart(3, '0')}`,
   lang: 'de' as const,
@@ -116,7 +124,7 @@ const words: Word[] = SEED.map(([lemma, pos, gender, plural, ipa, ko, en, de, de
   example_de: de,
   example_ko: deKo,
   example_hit: null,
-  image: i >= 1 && i <= 4, // public/mascot 에 있는 4장만(api.ts imgSrc). 없는 그림은 404 콘솔 오류
+  image: allImages || (i >= 1 && i <= 4), // public/mascot 에 있는 4장만(api.ts imgSrc). 없는 그림은 404 콘솔 오류
   seq: i + 1,
   ...(lemma === 'allerdings' ? { parts: [{ p: 'all', ko: '모든' }, { p: 'er' }, { p: 'dings', ko: '것' }] } : {}),
   ...(lemma === 'Leistungsbilanzüberschuss' ? { parts: [{ p: 'Leistungs', ko: '성과' }, { p: 'bilanz', ko: '수지' }, { p: 'überschuss', ko: '흑자' }] } : {}),

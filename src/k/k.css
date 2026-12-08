@@ -2,23 +2,28 @@
    M1: 둥근 흰 카드(줄 목록도 카드 안), 큰 단추는 아래 그림자 4px 의 입체 단추, 누르는 곳 48px 이상 */
 
 /* 버튼 */
-.k-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); border: 1px solid transparent; border-radius: var(--r-lg); font-weight: 700; cursor: pointer; white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; -webkit-tap-highlight-color: transparent; }
+.k-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); border: 2px solid transparent; border-radius: var(--r-lg); font-weight: 700; cursor: pointer; white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; -webkit-tap-highlight-color: transparent; }
 .k-btn:disabled { cursor: default; opacity: .45; }
 .k-btn-xsmall { min-height: 44px; padding: 0 12px; font-size: var(--fs-xs); border-radius: var(--r-lg); }
 .k-btn-small { min-height: 44px; padding: 0 14px; font-size: var(--fs-sm); }
 .k-btn-medium { min-height: 44px; padding: 0 16px; font-size: var(--fs-sm); }
-.k-btn-large { min-height: 52px; padding: 0 20px; font-size: var(--fs-body); border-radius: var(--r-lg); font-weight: 800; }
+.k-btn-large { min-height: var(--btn-lg-h); padding: 0 20px; font-size: var(--fs-body); border-radius: var(--r-lg); font-weight: 800; }
 .k-wide { width: 100%; }
+/* 12-08 단추 한 몸: 채움 단추든 테두리 단추든 테두리 2px + 아래 입체 턱 4px(턱 자리도 아래 여백으로 차지). 같은 크기 단추를 나란히 두면 보이는 높이가 늘 같다 */
+.k-btn-primary, .k-btn-secondary, .k-btn-tertiary, .k-btn-danger { margin-bottom: 4px; }
 .k-btn-primary { background: var(--p50); color: #fff; box-shadow: 0 4px 0 var(--btn-3d); }
-.k-btn-large.k-btn-primary { margin-bottom: 4px; }
 .k-btn-primary:not(:disabled):hover { background: var(--p60); }
 .k-btn-primary:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--btn-3d); }
-.k-btn-secondary { background: var(--g0); color: var(--p60); border: 2px solid var(--p10); }
-.k-btn-secondary:not(:disabled):active { background: var(--p5); }
-.k-btn-tertiary { background: var(--g0); color: var(--g70); border: 2px solid var(--g10); }
-.k-btn-tertiary:not(:disabled):active { background: var(--g5); }
+.k-btn-secondary { background: var(--g0); color: var(--p60); border-color: var(--p10); box-shadow: 0 4px 0 var(--p10); }
+.k-btn-secondary:not(:disabled):active { background: var(--p5); transform: translateY(2px); box-shadow: 0 2px 0 var(--p10); }
+.k-btn-tertiary { background: var(--g0); color: var(--g70); border-color: var(--g10); box-shadow: 0 4px 0 var(--g10); }
+.k-btn-tertiary:not(:disabled):active { background: var(--g5); transform: translateY(2px); box-shadow: 0 2px 0 var(--g10); }
 .k-btn-text { background: transparent; color: var(--p50); padding-inline: 8px; min-height: 44px; }
-.k-btn-danger { background: var(--bad-50); color: #fff; }
+.k-btn-danger { background: var(--bad-50); color: #fff; box-shadow: 0 4px 0 var(--bad-ink); }
+.k-btn-danger:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--bad-ink); }
+/* 나란한 단추 묶음: 몇 개든 같은 폭(가장 긴 글자 기준), 같은 높이. 혼자면 줄 전체 */
+.k-btns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--sp-2); align-items: start; }
+.k-btns > .k-btn { width: 100%; }
 /* 낱말이 든 단추(「…」 단어장에 넣기): 칸보다 긴 낱말은 여러 줄로(한 줄 고정이면 화면 밖으로 나갔다) */
 .k-btn.k-btn-wrap { white-space: normal; max-width: 100%; padding-block: 10px; text-align: center; }
 .k-btn-wrap .k-btn-label { min-width: 0; overflow-wrap: anywhere; }
@@ -119,7 +124,7 @@
 @keyframes k-fade { from { opacity: 0; } }
 @keyframes k-up { from { transform: translateY(24px); opacity: .6; } }
 .k-ox { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
-.k-ox button { min-height: 64px; border-radius: var(--r-lg); font-size: var(--fs-body); font-weight: 800; letter-spacing: .02em; cursor: pointer; border: 0; margin-bottom: 4px; }
+.k-ox button { min-height: var(--btn-lg-h); border-radius: var(--r-lg); font-size: var(--fs-body); font-weight: 800; letter-spacing: .02em; cursor: pointer; border: 0; margin-bottom: 4px; }
 .k-ox-x { background: var(--p10); color: var(--p60); box-shadow: 0 4px 0 var(--btn-soft-3d); }
 .k-ox-o { background: var(--p50); color: #fff; box-shadow: 0 4px 0 var(--btn-3d); }
 /* 판 4 과제 20(해커스 1차): 카드 아래 글자 단추 「다시」 먹색, 「알아요」 보라 */

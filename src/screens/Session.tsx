@@ -344,7 +344,8 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
         onMenu={single ? () => setMenu(true) : undefined}
         settings={step.kind === 'flip' ? 'card' : 'quiz'}
       />
-      <main className={'page ss-page' + (step.kind === 'flip' ? ' ss-flip' : '')} data-step={step.kind}>
+      {/* 뒤집기 카드와 소개 카드는 같은 틀(ss-flip = 머리 막대와 아래 막대 사이를 꽉 채운 카드 한 장) */}
+      <main className={'page ss-page' + (step.kind === 'flip' || step.intro ? ' ss-flip' : '')} data-step={step.kind}>
         {step.kind === 'flip' ? (
           <SwipeDeck key={stepKey} cards={[{ key: stepKey, item }]} onGrade={gradeFlip} onUndo={undoable ? undo : undefined} />
         ) : (
@@ -386,11 +387,11 @@ function Intro({ item, onDone, onKnown }: { item: DeckItem; onDone: () => void; 
       <div className="fc intro" data-testid="intro">
         <CardFace item={item} back />
       </div>
+      {/* 12-08: 한 줄 두 칸(뒤집기 카드 「다시, 알아요」와 같은 높이) — 두 줄이면 이 단계만 카드가 짧아졌다 */}
       <div className="ss-bar">
-        <div className="ss-bar-in">
+        <div className="ss-bar-in k-btns">
           {fresh && (
             <Button
-              fullWidth
               size="large"
               variant="outlined"
               color="assistive"
@@ -401,10 +402,10 @@ function Intro({ item, onDone, onKnown }: { item: DeckItem; onDone: () => void; 
                 setBusy(false)
               }}
             >
-              이미 아는 낱말이에요
+              {T.alreadyKnown}
             </Button>
           )}
-          <Button fullWidth size="large" onClick={onDone} autoFocus>
+          <Button size="large" onClick={onDone} autoFocus>
             {T.next}
           </Button>
         </div>
