@@ -71,7 +71,7 @@ export function withGroups<T extends DeckItem>(items: T[], on: boolean, counts: 
     if (!on) return { it, head: null }
     const learning = !(it.card.state === 0 && !it.card.introduced_at)
     let head: string | null = null
-    if (learning && i === 0) head = `배우는 중${counts?.learning ? ` ${num(counts.learning)}개` : ''}`
+    if (learning && i === 0) head = `학습 중${counts?.learning ? ` ${num(counts.learning)}개` : ''}`
     if (!learning) {
       if (fresh === 0) head = `다음 30일에 배울 단어 ${num(next30)}개`
       else if (fresh === next30) head = `1년 안에 배울 단어 ${num(next365 - next30)}개`

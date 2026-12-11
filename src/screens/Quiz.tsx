@@ -306,7 +306,7 @@ export function WriteView({ q, onAnswer, onNext }: ViewProps<WriteQ>) {
           </Button>
         ) : (
           <>
-            <Verdict ok={done} word={w} note={form ? `${form}은 활용형이에요. 기본형은 ${w.lemma}` : null} why={whyLine(w)} />
+            <Verdict ok={done} word={w} note={form ? `${form}: 활용형이에요. 기본형은 ${w.lemma}` : null} why={whyLine(w)} />
             {w.example_de && (
               <div className="pgloss">
                 <p className="small" lang="de">

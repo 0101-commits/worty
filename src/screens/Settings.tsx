@@ -34,7 +34,7 @@ export function useTestNotification() {
         const partial =
           (!r.discord.ok && r.discord.error !== 'no_webhook' && r.discord.error !== 'off') || (!r.push.ok && r.push.error !== 'no_subscription')
         toast(channelsText({ discord: r.discord, push: r.push }), !r.ok ? 'negative' : partial ? 'cautionary' : 'positive')
-      } else toast(`보내기 실패, ${r.error ?? r.status ?? ''}`, 'negative')
+      } else toast(`보내지 못했어요, ${r.error ?? r.status ?? ''}`, 'negative')
     } catch (e) {
       toast(errorText(e), 'negative')
     } finally {
@@ -48,13 +48,13 @@ type SheetKey = 'devices' | 'key' | 'qr' | 'perday' | 'level' | 'evening' | 'evm
 const SHEET_TITLE: Record<SheetKey, string> = {
   devices: '알림 받는 기기',
   key: '앱키',
-  qr: 'QR 로 다른 기기 들어오기',
+  qr: 'QR로 다른 기기 연결하기',
   perday: '하루 새 단어',
   level: '레벨',
   evening: '저녁 알림 21:00',
-  evmin: '저녁 알림 최소 남은 카드',
+  evmin: '저녁 알림 기준(남은 카드)',
 }
-const EVENING_LABEL: Record<Settings['evening_mode'], string> = { none_today: '오늘 0장일 때만', any_left: '오늘 몫 남으면' }
+const EVENING_LABEL: Record<Settings['evening_mode'], string> = { none_today: '한 장도 안 했을 때만', any_left: '오늘 카드 남으면' }
 
 /** 설정 한 줄(D2 iOS 묶음 목록): 이름 · (회색 설명) · 오른쪽 회색 값 · ›. onClick 이면 시트, href 면 다른 화면 */
 function NavRow({ label, value, meta, onClick, href }: { label: string; value?: ReactNode; meta?: ReactNode; onClick?: () => void; href?: string }) {
@@ -124,7 +124,7 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
           {!MOCK && <PushRow discordOn={settings.discord_on} onDiscordOff={() => onChange({ discord_on: false })} onToggle={() => setDevTick((n) => n + 1)} />}
           <NavRow label="알림 받는 기기" value={devices.data !== undefined ? `${devices.data}대` : ''} onClick={() => setSheet('devices')} />
           <NavRow label="앱키" value={<span className="num">{keyValue}</span>} onClick={() => setSheet('key')} />
-          <NavRow label="QR 로 다른 기기 들어오기" onClick={() => setSheet('qr')} />
+          <NavRow label="QR로 다른 기기 연결하기" onClick={() => setSheet('qr')} />
           <NavRow label="디스코드 연결" href="/setup" />
         </ul>
 
@@ -136,9 +136,9 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
 
         <h3 className="k-group-title">알림</h3>
         <ul className="k-list">
-          <ValueRow label="아침 카드" value={<span className="num">07:30</span>} />
+          <ValueRow label="아침 알림" value={<span className="num">07:30</span>} />
           <NavRow label="저녁 알림 21:00" value={EVENING_LABEL[settings.evening_mode]} onClick={() => setSheet('evening')} />
-          <NavRow label="저녁 알림 최소 남은 카드" value={<span className="num">{settings.evening_min}장</span>} onClick={() => setSheet('evmin')} />
+          <NavRow label="저녁 알림 기준(남은 카드)" value={<span className="num">{settings.evening_min}장</span>} onClick={() => setSheet('evmin')} />
           <li className="k-row st-row">
             <span className="k-row-main">
               <span>휴가 모드</span>
@@ -170,7 +170,7 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
           </li>
           <li>
             <button type="button" className="k-row st-row" disabled={test.busy} aria-busy={test.busy || undefined} onClick={test.run}>
-              <span className="k-row-main">시험 통</span>
+              <span className="k-row-main">시험 알림 보내기</span>
               <span className="k-row-end">
                 디스코드, 기기
                 {test.busy ? <span className="k-spin" aria-hidden /> : <IconSend size={20} aria-hidden />}
@@ -181,8 +181,8 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
 
         <h3 className="k-group-title">자료</h3>
         <ul className="k-list">
-          <NavRow label="고친 카드" href="/changes" />
-          {waiting > 0 && <NavRow label="그림 고르기" value={<span className="num">{waiting}</span>} href="/image-review" />}
+          <NavRow label="자동 점검으로 고친 카드" href="/changes" />
+          {waiting > 0 && <NavRow label="그림 확인" value={<span className="num">{waiting}</span>} href="/image-review" />}
           <ValueRow label="그림 있는 단어" value={<span className="num">{counts.data ? `${num(counts.data.images)} / ${num(counts.data.total_words)}` : '…'}</span>} />
         </ul>
 
@@ -206,7 +206,7 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
         )}
         {sheet === 'level' && (
           <>
-            <p className="st-note">{lang === 'en' ? '고른 레벨까지의 단어가 나와요. 여기서 넣은 단어는 레벨과 상관없이 나와요' : LEVEL_HINT}</p>
+            <p className="st-note">{lang === 'en' ? '고른 레벨까지의 단어가 나와요. 직접 추가한 단어는 레벨과 상관없이 나와요' : LEVEL_HINT}</p>
             <ul className="k-list" role="radiogroup" aria-label="레벨">
               {LEVELS.map((lv) => (
                 <li key={lv}>
@@ -241,15 +241,15 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
             </SegmentedControl>
             <p className="st-note">
               {settings.evening_mode === 'none_today'
-                ? `오늘 한 장도 안 했고 오늘 몫이 ${settings.evening_min}장 이상 남았을 때만, 폰 알림에 「1시간 뒤」`
-                : `오늘 몫이 ${settings.evening_min}장 이상 남았으면, 오늘 몫을 다 했으면 안 와요, 폰 알림에 「1시간 뒤」`}
+                ? `오늘 한 장도 안 했고 남은 카드가 ${settings.evening_min}장 이상일 때만 보내요. 기기 알림에서 「1시간 뒤」로 미룰 수 있어요.`
+                : `남은 카드가 ${settings.evening_min}장 이상일 때만 보내요. 다 끝냈으면 오지 않아요. 기기 알림에서 「1시간 뒤」로 미룰 수 있어요.`}
             </p>
           </>
         )}
         {sheet === 'evmin' && (
           <div className="st-sheet-row">
-            <span>저녁 알림 최소 남은 카드</span>
-            <Stepper label="저녁 알림 최소 남은 카드" value={settings.evening_min} min={1} max={30} onChange={(v) => onChange({ evening_min: v })} />
+            <span>저녁 알림 기준(남은 카드)</span>
+            <Stepper label="저녁 알림 기준(남은 카드)" value={settings.evening_min} min={1} max={30} onChange={(v) => onChange({ evening_min: v })} />
           </div>
         )}
       </BottomSheet>
@@ -287,7 +287,7 @@ function PushRow({ discordOn, onDiscordOff, onToggle }: { discordOn: boolean; on
       setOn(next)
       onToggle?.()
       if (next && discordOn) onDiscordOff()
-      toast(next ? (discordOn ? '이 기기로 알림이 와요, 디스코드 알림은 껐어요' : '이 기기로 알림이 와요') : '이 기기 알림을 껐어요', 'positive')
+      toast(next ? (discordOn ? '이 기기로 알림이 와요. 디스코드 알림은 껐어요' : '이 기기로 알림이 와요') : '이 기기 알림을 껐어요', 'positive')
     } catch (e) {
       toast(e instanceof Error && e.message === 'denied' ? '알림 권한을 받지 못했어요' : errorText(e), 'negative')
     } finally {

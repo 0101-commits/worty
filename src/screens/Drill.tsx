@@ -50,7 +50,7 @@ export default function Drill() {
           <section className="empty">
             <Emoji name="think" size={140} />
             <h2>이 범위에는 아직 배운 단어가 없어요</h2>
-            <p>범위를 넓히거나 오늘 몫을 먼저 해 보세요.</p>
+            <p>범위를 넓히거나 오늘 카드를 먼저 해 보세요.</p>
             <Button variant="outlined" color="assistive" onClick={() => navigate('/today')}>
               {T.backToday}
             </Button>
@@ -122,7 +122,7 @@ function Run({ items, onAgain }: { items: DeckItem[]; onAgain: () => void }) {
             {T.x} <b className="num">{again}</b>
           </span>
         </p>
-        <p className="small muted center">{moved ? `X 한 배운 단어 ${moved}개는 내일, 모레 복습에 다시 나와요.` : again ? T.practiceNote : '다 알았어요. 복습 날짜는 그대로예요.'}</p>
+        <p className="small muted center">{moved ? `틀린 단어 ${moved}개는 내일, 모레 복습에 다시 나와요.` : again ? T.practiceNote : '다 알았어요. 복습 날짜는 그대로예요.'}</p>
         <Button fullWidth size="large" onClick={onAgain}>
           한 판 더
         </Button>

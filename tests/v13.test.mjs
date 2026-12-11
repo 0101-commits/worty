@@ -140,12 +140,12 @@ test('L2 쉰 다음 날: 복습은 40장까지(잊어 가는 카드 먼저) · �
 
 import { withGroups } from '../src/wordsFilter.ts';
 
-test('U5 · L5 단어 목록 묶음: 배우는 중 → 다음 30일 → 1년 안 → 그 뒤(거르기 중엔 없음)', () => {
+test('U5 · L5 단어 목록 묶음: 학습 중 → 다음 30일 → 1년 안 → 그 뒤(거르기 중엔 없음)', () => {
   const it = (i, learning) => ({ word: { id: `w${i}` }, card: { state: learning ? 2 : 0, introduced_at: learning ? 'x' : null } });
   const items = [it(0, true), it(1, true), ...Array.from({ length: 400 }, (_, i) => it(2 + i, false))];
   const heads = withGroups(items, true, { weak: 0, week: 0, learning: 2, new_per_day: 1 }).flatMap((x, i) => (x.head ? [[i, x.head]] : []));
   assert.deepEqual(heads, [
-    [0, '배우는 중 2개'],
+    [0, '학습 중 2개'],
     [2, '다음 30일에 배울 단어 30개'],
     [32, '1년 안에 배울 단어 335개'],
     [367, '그 뒤 · 지금 속도로 1년 넘게 걸리는 단어'],

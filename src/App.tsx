@@ -53,7 +53,7 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
       },
       (e) => {
         setJoining(false)
-        setJoinError(e instanceof ApiError && e.code === 'code_expired' ? 'QR 번호가 지났거나 이미 썼어요. 다른 기기에서 QR 을 다시 띄워 주세요.' : errorText(e))
+        setJoinError(e instanceof ApiError && e.code === 'code_expired' ? 'QR 코드 유효 시간이 지났거나 이미 썼어요. 다른 기기에서 QR 코드를 다시 띄워 주세요.' : errorText(e))
         if (!getToken()) setNeedKey(true)
       },
     )
@@ -261,13 +261,13 @@ function KeyEntry({ wrong, joinError, onDone }: { wrong: boolean; joinError?: st
     <main className="page bare landing">
       <header className="landing-head">
         <b className="brand">Worty</b>
-        <span className="sub">독일어 낱말</span>
+        <span className="sub">독일어 단어</span>
       </header>
       <Emoji name="hello" size={88} className="hero" />
       <h1 className="landing-t">하루 7분, 그림으로 외우는 독일어</h1>
       {card && (
         <figure className="preview">
-          <figcaption className="small sub">오늘 카드 미리 보기</figcaption>
+          <figcaption className="small sub">오늘 카드 미리보기</figcaption>
           <img src={card.image} alt="" width={320} height={240} />
           <p className="lemma">
             {art && <span className={'art ' + art}>{art} </span>}
@@ -300,14 +300,14 @@ function KeyEntry({ wrong, joinError, onDone }: { wrong: boolean; joinError?: st
           onChange={(e) => setKey(e.target.value)}
           onBlur={() => setTouched(true)}
         />
-        {shapeBad && <p className="small bad">앱키는 WORTY 로 시작하는 16자예요</p>}
+        {shapeBad && <p className="small bad">앱키는 WORTY로 시작하는 16자예요</p>}
         <Button type="submit" fullWidth size="large" disabled={!key.trim()}>
           들어가기
         </Button>
         <p id="key-help" className="small sub">앱키는 다른 기기의 설정 › 접속과 알림에서 볼 수 있어요</p>
       </form>
       <button type="button" className="textbtn" aria-expanded={qrHelp} onClick={() => setQrHelp((v) => !v)}>
-        QR 로 들어오기
+        QR로 들어오기
       </button>
       {qrHelp && (
         <p className="small sub">

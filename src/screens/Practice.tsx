@@ -18,7 +18,7 @@ import './session.css'
 const MODE_KEYS = Object.keys(MODES) as PracticeMode[]
 const SCOPES: PracticeScope[] = ['today', 'week', 'all', 'wrong']
 const SCOPE_EMPTY: Record<PracticeScope, string> = {
-  today: '오늘 본 단어가 아직 없어요. 오늘 몫을 먼저 하거나 범위를 넓혀 보세요.',
+  today: '오늘 본 단어가 아직 없어요. 오늘 카드를 먼저 하거나 범위를 넓혀 보세요.',
   week: '최근 7일에 본 단어가 없어요.',
   all: '아직 배운 단어가 없어요.',
   wrong: '틀린 단어가 없어요. 다 맞혔거나 아직 연습 전이에요.',
@@ -116,7 +116,7 @@ function Round(props: { mode: PracticeMode; items: DeckItem[]; pool: PoolWord[];
       <section className="empty">
         <Emoji name="think" size={140} />
         <h2>퀴즈를 만들 단어가 없어요</h2>
-        <p>{mode === 'match' && props.items.length > 0 ? '짝은 뜻이 서로 다른 단어가 3개 이상 있어야 해요. 범위를 넓혀 보세요.' : SCOPE_EMPTY[scope]}</p>
+        <p>{mode === 'match' && props.items.length > 0 ? '짝 맞추기는 뜻이 서로 다른 단어가 3개 이상 있어야 해요. 범위를 넓혀 보세요.' : SCOPE_EMPTY[scope]}</p>
         {/* 범위가 비면 넓혀서 바로 시작(v13 U4 — 공부 전 「빈칸」을 누르면 「오늘로」에서 끝나던 막다른 길) */}
         <div className="practice-wider">
           {scope === 'today' && (

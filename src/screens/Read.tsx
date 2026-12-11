@@ -11,7 +11,7 @@ import './read.css'
 
 const minutes = (w: number) => Math.max(2, Math.round(w / 35))
 export function statusText(a: Pick<Article, 'status' | 'quiz_score'>) {
-  return a.status === 'done' ? `끝, O ${a.quiz_score ?? 0}` : a.status === 'opened' ? '읽는 중' : '아직 안 읽음'
+  return a.status === 'done' ? `끝, 퀴즈 ${a.quiz_score ?? 0}개 맞힘` : a.status === 'opened' ? '읽는 중' : '아직 안 읽음'
 }
 
 export default function Read() {
@@ -46,7 +46,7 @@ export default function Read() {
     try {
       const r = await articleApi.more()
       if (r.article) navigate(`/article/${r.article.id}`)
-      else toast(r.reason === 'limit' ? '오늘 「한 편 더」는 다 읽었어요' : '더 읽을 기사가 아직 없어요(17:35 에 더 들어와요)')
+      else toast(r.reason === 'limit' ? '오늘 「한 편 더」는 다 읽었어요' : '더 읽을 기사가 아직 없어요(17:35에 더 들어와요)')
     } catch (e) {
       toast(errorText(e), 'negative')
     } finally {
@@ -79,7 +79,7 @@ export default function Read() {
         {t && !a ? (
           <Card>
             <p className="rd-cap">오늘의 기사</p>
-            <p>평일 11시에 KBS 독일어 기사 한 편이 들어와요.</p>
+            <p>평일 오전 11시에 KBS 독일어 기사 한 편이 들어와요.</p>
           </Card>
         ) : null}
         {a ? (

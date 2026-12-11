@@ -23,7 +23,7 @@ import { DictPanel } from '../Dict.tsx'
 /** 「다음 복습 12/3, 맞음 6, 틀림 1」 — 내부 용어(안정도 · 난이도) 없이 날짜와 맞음 · 틀림 수만 */
 function myRecord(d: WordDetailResponse): string {
   const next = d.card.suspended ? '제외함' : d.card.state === 0 ? '아직 안 봄' : `다음 복습 ${fmtDay(d.card.due)}`
-  return `${next}, 맞음 ${d.ox.o}, 틀림 ${d.ox.x}`
+  return `${next}, 맞힘 ${d.ox.o}, 틀림 ${d.ox.x}`
 }
 
 export default function WordDetail({ id }: { id: string }) {

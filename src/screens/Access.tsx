@@ -48,7 +48,7 @@ export function AppKeyBox() {
   }
   const applyInput = () => {
     const k = normalizeAppKey(input)
-    if (!k) return toast('앱키는 WORTY 로 시작하는 16자예요', 'cautionary')
+    if (!k) return toast('앱키는 WORTY로 시작하는 16자예요', 'cautionary')
     setToken(k)
     location.reload() // 틀렸으면 처음 뜨는 화면으로 돌아간다
   }
@@ -64,8 +64,8 @@ export function AppKeyBox() {
             {mine
               ? '다른 기기에서 처음 뜨는 화면에 이 앱키를 넣으면 들어와요'
               : state.set
-                ? '이 기기는 예전 관리 열쇠로 들어와 있어요. 다른 기기 설정의 앱키를 넣어 주세요.'
-                : '이 기기는 예전 관리 열쇠로 들어와 있어요. 앱키를 만들면 이 기기는 앱키로 바뀌어요.'}
+                ? '이 기기는 예전 방식으로 들어와 있어요. 다른 기기 설정의 앱키를 넣어 주세요.'
+                : '이 기기는 예전 방식으로 들어와 있어요. 앱키를 만들면 이 기기는 앱키로 바뀌어요.'}
           </small>
         </span>
         {mine && (
@@ -125,8 +125,8 @@ export function PairBox() {
   return (
     <div className="kv col">
       <span>
-        QR 로 다른 기기 들어오기
-        <small className="sub">QR 에는 앱키 대신 5분짜리 한 번용 번호만 실려요</small>
+        QR로 다른 기기 연결하기
+        <small className="sub">QR 코드에는 앱키 대신 5분짜리 일회용 번호만 실려요</small>
       </span>
       <PairQR />
     </div>
@@ -158,7 +158,7 @@ export function DeviceList({ refresh }: { refresh: number }) {
     <div className="kv col">
       <span>
         알림 받는 기기 {items.length}대
-        <small className="sub">{items.length ? '알림을 보낼 때마다 기기별로 받아 갔는지 적어요' : '아직 없어요. 아래 「이 기기로 받기」를 켜 주세요.'}</small>
+        <small className="sub">{items.length ? null : '아직 없어요. 아래 「이 기기로 받기」를 켜 주세요.'}</small>
       </span>
       {items.length > 0 && (
         <ul className="devices">
@@ -179,12 +179,12 @@ export function DeviceList({ refresh }: { refresh: number }) {
                   <small className="sub">
                     {oldHost ? `옛 주소로 등록 · ${md(d.added)}` : `${md(d.added)} 등록`}
                     {d.last_ok ? ` · ${isToday(d.last_ok) ? `오늘 ${hm(d.last_ok)}` : md(d.last_ok)} 받아 감` : ' · 아직 받아 간 알림 없음'}
-                    {!ok && d.last_err ? ` · 마지막 실패 ${md(d.last_err)} (${d.last_err.slice(25, 40)})` : ''}
+                    {!ok && d.last_err ? ` · 마지막 실패 ${md(d.last_err)}` : ''}
                   </small>
                 </span>
                 {d.id !== me && (
                   <Button variant="outlined" color="assistive" size="small" onClick={() => drop(d.id)}>
-                    끊기
+                    연결 끊기
                   </Button>
                 )}
               </li>

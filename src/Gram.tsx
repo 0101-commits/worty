@@ -70,7 +70,7 @@ export function GramLine({ word, className = 'gm-line' }: { word: Pick<Word, 'le
   }
   const aux = auxWord(g.aux)
   return (
-    <p className={className} data-gram-line aria-label={`세 기본형 ${g.p3}, ${g.pret}, ${aux} ${g.pp}`}>
+    <p className={className} data-gram-line aria-label={`동사 3기본형 ${g.p3}, ${g.pret}, ${aux} ${g.pp}`}>
       <GramForm form={g.p3} g={g} lemma={word.lemma} />
       {', '}
       <GramForm form={g.pret} g={g} lemma={word.lemma} />

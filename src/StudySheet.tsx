@@ -58,13 +58,13 @@ export function StudySettings({ where, auto = where === 'card' }: { where: 'card
                   <Pick k="rate" label="배속" opts={[0.8, 1, 1.2]} fmt={(v) => `${v.toFixed(1)}x`} />
                 </>
               )}
-              <Row k="showGram" label="세 기본형 보이기" sub="카드 뒷면 동사 세 기본형, 명사 2격" />
+              <Row k="showGram" label="동사 3기본형 보이기" sub="카드 뒷면 동사 3기본형, 명사 2격" />
             </>
           ) : (
             <Row k="quizSound" label="소리" sub="답한 뒤 단어를 읽어 줘요" />
           )}
           <Row k="bigText" label="글자 크게" />
-          <Row k="hideMeaning" label="목록에서 뜻 가리기" sub="단어, 표현 목록의 뜻을 막대로 가려요" />
+          <Row k="hideMeaning" label="목록에서 뜻 가리기" sub="단어, 표현 목록에서 뜻을 가려요" />
         </ul>
       </BottomSheet>
     </>

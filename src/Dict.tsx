@@ -138,7 +138,7 @@ function HitRow({ h, onLink, busy }: { h: DictHit; onLink?: (h: DictHit) => void
       </a>
       {onLink && (
         <button type="button" className="dict-link-btn" disabled={busy} onClick={() => onLink(h)}>
-          이 표제어로 잇기
+          이 단어로 연결하기
         </button>
       )}
     </div>
@@ -185,7 +185,7 @@ function DictPanelBody({ wordId }: { wordId: string }) {
   if (!d.candidates.length) return <p className="dict-empty">사전에 이 단어가 없어요.</p>
   return (
     <div className="dict-cands">
-      <p className="dict-empty">사전 짝이 아직 없어요. 맞는 표제어를 고르면 다음부터 바로 보여요.</p>
+      <p className="dict-empty">아직 사전과 연결되지 않았어요. 맞는 단어를 고르면 다음부터 바로 보여요.</p>
       {d.candidates.map((h) => (
         <HitRow key={h.id} h={h} onLink={link} busy={busy} />
       ))}

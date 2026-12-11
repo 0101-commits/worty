@@ -12,7 +12,7 @@ export default function ImageReview() {
   const r = useAsync(() => api.pendingReview(), [])
   return (
     <>
-      <Top title="그림 고르기" back="/settings" />
+      <Top title="그림 확인" back="/settings" />
       <main className="page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
@@ -29,11 +29,11 @@ export default function ImageReview() {
 /** 판정 꼬리표(scripts/judge-why.mjs) → 읽는 말 */
 function whyText(why: string): string {
   const out: string[] = []
-  if (/알아맞히기✗|객관식/.test(why)) out.push('그림만 보고는 낱말을 못 맞힘')
+  if (/알아맞히기✗|객관식/.test(why)) out.push('그림만 보고는 단어를 못 맞힘')
   if (/핵심 물체✗/.test(why)) out.push('핵심 물체가 안 보임')
   if (/몸✗/.test(why)) out.push('몸 모양이 이상함')
   if (/글자·틀✗/.test(why)) out.push('글자나 틀이 섞임')
-  return out.length ? out.join(', ') : '판정이 정하지 못함'
+  return out.length ? out.join(', ') : '자동 점검이 정하지 못함'
 }
 
 function Reviewer({ first }: { first: PendingReviewItem[] }) {
@@ -82,7 +82,7 @@ function Reviewer({ first }: { first: PendingReviewItem[] }) {
     setBusy(true)
     try {
       await (ok ? api.approvePending(id) : api.rejectPending(id))
-      toast(ok ? `${cur.lemma} 카드에 이 그림을 써요` : `${cur.lemma} 그림은 다시 그릴게요. 세 번 떨어지면 글 카드가 돼요`, 'positive')
+      toast(ok ? `${cur.lemma} 카드에 이 그림을 써요` : `${cur.lemma} 그림은 다시 그릴게요. 세 번 다시 그리게 되면 그림 없는 카드가 돼요`, 'positive')
       setItems((l) => l.filter((x) => x.id !== id))
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) setItems((l) => l.filter((x) => x.id !== id)) // 그사이 매일 작업이 처리함
@@ -115,7 +115,7 @@ function Reviewer({ first }: { first: PendingReviewItem[] }) {
       <div className="box wh rv-chk">
         {cur.why ? (
           <>
-            <b>판정이 떨어뜨린 이유</b>
+            <b>자동 점검에서 걸린 이유</b>
             <span>{whyText(cur.why)}</span>
           </>
         ) : (
@@ -135,7 +135,7 @@ function Reviewer({ first }: { first: PendingReviewItem[] }) {
       )}
       <div className="rv-btns">
         <Button fullWidth size="large" variant="outlined" color="assistive" disabled={busy} onClick={() => decide(false)}>
-          버림
+          다시 그리기
         </Button>
         <Button fullWidth size="large" color="primary" loading={busy} disabled={!shown?.src} onClick={() => decide(true)}>
           이 그림 쓰기

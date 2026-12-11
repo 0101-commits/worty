@@ -52,7 +52,7 @@ export function Top({ title, back, actions = false, extra, lang = false }: { tit
               {extra}
               {actions && (
                 <>
-                  <TopNavigationButton aria-label="받은편지함" onClick={() => navigate('/inbox')}>
+                  <TopNavigationButton aria-label="보낸 알림" onClick={() => navigate('/inbox')}>
                     <IconBell />
                   </TopNavigationButton>
                   <TopNavigationButton aria-label="설정" onClick={() => navigate('/settings')}>
@@ -99,7 +99,7 @@ export function LevelBadge({ level }: { level: Level }) {
 export function WeakBadge() {
   return (
     <ContentBadge size="xsmall" variant="outlined" color="accent" accentColor="semantic.foreground.negative.primary">
-      약한 단어
+      자주 틀림
     </ContentBadge>
   )
 }

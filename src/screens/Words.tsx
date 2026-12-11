@@ -171,10 +171,10 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
         lang
         extra={
           <>
-            <TopNavigationButton aria-label="단어 넣기" onClick={() => setAddOpen(true)}>
+            <TopNavigationButton aria-label="단어 추가" onClick={() => setAddOpen(true)}>
               <IconPlus />
             </TopNavigationButton>
-            <TopNavigationButton aria-label="거르기와 정렬" aria-haspopup="dialog" onClick={() => setMenu(true)}>
+            <TopNavigationButton aria-label="필터와 정렬" aria-haspopup="dialog" onClick={() => setMenu(true)}>
               <IconMore />
             </TopNavigationButton>
           </>
@@ -250,7 +250,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
               {num(fresh.total)}개{summary && `, ${summary}`}
             </span>
             <button type="button" className="wd-reset" onClick={() => set({ ...EMPTY_FILTER, sort: f.sort })}>
-              거르기 풀기
+              필터 해제
             </button>
             {practice()}
           </div>
@@ -273,10 +273,10 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
             <h2>{filtered ? (expr ? '찾는 표현이 없어요' : '찾는 단어가 없어요') : expr ? '표현이 아직 없어요' : '단어가 아직 없어요'}</h2>
             <p>
               {filtered
-                ? `철자를 바꾸거나 거르기를 풀어 보세요. ${LANG_NAME[lang]}와 뜻 모두 찾아요.`
+                ? `철자를 바꾸거나 필터를 풀어 보세요. ${LANG_NAME[lang]}와 뜻 모두 찾아요.`
                 : expr
                   ? '기사 「표현」 단계에서 고른 표현과 띄어쓰기가 있는 단어가 여기 모여요.'
-                  : '단어를 넣으면 여기에 보여요.'}
+                  : '첫 단어를 추가해 보세요.'}
             </p>
             {filtered && dq && (
               <Button
@@ -292,7 +292,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
             )}
             {filtered && (
               <Button variant="outlined" color="assistive" size="small" onClick={() => set({ ...EMPTY_FILTER, sort: f.sort })}>
-                거르기 풀기
+                필터 해제
               </Button>
             )}
           </div>
@@ -337,7 +337,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
       </main>
 
       {/* ⋯ 거르기와 정렬: 항목 줄 → 누르면 같은 시트에서 고르기 줄 → 고르면 닫힘 */}
-      <BottomSheet open={menu} onClose={closeMenu} title={sheet ? SHEET_TITLE[sheet] : '거르기와 정렬'}>
+      <BottomSheet open={menu} onClose={closeMenu} title={sheet ? SHEET_TITLE[sheet] : '필터와 정렬'}>
         {sheet ? (
           <ul className="wd-opts" role="radiogroup" aria-label={SHEET_TITLE[sheet]}>
             {OPTS[sheet].map(([v, label]) => {
@@ -362,7 +362,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
           </ul>
         ) : (
           <>
-            <ul className="k-list wd-tags" role="group" aria-label="거르기">
+            <ul className="k-list wd-tags" role="group" aria-label="필터">
               {tags.map((t) => (
                 <li key={t.key}>
                   <button type="button" className="k-row wd-menu-row" aria-haspopup="true" onClick={() => setSheet(t.key)}>
@@ -400,7 +400,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
               {filtered && (
                 <li>
                   <button type="button" className="k-row wd-menu-row wd-reset-row" onClick={() => pickShortcut({ ...EMPTY_FILTER, sort: f.sort })}>
-                    <span className="k-row-main">거르기 풀기</span>
+                    <span className="k-row-main">필터 해제</span>
                   </button>
                 </li>
               )}

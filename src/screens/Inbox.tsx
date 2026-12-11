@@ -59,7 +59,7 @@ export default function Inbox() {
   const r = useAsync(() => api.inbox(), [])
   return (
     <>
-      <Top title="받은편지함" back="/today" />
+      <Top title="보낸 알림" back="/today" />
       <main className="page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
@@ -68,8 +68,8 @@ export default function Inbox() {
         ) : r.data.items.length === 0 ? (
           <div className="empty">
             <Emoji name="mail" size={120} />
-            <h2>아직 보낸 통이 없어요</h2>
-            <p>아침 07:30, 저녁 21:00 에 보낸 디스코드 통이 여기에도 남아요.</p>
+            <h2>아직 보낸 알림이 없어요</h2>
+            <p>아침 07:30, 저녁 21:00에 보낸 디스코드 알림이 여기에도 남아요.</p>
           </div>
         ) : (
           <>
@@ -78,13 +78,13 @@ export default function Inbox() {
             ))}
             {r.data.items.length > RECENT && (
               <details className="fold">
-                <summary>지난 알림 {r.data.items.length - RECENT}통 보기</summary>
+                <summary>지난 알림 {r.data.items.length - RECENT}건 보기</summary>
                 {r.data.items.slice(RECENT).map((it) => (
                   <Item key={it.id} it={it} />
                 ))}
               </details>
             )}
-            <p className="small muted center">디스코드로 보낸 통의 사본, 최근 30통</p>
+            <p className="small muted center">디스코드로 보낸 알림의 사본, 최근 30건</p>
           </>
         )}
       </main>

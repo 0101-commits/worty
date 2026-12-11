@@ -20,7 +20,7 @@ export default function Setup() {
           <DiscordConnect />
         </section>
         <Button fullWidth size="large" onClick={() => navigate('/today')}>
-          다 됐어요 → 오늘 카드
+          오늘 카드로 가기
         </Button>
       </main>
     </>
@@ -54,7 +54,7 @@ export function PairQR() {
     const t = setInterval(tick, 1000)
     return () => clearInterval(t)
   }, [pair])
-  if (!MOCK && !hasAppKey()) return <p className="small sub">앱키로 들어온 기기에서만 QR 을 띄울 수 있어요. 설정 › 접속과 알림에서 앱키를 먼저 만들거나 넣어 주세요.</p>
+  if (!MOCK && !hasAppKey()) return <p className="small sub">앱키로 들어온 기기에서만 QR 코드를 띄울 수 있어요. 설정 › 접속과 알림에서 앱키를 먼저 만들거나 넣어 주세요.</p>
   const show = async () => {
     setBusy(true)
     try {
@@ -110,13 +110,13 @@ export function DiscordConnect() {
   const chip = s.set ? (
     <ContentBadge size="small" variant="solid" color="accent" accentColor="semantic.foreground.positive.primary">연결됨</ContentBadge>
   ) : (
-    <ContentBadge size="small" variant="outlined" color="neutral">아직</ContentBadge>
+    <ContentBadge size="small" variant="outlined" color="neutral">연결 안 됨</ContentBadge>
   )
 
   if (s.source === 'secret')
     return (
       <div className="hook">
-        <div className="row-g">{chip}<span className="small">서버 비밀값으로 연결됨</span></div>
+        <div className="row-g">{chip}<span className="small">서버에 저장된 주소로 연결됨</span></div>
       </div>
     )
 
@@ -124,7 +124,7 @@ export function DiscordConnect() {
     <div className="hook">
       <div className="row-g">
         {chip}
-        <span className="small">{s.set ? '아침 07:30, 저녁 21:00 에 이 채널로 보내요.' : '알림 받을 채널의 웹후크 주소가 필요해요.'}</span>
+        <span className="small">{s.set ? '아침 07:30, 저녁 21:00에 이 채널로 보내요.' : '알림 받을 채널의 웹후크 주소가 필요해요.'}</span>
       </div>
       {s.set && !open ? (
         <Button variant="outlined" color="assistive" size="small" onClick={() => setOpen(true)}>
@@ -152,10 +152,10 @@ export function DiscordConnect() {
 /** 실패 사유를 짧게 */
 function failText(r: WebhookSaveResponse): string {
   const e = r.error ?? ''
-  if (r.status === 'secret_in_use') return '서버 비밀값이 이미 쓰이고 있어요.'
+  if (r.status === 'secret_in_use') return '서버에 저장된 주소가 이미 쓰이고 있어요.'
   if (/^(401|403|404)\b/.test(e)) return '디스코드가 이 웹후크를 몰라요. 새로 복사해 주세요.'
   if (/^429\b/.test(e)) return '디스코드가 잠시 막았어요. 조금 뒤에 다시 해 주세요.'
-  return `시험 통이 안 갔어요, ${(e || r.status).slice(0, 60)}`
+  return `시험 알림이 안 갔어요, ${(e || r.status).slice(0, 60)}`
 }
 
 function WebhookForm({ onSaved }: { onSaved: () => void }) {
@@ -173,14 +173,14 @@ function WebhookForm({ onSaved }: { onSaved: () => void }) {
     try {
       const r = await api.saveWebhook(url.trim())
       if (r.ok) {
-        toast('디스코드에 시험 통이 갔어요', 'positive', 'mail')
+        toast('디스코드로 시험 알림을 보냈어요', 'positive', 'mail')
         setUrl('')
         onSaved()
       } else toast(failText(r), 'negative')
     } catch (e) {
       toast(
         e instanceof ApiError && e.code === 'bad_webhook_url'
-          ? '웹후크 주소 모양이 아니에요. 「웹후크 URL 복사」로 받은 주소를 붙여 넣어 주세요.'
+          ? '웹후크 주소 형식이 아니에요. 「웹후크 URL 복사」로 받은 주소를 붙여 넣어 주세요.'
           : errorText(e),
         'negative',
       )
@@ -207,7 +207,7 @@ function WebhookForm({ onSaved }: { onSaved: () => void }) {
         onChange={(e) => setUrl(e.target.value)}
       />
       <Button type="submit" fullWidth loading={busy} disabled={!url.trim()} leadingContent={<IconSend />}>
-        저장하고 시험 통 보내기
+        저장하고 시험 알림 보내기
       </Button>
     </form>
   )

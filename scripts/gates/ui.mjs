@@ -319,7 +319,7 @@ try {
       if (vp.name === '390' && scheme === 'light') {
         errors = []
         await page.goto(BASE + '#/words', { waitUntil: 'networkidle' })
-        await page.getByRole('button', { name: '단어 넣기' }).click()
+        await page.getByRole('button', { name: '단어 추가' }).click()
         await page.waitForSelector('.aw-page')
         const pg = await page.locator('.aw-page').boundingBox()
         await page.getByLabel('넣을 단어').fill('nahm')
@@ -342,8 +342,8 @@ try {
         errors = []
         await page.goto(BASE + '#/setup', { waitUntil: 'networkidle' })
         await page.getByLabel('디스코드 웹후크 주소').fill('https://discord.com/api/webhooks/123/abc-DEF')
-        await page.getByRole('button', { name: '저장하고 시험 통 보내기' }).click()
-        const toasted = await page.getByText('디스코드에 시험 통이 갔어요').waitFor({ timeout: 3000 }).then(() => true, () => false)
+        await page.getByRole('button', { name: '저장하고 시험 알림 보내기' }).click()
+        const toasted = await page.getByText('디스코드로 시험 알림을 보냈어요').waitFor({ timeout: 3000 }).then(() => true, () => false)
         await sleep(300)
         const linked = await page.getByText('연결됨', { exact: true }).count()
         await page.getByRole('button', { name: 'QR 띄우기' }).click().catch(() => undefined) // v14 E1: QR 은 누르면 뜬다
@@ -372,7 +372,7 @@ try {
       if (vp.name === '390' && scheme === 'light') {
         errors = []
         const openMenu = async () => {
-          await page.getByRole('button', { name: '거르기와 정렬' }).click()
+          await page.getByRole('button', { name: '필터와 정렬' }).click()
           await page.waitForSelector('[aria-modal="true"] .wd-tags')
         }
         await page.goto(BASE + '#/words', { waitUntil: 'networkidle' })
@@ -474,12 +474,12 @@ try {
         const seen = new Set()
         const shot = new Set()
         const frames = []
-        for (let i = 0; i < 150 && !(await page.getByText('오늘 몫 끝').count()); i++) {
+        for (let i = 0; i < 150 && !(await page.getByText('오늘 카드 끝').count()); i++) {
           if (!(await playStep(page, seen, shot, frames))) await sleep(200)
         }
         checkFrames(frames, '세션 카드 틀 390x844', table)
         await sleep(300)
-        const done = await page.getByText('오늘 몫 끝').count()
+        const done = await page.getByText('오늘 카드 끝').count()
         const oxLine = await page.locator('.ss-cards').count() // 판 4 과제 19: 맞힘, 틀림, 본 단어 수 카드
         const more = await page.getByRole('button', { name: '+10개' }).count()
         const rec = await page.getByRole('link', { name: /기록/ }).count()
@@ -603,7 +603,7 @@ try {
     await page.waitForSelector('main[data-step]')
     const frames = []
     const noShot = { has: () => true, add: () => undefined }
-    for (let i = 0; i < 60 && !(await page.getByText('오늘 몫 끝').count()); i++) {
+    for (let i = 0; i < 60 && !(await page.getByText('오늘 카드 끝').count()); i++) {
       if (!(await playStep(page, new Set(), noShot, frames))) await sleep(200)
     }
     await page.screenshot({ path: join(SHOTS, 'session-frame-664.png') })

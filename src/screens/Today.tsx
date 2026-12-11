@@ -315,7 +315,7 @@ interface Entry {
   mode?: PracticeMode
 }
 const ENTRIES: Entry[] = [
-  { key: 'mix', desc: '카드에 맞는 문제를 섞어서(오늘 몫과 같은 방식) · 끝 화면 「+10개」와 같아요' },
+  { key: 'mix', desc: '카드에 맞는 문제를 섞어요. 오늘 카드, 끝 화면 「+10개」와 같은 방식이에요' },
   { key: 'cloze', desc: MODES.cloze.desc, mode: 'cloze' },
   { key: 'match', desc: MODES.match.desc, mode: 'match' },
   { key: 'meaning', desc: '독일어 → 뜻, 뜻 → 독일어', mode: 'meaning' }, // 보일 때 tl()

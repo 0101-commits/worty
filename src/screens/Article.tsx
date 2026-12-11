@@ -157,7 +157,7 @@ function Body({ a, toast, onDeck, onNext }: { a: Art; toast: ReturnType<typeof u
         <label className="art-sw">번역 <Switch aria-label="번역" checked={tr} onCheckedChange={setTr} /></label>
         <label className="art-sw">한 문장씩 <Switch aria-label="한 문장씩" checked={one} onCheckedChange={setOne} /></label>
       </div>
-      <p className="rd-sub">모르는 낱말을 누르면 뜻을 찾고 단어장에 넣을 수 있어요.</p>
+      <p className="rd-sub">모르는 단어를 누르면 뜻을 찾고 단어장에 넣을 수 있어요.</p>
       {one ? (
         <div className="art-one">
           <p className="rd-cap">{i + 1} / {l.sentences.length} 문장</p>
@@ -232,7 +232,7 @@ function WordSheet({ a, pick, toast, onDeck, say }: { a: Art; pick: Pick; toast:
       {g ? (
         <>
           <p className="art-mean">{g.gloss_ko}</p>
-          <p className="rd-sub">본문 꼴 <b lang="de">{g.form}</b> · {g.level}</p>
+          <p className="rd-sub">본문 속 활용형 <b lang="de">{g.form}</b> · {g.level}</p>
         </>
       ) : found.loading ? (
         <Skeleton height={28} width="60%" />
@@ -240,11 +240,11 @@ function WordSheet({ a, pick, toast, onDeck, say }: { a: Art; pick: Pick; toast:
         <>
           <p className="art-mean">{hit.gloss_ko ?? '뜻 준비 중'}</p>
           <p className="rd-sub">
-            본문 꼴 <b lang="de">{pick.form}</b> → 기본형 <b lang="de">{hit.gender ? `${hit.gender} ` : ''}{hyphenate(hit.lemma)}</b> · {hit.level}
+            본문 속 활용형 <b lang="de">{pick.form}</b> → 기본형 <b lang="de">{hit.gender ? `${hit.gender} ` : ''}{hyphenate(hit.lemma)}</b> · {hit.level}
           </p>
         </>
       ) : (
-        <p className="rd-sub">단어장에 없는 낱말이에요. 넣으면 다음 날 아침에 뜻·예문을 붙여 새 단어 맨 앞에 들어와요.</p>
+        <p className="rd-sub">단어장에 없는 단어예요. 추가하면 내일 아침에 뜻, 예문을 붙여 새 단어 맨 앞에 들어와요.</p>
       )}
       {sent ? <p className="rd-sub" lang="ko">문장 뜻: {sent.ko}</p> : null}
       {g ? (
@@ -278,11 +278,11 @@ function WordSheet({ a, pick, toast, onDeck, say }: { a: Art; pick: Pick; toast:
           onClick={() =>
             run(async () => {
               const r = await api.addRequest(pick.form, a.url)
-              return r.duplicate ? '이미 넣어 달라고 했어요' : '넣어 달라고 했어요 · 다음 날 아침 들어와요'
+              return r.duplicate ? '이미 추가를 요청했어요' : '추가를 요청했어요 · 내일 아침 들어와요'
             })
           }
         >
-          {done ?? '+ 단어장(다음 날 아침)'}
+          {done ?? '+ 단어장(내일 아침)'}
         </Button>
       )}
       <div className="art-row2">
@@ -320,7 +320,7 @@ function Expressions({ a, toast, onSaved, onNext }: { a: Art; toast: ReturnType<
   }
   return (
     <section className="art-step">
-      <p className="rd-sub">외우고 싶은 표현을 고르세요. 격 자리(jemandem · etwas)까지 붙인 꼴이에요.</p>
+      <p className="rd-sub">외우고 싶은 표현을 고르세요. 격 자리(jemandem, etwas)까지 붙인 형태예요.</p>
       <ul className="art-ex">
         {l.expressions.map((e) => {
           const saved = a.saved.includes(e.base)

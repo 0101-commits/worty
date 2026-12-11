@@ -30,7 +30,7 @@ export function dayDiff(iso: string, now = new Date()): number {
  */
 export function seenLabel(card: Card, now = new Date()): { text: string; tone: 'new' | 'again' | 'plain' } {
   if (card.state === 0 || !card.last_review) return { text: '새 단어', tone: 'new' }
-  if (card.state === 3) return { text: '다시 익히는 중', tone: 'again' }
+  if (card.state === 3) return { text: '다시 학습', tone: 'again' }
   const d = -dayDiff(card.last_review, now)
   if (d <= 0) return { text: '오늘 또', tone: 'plain' }
   if (d === 1) return { text: '어제 본 단어', tone: 'plain' }

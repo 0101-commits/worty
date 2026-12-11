@@ -94,7 +94,7 @@ export default function PushAsk() {
           </div>
         </div>
       )}
-      <BottomSheet open={sheet} onClose={later} title="아침 7:30 에 오늘 카드를 보내 드릴까요?">
+      <BottomSheet open={sheet} onClose={later} title="아침 7:30에 오늘 카드를 보내 드릴까요?">
         <div className="push-ask">
           <Emoji name="mail" size={88} className="hero" />
           <p className="sub">이 기기로 알림이 와요. 설정에서 언제든 끌 수 있어요.</p>

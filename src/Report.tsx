@@ -40,16 +40,16 @@ export function ReportButton({ wordId, lemma, children, className = 'revonly' }:
   return (
     <>
       <button type="button" className={className} onClick={(e) => { e.stopPropagation(); dlg.current?.showModal() }}>
-        {children ?? '이상해요'}
+        {children ?? '수정 요청'}
       </button>
       {/* 바깥(뒤 배경)을 누르면 닫힘. 내용을 안쪽 칸에 넣어 dialog 자신 = 뒤 배경뿐(창 여백을 눌러도 닫히던 것 고침) */}
       {/* onClose = 닫기 단추 · 바깥 클릭 · ESC(브라우저가 직접 닫음) 모두 — 지난 실패 안내를 지운다 */}
-      <dialog ref={dlg} className="report-dlg" aria-label={`${lemma} 이상한 곳 알리기`} onClick={(e) => e.target === dlg.current && close()} onClose={() => setErr('')}>
+      <dialog ref={dlg} className="report-dlg" aria-label={`${lemma} 수정 요청`} onClick={(e) => e.target === dlg.current && close()} onClose={() => setErr('')}>
         <div className="report-in">
         <h2>
           <span lang="de">{lemma}</span> 어디가 이상해요?
         </h2>
-        <div className="chips wrap" role="group" aria-label="이상한 곳">
+        <div className="chips wrap" role="group" aria-label="수정할 항목">
           {KINDS.map(([k, l]) => (
             <Chip key={k} size="small" variant="outlined" active={kind === k} aria-pressed={kind === k} onClick={() => setKind(k)}>
               {l}

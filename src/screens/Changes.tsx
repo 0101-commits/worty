@@ -53,7 +53,7 @@ export default function Changes() {
     setBusy(c.id)
     try {
       await api.revertChange(c.id)
-      toast(`${c.lemma} ${FIELD[c.field] ?? c.field}을 되돌렸어요.`, 'positive')
+      toast(`${c.lemma}: ${FIELD[c.field] ?? c.field} 고친 것을 되돌렸어요.`, 'positive')
       setMore([])
       setEnd(false)
       r.reload()
@@ -85,7 +85,7 @@ export default function Changes() {
   for (const c of applied) byDay.set(fmtDay(c.at), [...(byDay.get(fmtDay(c.at)) ?? []), c])
   return (
     <>
-      <Top title="고친 카드" back="/settings" />
+      <Top title="자동 점검으로 고친 카드" back="/settings" />
       <main className="page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
@@ -95,7 +95,7 @@ export default function Changes() {
           <div className="empty">
             <Emoji name="study" size={120} />
             <h2>아직 고친 카드가 없어요</h2>
-            <p>매일 새벽 카드를 검토해요. 바꾼 게 생기면 여기에 보여요.</p>
+            <p>매일 새벽 카드를 자동 점검해요. 바꾼 게 생기면 여기에 보여요.</p>
           </div>
         ) : (
           <>

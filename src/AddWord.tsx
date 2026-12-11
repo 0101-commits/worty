@@ -15,7 +15,7 @@ import { linkTo } from './router.ts'
 import { useToaster } from './ui.tsx'
 import { useLang } from './lang.ts'
 
-const STATUS: Record<RequestStatus, string> = { queued: '내일 아침 전', added: '카드 만듦', exists: '이미 있음, 앞으로', rejected: '제외' }
+const STATUS: Record<RequestStatus, string> = { queued: '내일 아침 전', added: '카드 만듦', exists: '이미 있음, 맨 앞으로', rejected: '제외' }
 const PLACEHOLDER = { de: '예: Ermittlung, nahm, die Pläne', en: '예: resilience, take off' }
 
 /**
@@ -36,7 +36,7 @@ const lookForm = (w: string) => stripArticle(w.replace(/\s*(?:…|\.{2,})\s*/g, 
 // 판 4 ✦: Worker 에 Gemini 열쇠가 있나(한 번 물어 기억). 없거나 못 물으면 단추를 숨긴다
 let fillOn: boolean | null = null
 const FILL_ERR: Record<string, string> = {
-  no_key: 'AI 열쇠가 없어 채울 수 없어요.',
+  no_key: '지금은 AI로 채울 수 없어요. 직접 써 주세요.',
   ai_busy: '지금 AI가 바빠요. 잠시 뒤 다시 눌러 주세요.',
   ai_failed: 'AI가 답을 못 줬어요. 직접 써 주세요.',
   meaning_required: '뜻을 써 주세요.',
@@ -217,7 +217,7 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
               </>
             ) : many ? (
               <p className="aw-note">
-                여러 단어의 활용형이에요: <span lang="de">{many.join(', ')}</span>. 넣을 단어의 기본형을 쳐 주세요.
+                여러 단어의 활용형이에요: <span lang="de">{many.join(', ')}</span>. 넣을 단어의 기본형을 입력해 주세요.
               </p>
             ) : en ? (
               <p className="aw-note">

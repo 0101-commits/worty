@@ -137,7 +137,7 @@ export async function request<T>(method: string, path: string, body?: unknown, k
   })
   if (res.status === 401) {
     onUnauthorized?.()
-    throw new ApiError(401, '접속 키가 없거나 틀렸어요')
+    throw new ApiError(401, '앱키가 없거나 맞지 않아요')
   }
   if (!res.ok) {
     const j = (await res.json().catch(() => null)) as { error?: string } | null
@@ -396,6 +396,6 @@ export const imgSrc = (id: string) =>
   (MOCK ? `/mascot/${MOCK_IMG[id] ?? '_default'}.webp` : `/img/${id}.webp`) + `?v=${IMG_VERSION}`
 
 export function errorText(e: unknown): string {
-  if (e instanceof Error) return e.message === 'Failed to fetch' ? '서버에 닿지 않아요. 연결을 확인해 주세요.' : e.message
-  return '알 수 없는 오류'
+  if (e instanceof Error) return e.message === 'Failed to fetch' ? '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.' : e.message
+  return '문제가 생겼어요. 잠시 뒤 다시 해 보세요.'
 }

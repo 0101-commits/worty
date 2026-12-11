@@ -109,11 +109,11 @@ export function articleWhyText(why: ArticleWhy | null, actual?: string | null): 
   if (!why) return null
   const a = soleArticle(actual ?? null)
   if (why.kind === 'ending') {
-    return why.ok ? `-${why.end}로 끝나는 명사는 대개 ${why.art}` : `-${why.end}로 끝나면 대개 ${why.art}지만 이 낱말은 ${a ?? '다른 관사'}(예외)`
+    return why.ok ? `-${why.end}로 끝나는 명사는 대개 ${why.art}` : `-${why.end}로 끝나면 대개 ${why.art}지만 이 단어는 ${a ?? '다른 관사'}(예외)`
   }
   return why.ok
     ? `합성어는 마지막 조각을 따른다: ${why.art} ${why.last}`
-    : `합성어는 대개 마지막 조각(${why.art} ${why.last})을 따르지만 이 낱말은 ${a ?? '다른 관사'}(예외)`
+    : `합성어는 대개 마지막 조각(${why.art} ${why.last})을 따르지만 이 단어는 ${a ?? '다른 관사'}(예외)`
 }
 
 /** 사전 관사가 없을 때만 쓰는 짐작(넣기 화면 기본값). 사전 관사가 있으면 그것을 돌려준다 */

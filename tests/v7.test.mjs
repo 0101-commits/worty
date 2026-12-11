@@ -138,11 +138,11 @@ test('A3 문구: 단계별 제목 · 4일부터 저녁 끔·아침 월요일만 
   assert.equal(seedOf('2026-10-15'), 20261015);
 });
 
-test('B2 seenLabel: 새 단어 · 다시 익히는 중 · 오늘 또 · 어제 · N일 · N개월', () => {
+test('B2 seenLabel: 새 단어 · 다시 학습 · 오늘 또 · 어제 · N일 · N개월', () => {
   const now = new Date('2026-10-15T03:00:00Z'); // 12:00 KST
   const c = (state, last) => ({ state, last_review: last });
   assert.deepEqual(seenLabel(c(0, null), now), { text: '새 단어', tone: 'new' });
-  assert.equal(seenLabel(c(3, '2026-10-14T00:00:00Z'), now).text, '다시 익히는 중');
+  assert.equal(seenLabel(c(3, '2026-10-14T00:00:00Z'), now).text, '다시 학습');
   assert.equal(seenLabel(c(2, '2026-10-15T00:30:00Z'), now).text, '오늘 또');
   assert.equal(seenLabel(c(2, '2026-10-14T03:00:00Z'), now).text, '어제 본 단어');
   assert.deepEqual(seenLabel(c(2, '2026-10-03T03:00:00Z'), now), { text: '12일 만에 다시', tone: 'again' });

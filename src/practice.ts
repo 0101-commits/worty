@@ -16,7 +16,7 @@ export interface ModeInfo {
   short: string
 }
 export const MODES: Record<PracticeMode, ModeInfo> = {
-  cloze: { title: MODE_NAME.cloze, desc: '예문 빈칸에 맞는 단어를 4개 중에서', short: '빈칸' },
+  cloze: { title: MODE_NAME.cloze, desc: '예문 빈칸에 맞는 단어를 4개 중에서 고르기', short: '빈칸' },
   match: { title: MODE_NAME.match, get desc() { return tl('독일어 5개와 뜻 5개를 짝지어 누르기') }, short: '짝' },
   meaning: { title: MODE_NAME.meaning, get desc() { return tl('독일어를 보고 뜻 고르기') }, short: '뜻' },
   meaning_rev: { title: MODE_NAME.meaning, get desc() { return tl('뜻을 보고 독일어 고르기') }, short: '뜻' },
