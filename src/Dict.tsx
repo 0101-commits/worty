@@ -167,13 +167,13 @@ function DictPanelBody({ wordId }: { wordId: string }) {
   const toast = useToaster()
   const [busy, setBusy] = useState(false)
   if (r.error) return <p className="dict-empty">{errorText(r.error)}</p>
-  if (!r.data) return <p className="dict-empty">읽는 중…</p>
+  if (!r.data) return <p className="dict-empty">사전 찾는 중…</p>
   const d = r.data
   const link = async (h: DictHit) => {
     setBusy(true)
     try {
       await api.dictLinkWord(wordId, h.id)
-      toast(`사전 ${h.lemma} 표제어로 이었어요`, 'positive')
+      toast(`사전 ${h.lemma}에 연결했어요`, 'positive')
       r.reload()
     } catch (e) {
       toast(errorText(e), 'negative')

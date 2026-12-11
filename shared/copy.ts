@@ -34,12 +34,12 @@ const pick = <T,>(list: T[], seed: number) => list[Math.abs(seed) % list.length]
 
 /** 아침 제목. seed = 날짜 숫자(같은 날 같은 문구, 날마다 돌려 씀) */
 export function morningTitle(p: { n: number; md: string; rest: number; returning: boolean; seed: number }): string {
-  if (p.returning) return `다시 왔네요! 오늘 카드 ${p.n} · ${p.md}`;
+  if (p.returning) return `다시 왔네요! 오늘 카드 ${p.n}장 · ${p.md}`;
   if (p.rest >= QUIET_FROM) return `한 주 시작, 카드 ${p.n}장만 · ${p.md}`;
   if (p.rest === 3) return `오늘이 마지막으로 조르는 날이에요 · ${p.md}`;
   if (p.rest === 2) return pick([`보르티 꼬리가 축 처졌어요 · ${p.md}`, `보르티가 문 앞에서 기다려요 · ${p.md}`], p.seed);
   if (p.rest === 1) return pick([`보르티가 어제 카드를 지키고 있어요 · ${p.md}`, `어제 몫이 그대로예요 · ${p.md}`], p.seed);
-  return `오늘 카드 ${p.n} · ${p.md}`;
+  return `오늘 카드 ${p.n}장 · ${p.md}`;
 }
 
 /** 저녁 제목. studiedToday = 오늘 이미 채점함(「남은 카드 있으면」 방식일 때만 여기까지 온다) */

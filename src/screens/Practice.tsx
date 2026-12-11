@@ -120,7 +120,7 @@ function Round(props: { mode: PracticeMode; items: DeckItem[]; pool: PoolWord[];
         {/* 범위가 비면 넓혀서 바로 시작(v13 U4 — 공부 전 「빈칸」을 누르면 「오늘로」에서 끝나던 막다른 길) */}
         <div className="practice-wider">
           {scope === 'today' && (
-            <Button onClick={() => navigate(`/practice?mode=${mode}&scope=week&n=${n}`)}>이번 주 단어로 시작</Button>
+            <Button onClick={() => navigate(`/practice?mode=${mode}&scope=week&n=${n}`)}>최근 7일 단어로 시작</Button>
           )}
           {(scope === 'today' || scope === 'week' || scope === 'wrong') && (
             <Button variant={scope === 'today' ? 'outlined' : 'solid'} onClick={() => navigate(`/practice?mode=${mode}&scope=all&n=${n}`)}>

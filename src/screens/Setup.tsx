@@ -135,7 +135,7 @@ export function DiscordConnect() {
           <ol className="steps">
             <li><b>①</b>디스코드에서 알림 받을 채널 옆 톱니 → 연동 → 웹후크 → 새 웹후크</li>
             <li><b>②</b>「웹후크 URL 복사」</li>
-            <li><b>③</b>아래에 붙여넣고 저장</li>
+            <li><b>③</b>아래에 붙여 넣고 저장</li>
           </ol>
           <WebhookForm
             onSaved={() => {

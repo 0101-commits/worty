@@ -115,7 +115,7 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
       await api.saveSettings(patch)
     } catch (e) {
       setSettings(prev)
-      toast(`저장 못 했어요 · ${errorText(e)}`, 'negative')
+      toast(`저장하지 못했어요, ${errorText(e)}`, 'negative')
     }
   }
 

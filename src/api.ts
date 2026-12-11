@@ -303,7 +303,7 @@ export const api = {
 export async function pendingImageUrl(id: string): Promise<string> {
   if (MOCK) return `/mascot/${MOCK_IMG[id] ?? '_default'}.webp`
   const res = await fetch(`/api/admin/pending/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${getToken()}` } })
-  if (!res.ok) throw new ApiError(res.status, res.status === 404 ? '그림이 이미 없어요' : serverErrorText(res.status))
+  if (!res.ok) throw new ApiError(res.status, res.status === 404 ? '이 카드에는 이미 그림이 없어요' : serverErrorText(res.status))
   return URL.createObjectURL(await res.blob())
 }
 

@@ -148,7 +148,7 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
       const putMemo = !memo.trim() && note
       if (putMeaning) setMeaning(x.meaning.slice(0, 80))
       if (putMemo) setMemo(note)
-      toast(putMeaning || putMemo ? '채웠어요. 고친 뒤 저장해 주세요.' : '써 둔 칸은 그대로 뒀어요.', 'positive')
+      toast(putMeaning || putMemo ? '채웠어요. 확인하고 저장해 주세요.' : '써 둔 칸은 그대로 뒀어요.', 'positive')
     } catch (e) {
       toast((e instanceof ApiError && e.code && FILL_ERR[e.code]) || errorText(e), 'negative')
     } finally {
@@ -227,7 +227,7 @@ export function AddWord({ open, onClose, initialWord = '', initialUrl = '' }: { 
             ) : phrase ? (
               <p className="aw-note">띄어쓰기가 있어 표현으로 넣어요.</p>
             ) : (
-              <p className="aw-note">새 단어예요. 문법은 사전에서, 뜻을 비우면 뜻도 내일 아침에 채워요.</p>
+              <p className="aw-note">새 단어예요. 문법은 사전에서 채우고, 뜻을 비우면 뜻도 내일 아침에 채워요.</p>
             )}
           </div>
         )}

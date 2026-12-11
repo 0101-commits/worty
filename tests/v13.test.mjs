@@ -147,7 +147,7 @@ test('U5 · L5 단어 목록 묶음: 학습 중 → 다음 30일 → 1년 안 �
   assert.deepEqual(heads, [
     [0, '학습 중 2개'],
     [2, '다음 30일에 배울 단어 30개'],
-    [32, '1년 안에 배울 단어 335개'],
+    [32, '31일~1년 사이에 배울 단어 335개'],
     [367, '그 뒤 · 지금 속도로 1년 넘게 걸리는 단어'],
   ]);
   assert.equal(withGroups(items, false, null).some((x) => x.head), false);

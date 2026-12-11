@@ -67,7 +67,7 @@ export default function Article({ id }: { id: number }) {
                 onDone={(score) =>
                   articleApi.progress(a.id, { done: true, quiz_score: score }).then(
                     () => setA({ ...a, status: 'done', quiz_score: score }),
-                    (e) => toast(`다 읽음 저장 실패 · ${errorText(e)}`, 'negative'),
+                    (e) => toast(`읽음 표시를 저장하지 못했어요, ${errorText(e)}`, 'negative'),
                   )
                 }
               />

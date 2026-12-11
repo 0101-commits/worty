@@ -149,7 +149,7 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
           {away && (
             <li className="k-row st-row">
               <label className="k-row-main" htmlFor="vac">
-                마지막 날
+                휴가 마지막 날
               </label>
               <input
                 id="vac"
@@ -289,7 +289,7 @@ function PushRow({ discordOn, onDiscordOff, onToggle }: { discordOn: boolean; on
       if (next && discordOn) onDiscordOff()
       toast(next ? (discordOn ? '이 기기로 알림이 와요. 디스코드 알림은 껐어요' : '이 기기로 알림이 와요') : '이 기기 알림을 껐어요', 'positive')
     } catch (e) {
-      toast(e instanceof Error && e.message === 'denied' ? '알림 권한을 받지 못했어요' : errorText(e), 'negative')
+      toast(e instanceof Error && e.message === 'denied' ? '알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요' : errorText(e), 'negative')
     } finally {
       setBusy(false)
     }

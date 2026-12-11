@@ -48,7 +48,7 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
           <div className="empty">
             <Emoji name="study" size={120} />
             <h2>영어 단어가 아직 없어요</h2>
-            <p>넣은 단어만 공부해요</p>
+            <p>직접 추가한 단어만 공부해요</p>
           </div>
         ) : d ? (
           <Plan key={d.date + lang} d={d} onSettings={onSettings} onChanged={today.reload} />
@@ -315,7 +315,7 @@ interface Entry {
   mode?: PracticeMode
 }
 const ENTRIES: Entry[] = [
-  { key: 'mix', desc: '카드에 맞는 문제를 섞어요. 오늘 카드, 끝 화면 「+10개」와 같은 방식이에요' },
+  { key: 'mix', desc: '카드에 맞는 문제를 섞어서 내요' },
   { key: 'cloze', desc: MODES.cloze.desc, mode: 'cloze' },
   { key: 'match', desc: MODES.match.desc, mode: 'match' },
   { key: 'meaning', desc: '독일어 → 뜻, 뜻 → 독일어', mode: 'meaning' }, // 보일 때 tl()

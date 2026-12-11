@@ -57,7 +57,7 @@ test('A1 morningPayload: 빈칸 줄 + 힌트 + 「답 보고 시작」 → 첫 �
   const cloze = pickCloze(items);
   const p = morningPayload({ day: '2026-10-15', items, total: 5, appUrl: 'https://w', imageUrl: null, cloze, n: 12 });
   const { title, body, link } = summarize(p);
-  assert.equal(title, '오늘 카드 5 · 10/15');
+  assert.equal(title, '오늘 카드 5장 · 10/15');
   assert.equal(body, `Der ${BLANK} nach Hamburg war anstrengend. (이사)\n답은 첫 카드에서 · 나머지 4장`);
   assert.equal(link, 'https://w/#/today?first=w5&n=12');
   assert.ok(!/Umzug/.test(JSON.stringify(p)), '정답 단어가 글 어디에도 없다');
@@ -128,7 +128,7 @@ test('A3 문구: 단계별 제목 · 4일부터 저녁 끔·아침 월요일만 
   }
   titles.push(morningTitle({ n: 5, md, rest: 0, returning: true, seed: 0 }), eveningTitle({ n: 6, rest: 0, studiedToday: true, seed: 0 }));
   for (const t of titles) assert.doesNotThrow(() => assertNoStats(t), t);
-  assert.equal(morningTitle({ n: 5, md, rest: 0, returning: false, seed: 0 }), '오늘 카드 5 · 10/15');
+  assert.equal(morningTitle({ n: 5, md, rest: 0, returning: false, seed: 0 }), '오늘 카드 5장 · 10/15');
   assert.equal(morningTitle({ n: 5, md, rest: 3, returning: false, seed: 0 }), '오늘이 마지막으로 조르는 날이에요 · 10/15');
   assert.equal(eveningTitle({ n: 6, rest: 0, studiedToday: true, seed: 0 }), '카드 6장 남았어요');
   assert.equal(quiet('evening', 3, '2026-10-15'), false);

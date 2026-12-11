@@ -94,7 +94,7 @@ test('합성어 마지막 조각 규칙: 덱 안 관사 먼저, 없으면 끝말
   const look = (l) => ({ Überschuss: 'der', Schwung: 'der' })[l] ?? null;
   const w = articleWhy({ lemma: 'Leistungsbilanzüberschuss', gender: 'der', pos: 'noun', parts }, look);
   assert.deepEqual(w, { kind: 'compound', last: 'Überschuss', art: 'der', ok: true });
-  assert.equal(articleWhyText(w, 'der'), '합성어는 마지막 조각을 따른다: der Überschuss');
+  assert.equal(articleWhyText(w, 'der'), '합성어는 마지막 단어를 따라요: der Überschuss');
   assert.equal(articleWhy({ lemma: 'Leistungsbilanzüberschuss', gender: 'der', pos: 'noun', parts }), null);
   const auf = articleWhy({ lemma: 'Aufschwung', gender: 'der', pos: 'noun', parts: [{ p: 'Auf' }, { p: 'schwung' }] }, look);
   assert.equal(auf.ok, true);

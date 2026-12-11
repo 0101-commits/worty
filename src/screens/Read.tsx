@@ -112,7 +112,7 @@ export default function Read() {
                 <span className="rd-day">{x.day.slice(5).replace('-', '/')}</span>
                 <span className="rd-li">
                   <b lang="de">{x.title}</b>
-                  <small>{statusText(x)}{x.saved ? `, 표현 ${x.saved}` : ''}</small>
+                  <small>{statusText(x)}{x.saved ? `, 표현 ${x.saved}개` : ''}</small>
                 </span>
               </button>
             </li>

@@ -53,12 +53,12 @@ export function StudySettings({ where, auto = where === 'card' }: { where: 'card
             <>
               {auto && (
                 <>
-                  <Row k="autoPlay" label="자동 넘기기 듣기" sub="채점 없이 카드를 넘기며 읽어 줘요" />
+                  <Row k="autoPlay" label="자동으로 넘기며 듣기" sub="채점 없이 카드를 넘기며 읽어 줘요" />
                   <Pick k="gap" label="재생 간격" opts={[1, 2, 3]} fmt={(v) => `${v}초`} />
                   <Pick k="rate" label="배속" opts={[0.8, 1, 1.2]} fmt={(v) => `${v.toFixed(1)}x`} />
                 </>
               )}
-              <Row k="showGram" label="동사 3기본형 보이기" sub="카드 뒷면 동사 3기본형, 명사 2격" />
+              <Row k="showGram" label="동사 3기본형, 명사 2격 보이기" sub="카드 뒷면에 보여요" />
             </>
           ) : (
             <Row k="quizSound" label="소리" sub="답한 뒤 단어를 읽어 줘요" />

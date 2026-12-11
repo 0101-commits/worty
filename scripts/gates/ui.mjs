@@ -270,7 +270,7 @@ try {
           }))
           if (/today|words/.test(route) && !en.on.includes('영어')) problems.push('언어 고르기가 영어가 아님: ' + en.on)
           if (en.art) problems.push('영어 화면에 독일어 전용 요소 ' + en.art)
-          if (route.startsWith('en0:') && (en.empty !== '영어 단어가 아직 없어요' || en.emptyP !== '넣은 단어만 공부해요')) problems.push('빈 화면 문구: ' + en.empty + ' / ' + en.emptyP)
+          if (route.startsWith('en0:') && (en.empty !== '영어 단어가 아직 없어요' || en.emptyP !== '직접 추가한 단어만 공부해요')) problems.push('빈 화면 문구: ' + en.empty + ' / ' + en.emptyP)
           if (route === 'en:/today' && !/thorough|reluctant|deadline|outcome/.test(en.body) && !/\d+분/.test(en.body)) problems.push('영어 오늘 몫이 안 보임')
           if (route === 'en:/words' && !/thorough/.test(en.body)) problems.push('영어 단어 목록에 견본 단어가 없음')
           if (/독일어/.test(en.body.replace(/독일어/, '')) && /words/.test(route)) problems.push('영어 단어 화면에 「독일어」 문구가 남음')

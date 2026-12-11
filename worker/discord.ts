@@ -99,7 +99,7 @@ export function morningPayload(p: {
   /** 영어 오늘 카드 수(v15). 1 이상일 때만 영어 줄을 덧붙인다 */
   en?: number;
 }): Payload {
-  const head = `**${p.title ?? `오늘 카드 ${p.total} · ${monthDay(p.day)}`}**`;
+  const head = `**${p.title ?? `오늘 카드 ${p.total}장 · ${monthDay(p.day)}`}**`;
   let content: string;
   let button: string;
   if (p.cloze) {

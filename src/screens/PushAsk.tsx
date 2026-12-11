@@ -63,7 +63,7 @@ export default function PushAsk() {
       setOff(false)
       toast('이 기기로 알림이 와요', 'positive')
     } catch (e) {
-      toast(e instanceof Error && e.message === 'denied' ? '알림 권한을 받지 못했어요' : errorText(e), 'negative')
+      toast(e instanceof Error && e.message === 'denied' ? '알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요' : errorText(e), 'negative')
     } finally {
       setBusy(false)
     }

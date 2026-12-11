@@ -40,7 +40,7 @@ export const T = {
   scopeWeek: '최근 7일',
   scopeAll: '배운 전체',
   scopeWrong: '틀린 단어',
-  practiceNote: '틀린 배운 단어는 내일, 모레 복습에 다시 나와요.',
+  practiceNote: '배운 단어 중 틀린 것은 내일, 모레 복습에 다시 나와요.',
   swipeNote: '모르면 「다시」를 고르세요. 조금 뒤에 다시 나오고 복습에도 다시 나와요.',
   alreadyKnown: '이미 알아요',
   close: '닫기',

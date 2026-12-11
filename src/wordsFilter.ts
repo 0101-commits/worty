@@ -74,7 +74,7 @@ export function withGroups<T extends DeckItem>(items: T[], on: boolean, counts: 
     if (learning && i === 0) head = `학습 중${counts?.learning ? ` ${num(counts.learning)}개` : ''}`
     if (!learning) {
       if (fresh === 0) head = `다음 30일에 배울 단어 ${num(next30)}개`
-      else if (fresh === next30) head = `1년 안에 배울 단어 ${num(next365 - next30)}개`
+      else if (fresh === next30) head = `31일~1년 사이에 배울 단어 ${num(next365 - next30)}개`
       else if (fresh === next365) head = '그 뒤 · 지금 속도로 1년 넘게 걸리는 단어'
       fresh++
     }
