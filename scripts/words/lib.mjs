@@ -1,6 +1,6 @@
 // 매일 단어 작업(news.mjs · review.mjs)과 update.mjs 가 같이 쓰는 순수 함수 — 네트워크·파일 없음.
 // 시험: tests/words-lib.test.mjs · 설계: docs/superpowers/specs/2026-10-15-word-review-news-design.md
-import { HIT_NONE, findWord, hitSpans } from '../../shared/cloze.ts';
+import { HIT_MAX_PHRASE, HIT_MAX_WORD, HIT_NONE, findWord, hitShapeOk, hitSpans } from '../../shared/cloze.ts';
 import { REQ_TEXT } from '../../shared/request.ts';
 import { SCENE_MAX, SCENE_RULE_SHORT, bannedIn, classifyWord, roleHint, sceneShapeOk } from '../scene.mjs';
 
@@ -618,13 +618,14 @@ export function acceptHits(arr, list) {
     // 「gebe auf」처럼 한 칸에 두 낱말이면 쪼갠다
     const raw = o.forms.flatMap((f) => (typeof f === 'string' ? f.trim().split(/\s+/) : [null]));
     const forms = raw.map((f) => (f === null ? null : f.replace(PUNCT, ''))).filter((f) => f === null || !REFLEXIVE.has(f.toLowerCase()));
-    // 판 4 과제 18: 표현(띄어쓰기 있는 표제어)은 조각이 더 많고(최대 6), 표현 자체의 관사 · 대명사로 시작해도 된다(eine Rolle spielen)
+    // 판 4 과제 18: 표현(띄어쓰기 있는 표제어)은 조각이 더 많고, 표현 자체의 관사 · 대명사로 시작해도 된다(eine Rolle spielen)
+    // 조각 수 · 낱자 꼴은 Worker 저장 검사와 같은 함수(shared/cloze.ts hitShapeOk) — 받은 답이 저장에서 거절되지 않게
     const phrase = /\s/.test(w.lemma.trim());
     const lemmaWords = new Set(w.lemma.toLowerCase().split(/\s+/));
     const ok =
       forms.length > 0 &&
-      forms.length <= (phrase ? 6 : 4) &&
-      forms.every((f) => f !== null && /^[A-Za-zÄÖÜäöüß]{1,40}$/.test(f)) &&
+      forms.every((f) => f !== null) &&
+      hitShapeOk(forms.join('|'), phrase ? HIT_MAX_PHRASE : HIT_MAX_WORD) &&
       (!NOT_FIRST.has(forms[0].toLowerCase()) || (phrase && lemmaWords.has(forms[0].toLowerCase()))) &&
       // 「nicht auf」 같은 답에서 딸려 온 부정어·접속사는 표제어 조각이 아니다
       !forms.some((f) => NEVER.has(f.toLowerCase()) && !w.lemma.toLowerCase().includes(f.toLowerCase())) &&

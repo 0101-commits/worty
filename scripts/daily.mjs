@@ -21,7 +21,7 @@ import { askJson } from './ai.mjs';
 import { judgeImages, setJudgeLedger, setDistractorPool } from './judge.mjs';
 import { FEEDBACK_FILE, SCENES_FILE, SCENE_MAX, SCENE_RULE_SHORT, addFeedback, bannedIn, classifyWord, fewShotBlock, findDuplicateScene, isObjectScene, isPinned, isTwoPanel, readJsonFile, roleHint, sceneRulesBlock, sceneShapeOk, stripPin, writeJsonFile } from './scene.mjs';
 import { dhash, loadHashes, nearDuplicate, saveHashes } from './imghash.mjs';
-import { KLEIN4, SCHNELL, DEV, SIZE, ledgerConfig, loadLedger, saveLedger, neuronEstimate, pickModel, hardCandidates, hardSlot, recordDraw, recordAuto, recordJudge, spentToday, dayRec, seedFloor, applyManualDecisions, sentButFailed } from './ledger.mjs';
+import { KLEIN4, SCHNELL, DEV, SIZE, ledgerConfig, loadLedger, saveLedger, neuronEstimate, pickModel, hardCandidates, hardSlot, recordDraw, recordAuto, recordJudge, spentToday, dayRec, seedFloor, applyManualDecisions, sentButFailed, startJournal, markHard, setDrawnBy, dropFail } from './ledger.mjs';
 import { processPending, sortByVerdict } from './pending.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -106,7 +106,9 @@ try {
   if (!NO_IMAGE) {
     const budget = IMAGE_MAX;
     const cfg = ledgerConfig();
-    const ledger = loadLedger(LEDGER_FILE);
+    // 변경 목록을 켠다 — daily.yml 이 되올릴 때 최신 main 장부에 이번 실행이 한 일만 다시 적용한다(scripts/ledger-replay.mjs).
+    // 그래서 장부는 ledger.mjs 함수로만 고친다(직접 ledger.fails[…] = … 은 목록에 안 남아 되올릴 때 빠진다)
+    const ledger = startJournal(loadLedger(LEDGER_FILE));
     const utcNow = () => new Date().toISOString().slice(0, 10);
     const saveL = () => {
       if (DRY) return;
@@ -267,7 +269,7 @@ try {
           if (!/→ 404/.test(String(e.message))) throw e;
         }
         if (!d || d.word.image) {
-          delete ledger.fails[id];
+          dropFail(ledger, id);
           (log.hard_dropped ??= []).push(id);
           continue;
         }
@@ -385,7 +387,7 @@ try {
         for (let attempt = 1; attempt <= (hardCost ? 1 : 2) && !png; attempt++) {
           const pick = hardCost ? { model: cfg.hardModel } : pickModel(ledger, utcNow(), cfg);
           if (!pick) { budgetOut = true; log.quota = 'budget'; return null; } // 오늘 뉴런 예산 소진 → 멈춤(내일 다시)
-          if (hardCost) ledger.hard_tried[w.id] = utcNow();
+          if (hardCost) markHard(ledger, w.id, utcNow());
           const r = await drawOnce(scene, pick.model);
           const p = r.png;
           used = r.model;
@@ -406,7 +408,7 @@ try {
           if (check.ok) {
             png = p;
             recordAuto(ledger, used, true);
-            ledger.drawn_by[w.id] = used;
+            setDrawnBy(ledger, w.id, used);
           } else {
             why = check.why;
             console.log(`그림 ${w.id} ${w.lemma} 검사 탈락(${why.join(', ')})${attempt === 1 ? ' → 한 번 더' : ''}`);

@@ -89,6 +89,11 @@ jobs:
               git show "$main:.data/restyle.json" > .data/.rs-main.json 2>/dev/null || cp .data/.rs-base.json .data/.rs-main.json
               node scripts/merge-restyle.mjs .data/.rs-base.json .data/.rs-main.json .data/restyle.json
             fi
+            # 장부(ledger.json)는 이번 실행 사본을 그대로 올리지 않는다 — 도는 사이 kaggle-draw 가 main 에 올린 고침(redo · why · fails ·
+            # drawn_by · stats)이 되돌아갔다(12-06 · 12-09 · 12-10). 최신 main 장부에 이번 실행의 변경 목록(.data/ledger-ops.json,
+            # scripts/ledger.mjs startJournal)만 다시 적용한다(kaggle-commit.sh 와 같은 방식). 목록이 없으면(장부를 열기 전에 멈춤) main 그대로
+            git show "$main:.data/ledger.json" > .data/ledger.json 2>/dev/null || rm -f .data/ledger.json
+            if [ -f .data/ledger-ops.json ]; then node scripts/ledger-replay.mjs .data/ledger.json .data/ledger-ops.json || exit 1; fi
             # v11: 장면 색인 · 그림 해시 · 사람 결정 — main 것 위에 이번 실행 것을 얹는다(scripts/merge-state.mjs)
             for f in scenes dhash image-feedback; do
               if [ -f ".data/$f.json" ]; then

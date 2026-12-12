@@ -63,7 +63,12 @@ try {
     }
     if (got.size) {
       try {
-        await api('/api/admin/words', { method: 'POST', body: { items: [...got].map(([id, hit]) => ({ id, example_hit: hit })) } });
+        const r = await api('/api/admin/words', { method: 'POST', body: { items: [...got].map(([id, hit]) => ({ id, example_hit: hit })) } });
+        // 꼴이 틀린 항목만 서버가 돌려준다(나머지는 저장됨). 상한을 shared/cloze.ts 로 같이 쓰므로 생기면 계약이 어긋난 것 — 알린다
+        if (r?.rejected?.length) {
+          log.rejected = (log.rejected ?? 0) + r.rejected.length;
+          log.errors.push(`저장 거절 ${r.rejected.length}건(${r.rejected.slice(0, 3).map((x) => `${x.id}: ${x.error}`).join(', ')})`);
+        }
       } catch (e) {
         log.failedBatches++;
         log.errors.push(`저장: ${String(e.message || e).slice(0, 150)}`);

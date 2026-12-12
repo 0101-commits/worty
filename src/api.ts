@@ -35,6 +35,7 @@ import type {
   DictWordResponse,
 } from '../shared/api.ts'
 import { splitReviews } from './deck.ts'
+import { resendAll } from './resend.ts'
 import { getLang } from './lang.ts'
 import { serverErrorText } from './errors.ts'
 
@@ -357,30 +358,26 @@ export function sendReviews(req: ReviewsRequest, keepalive = false): Promise<Rev
 }
 
 /** 앱을 열 때 지난번에 못 보낸 채점을 보낸다. 보낸 개수를 돌려준다. */
-// 묶음이 여럿이면 둘째부터는 await 뒤에 보내져 그 사이 오늘 덱 요청이 먼저 나갈 수 있었다 → 다시 보내기 전체를 inflight 에 건다
+// 묶음이 여럿이면 둘째부터는 await 뒤에 보내져 그 사이 오늘 덱 요청이 먼저 나갈 수 있었다 → 다시 보내기 전체를 inflight 에 건다.
+// 차례 규칙은 src/resend.ts — 서버가 한 묶음만 거절하면 그 묶음은 남겨 두고 다음 묶음 · 연습 결과를 계속 보낸다(예전엔 첫 실패에서 멈춰
+// 맨 앞 묶음 하나가 뒤에 쌓인 것을 전부 막았다). 연결이 안 되거나 앱키가 풀렸으면 멈추고 다음에
 export function retryUnsent(): Promise<number> {
   const run = (async () => {
-    let sent = 0
-    for (const u of readUnsent()) {
-      try {
-        await sendReviews(u.req)
-        sent += u.req.reviews.length
-      } catch {
-        return sent // 아직 안 됨 → 다음에
-      }
-    }
-    for (const u of readPractice()) {
-      if (practiceFlying.has(u.id)) continue
-      practiceFlying.add(u.id)
-      try {
-        await request<PracticeSaveResponse>('POST', '/api/practice', u.body)
-        writePractice(readPractice().filter((x) => x.id !== u.id))
-      } catch {
-        break
-      } finally {
-        practiceFlying.delete(u.id)
-      }
-    }
+    const reviews = await resendAll(readUnsent(), (u) => sendReviews(u.req))
+    const sent = reviews.sent.reduce((n, u) => n + u.req.reviews.length, 0)
+    if (reviews.stopped) return sent
+    await resendAll(
+      readPractice().filter((u) => !practiceFlying.has(u.id)),
+      async (u) => {
+        practiceFlying.add(u.id)
+        try {
+          await request<PracticeSaveResponse>('POST', '/api/practice', u.body)
+          writePractice(readPractice().filter((x) => x.id !== u.id))
+        } finally {
+          practiceFlying.delete(u.id)
+        }
+      },
+    )
     return sent
   })()
   inflight = inflight.then(() => run).catch(() => undefined)

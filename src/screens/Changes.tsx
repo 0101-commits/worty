@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button, Skeleton } from '../k/index.tsx'
 import type { ChangeItem } from '../../shared/api.ts'
 import { api, errorText } from '../api.ts'
-import { fmtDate, fmtDay } from '../format.ts'
+import { fmtDate, fmtKstDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { linkTo } from '../router.ts'
 import { Emoji, ErrorBox, Top, useToaster } from '../ui.tsx'
@@ -80,9 +80,10 @@ export default function Changes() {
   }
   const flagged = items.filter((c) => !c.applied)
   const applied = items.filter((c) => c.applied)
-  // v14 U10: 고친 것은 날짜별로 접는다(가장 최근 날짜가 위)
+  // v14 U10: 고친 것은 날짜별로 접는다(가장 최근 날짜가 위). 묶음 이름은 줄의 「M/D HH:MM」(fmtDate)과 같은 한국 날짜 —
+  // 학습일(fmtDay, 새벽 4시 경계)로 묶으면 새벽 0~4시에 고친 줄이 전날 묶음에 들어갔다
   const byDay = new Map<string, ChangeItem[]>()
-  for (const c of applied) byDay.set(fmtDay(c.at), [...(byDay.get(fmtDay(c.at)) ?? []), c])
+  for (const c of applied) byDay.set(fmtKstDay(c.at), [...(byDay.get(fmtKstDay(c.at)) ?? []), c])
   return (
     <>
       <Top title="자동 점검으로 고친 카드" back="/settings" />
