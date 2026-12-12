@@ -59,3 +59,13 @@ test('요약 칸 시각은 깨우기 시계(worker/dispatch.ts JOBS)와 같고, 
   const y = readFileSync('.github/workflows/summary.yml', 'utf8');
   assert.match(y, /schedule:\s*\n\s*- cron:/);
 });
+
+test('예비 cron 런: 깨우기 시계가 오늘 요약 칸을 일시 오류로 다시 보낼 참이면(retrying) 보내지 않음 — 둘 다 보내 두 통이 되지 않게', () => {
+  const at = Date.parse('2026-12-10T23:32:00Z'); // 08:32 KST — 08:30 깨우기가 503 으로 실패하고 08:35 다시 깨우기 전
+  const key = '2026-12-11 08:30 summary.yml';
+  const failed = { key, at: '2026-12-10T23:30:01Z', result: 'failed:503 x' };
+  const d = backupDecision({ now: at, sched, disp: disp({ next: '2026-12-10T23:35:00.000Z', log: [failed], retrying: [key] }), runs: [] });
+  assert.equal(d.send, false, d.why);
+  // 다시 깨우기를 다 썼으면(retrying 에 없음) 예비 런이 보낸다
+  assert.equal(backupDecision({ now: at, sched, disp: disp({ log: [failed], retrying: [] }), runs: [] }).send, true);
+});

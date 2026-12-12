@@ -3,6 +3,8 @@
 // - 공부 알림 시계(alarm.ts Scheduler)와 따로 둔다: 여기서 무엇이 실패해도 공부 알림은 그대로.
 // - 깃허브 열쇠(GH_DISPATCH_TOKEN, 이 저장소 Actions 권한만)가 없으면 아무것도 안 하고 기록만 남긴다 — 그동안은 예전 예약(cron)이 돈다.
 // - 같은 칸(날짜 + 시각)은 한 번만 보낸다. 알람이 늦게 울려도 지난 칸을 2시간 안이면 보낸다(그보다 늦으면 다음 날로).
+// - 깨우기가 일시 오류(5xx · 429 · 연결 오류)로 실패하면 그 칸은 「보냄」으로 적지 않고 RETRY_MS 뒤 알람을 따로 맞춰 다시(MAX_TRIES 까지).
+//   예전엔 실패도 보냄으로 적어 다음 칸(몇 시간 뒤)까지 다시 깨우지 않았다(12-11 검수). 영구 오류(401 · 404 …)는 같은 요청을 되풀이하지 않고 바로 그만둔다.
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from './env.ts';
 import { webhookUrl } from './notify.ts';
@@ -11,6 +13,16 @@ import { opsPayload, send } from './discord.ts';
 const REPO = '0101-commits/worty';
 const KST = 9 * 3_600_000;
 const LATE_OK_MS = 2 * 3_600_000;
+/** 실패한 칸을 다시 깨우기까지 기다림 · 한 칸에 시도하는 횟수 상한 */
+export const RETRY_MS = 5 * 60_000;
+export const MAX_TRIES = 3;
+
+/** 몇 분 뒤 다시 보내 볼 실패인가: 연결 오류 · 깃허브 쪽 일시 오류(5xx · 429 · 408). 401 · 403 · 404 · 422 는 다시 보내도 같다 */
+export function retryable(result: string): boolean {
+  if (result.startsWith('error:')) return true;
+  const code = Number(/^failed:(\d{3})/.exec(result)?.[1]);
+  return code >= 500 || code === 429 || code === 408;
+}
 
 export interface Job {
   file: string;
@@ -100,18 +112,22 @@ export class Dispatcher extends DurableObject<Env & { GH_DISPATCH_TOKEN?: string
     return new Set((await this.ctx.storage.get<string[]>('sent')) ?? []);
   }
 
-  private async arm(now = Date.now()): Promise<number> {
-    const { at } = nextSlots(now + 1000);
+  /** 다음 칸에 알람. soon(실패한 칸 다시 깨우기)이 더 이르면 그때 */
+  private async arm(now = Date.now(), soon?: number): Promise<number> {
+    const { at: next } = nextSlots(now + 1000);
+    const at = soon !== undefined && soon < next ? soon : next;
     await this.ctx.storage.setAlarm(at);
     return at;
   }
 
   /** 알람이 없거나 지난 시각에 걸려 있으면 다시 맞춘다. 지금 상태를 돌려준다 */
-  async ensure(): Promise<{ next: string; token: boolean; log: DispatchMark[] }> {
+  // retrying = 일시 오류로 RETRY_MS 뒤 다시 깨울 칸 — 예비 런(scripts/summary.mjs)은 이 칸의 일을 따로 하지 않는다
+  async ensure(): Promise<{ next: string; token: boolean; log: DispatchMark[]; retrying: string[] }> {
     const now = Date.now();
     let at = await this.ctx.storage.getAlarm();
     if (at === null || at < now - 15 * 60_000) at = await this.arm(now);
-    return { next: new Date(at).toISOString(), token: Boolean(this.env.GH_DISPATCH_TOKEN), log: (await this.ctx.storage.get<DispatchMark[]>('log')) ?? [] };
+    const retrying = Object.keys((await this.ctx.storage.get<Record<string, number>>('tries')) ?? {});
+    return { next: new Date(at).toISOString(), token: Boolean(this.env.GH_DISPATCH_TOKEN), log: (await this.ctx.storage.get<DispatchMark[]>('log')) ?? [], retrying };
   }
 
   /** 점검용: 지금 한 작업 바로 보내기(칸 기록 없이) */
@@ -124,10 +140,13 @@ export class Dispatcher extends DurableObject<Env & { GH_DISPATCH_TOKEN?: string
 
   async alarm(): Promise<void> {
     const now = Date.now();
+    let retryLater = false;
     try {
       const sent = await this.sentKeys();
       const due = dueSlots(now, sent);
       const log = (await this.ctx.storage.get<DispatchMark[]>('log')) ?? [];
+      // 칸마다 지금까지 시도한 횟수(다시 깨우기 상한). 창(2시간)을 벗어난 칸은 지운다
+      const tries = (await this.ctx.storage.get<Record<string, number>>('tries')) ?? {};
       const fails: string[] = [];
       for (const { job, key } of due) {
         let result = 'no_token';
@@ -138,18 +157,26 @@ export class Dispatcher extends DurableObject<Env & { GH_DISPATCH_TOKEN?: string
             result = `error:${String(e).slice(0, 120)}`;
           }
         }
-        sent.add(key);
         log.push({ key, at: new Date().toISOString(), result });
-        if (result !== 'sent' && result !== 'no_token') fails.push(`${key} → ${result}`);
+        const n = (tries[key] ?? 0) + 1;
+        if (result !== 'sent' && result !== 'no_token' && retryable(result) && n < MAX_TRIES) {
+          tries[key] = n; // 보냄으로 적지 않는다 → RETRY_MS 뒤 알람에서 다시(dueSlots 가 또 고른다)
+          retryLater = true;
+          continue;
+        }
+        sent.add(key);
+        delete tries[key];
+        if (result !== 'sent' && result !== 'no_token') fails.push(`${key} → ${result}${n > 1 ? ` (${n}번 시도)` : ''}`);
       }
+      for (const k of Object.keys(tries)) if (!due.some((d) => d.key === k)) delete tries[k];
       // 기록은 최근 40칸 · 보낸 칸은 사흘 치만
-      await this.ctx.storage.put({ sent: [...sent].slice(-60), log: log.slice(-40) });
+      await this.ctx.storage.put({ sent: [...sent].slice(-60), log: log.slice(-40), tries });
       if (fails.length) {
         const hook = await webhookUrl(this.env).catch(() => null);
         if (hook) await send(hook, opsPayload('Worty 자동 작업 깨우기 실패', fails.join('\n'))).catch(() => undefined);
       }
     } finally {
-      await this.arm(now);
+      await this.arm(now, retryLater ? now + RETRY_MS : undefined);
     }
   }
 }

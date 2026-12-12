@@ -98,6 +98,7 @@ const isSummaryRun = (r) => /(^|\/)summary\.ya?ml$/.test(String(r.path ?? '')) |
  * - 오늘(KST) workflow_dispatch 로 돈 요약 런이 성공 → 안 보냄 / 도는 중 → 기다림(wait)
  * - 깃허브 기록을 못 읽으면 깨우기 칸 기록(오늘 요약 칸이 sent)으로 판단
  * - 깨우기 시계가 오늘 요약 칸에 걸려 있고 아직 15분 안이면 곧 보내니 안 보냄(cron 이 정시에 먼저 돈 날)
+ * - 깨우기가 일시 오류로 그 칸을 다시 깨울 참이면(disp.retrying) 안 보냄 — 다 쓰고도 실패하면 Dispatcher 가 깨우기 실패 알림을 디스코드로 보낸다
  */
 export function backupDecision({ now = Date.now(), sched, disp, runs }) {
   if (sched?.healed) return { send: true, why: '알림 시계를 다시 맞춤' };
@@ -105,13 +106,15 @@ export function backupDecision({ now = Date.now(), sched, disp, runs }) {
   if (!disp.token) return { send: true, why: '깨우기 시계 열쇠 없음(예비 런이 맡음)' };
   const day = kstDay(now);
   const slot = slotAt(day);
-  const mark = (disp.log ?? []).filter((m) => m.key === `${day} ${SUMMARY_HM} summary.yml`).at(-1);
+  const key = `${day} ${SUMMARY_HM} summary.yml`;
+  const mark = (disp.log ?? []).filter((m) => m.key === key).at(-1);
   if (runs) {
     const today = runs.filter((r) => isSummaryRun(r) && r.event === 'workflow_dispatch' && kstDay(Date.parse(r.created_at)) === day);
     if (today.some((r) => r.status === 'completed' && r.conclusion === 'success')) return { send: false, why: '오늘 요약은 이미 보냄' };
     if (today.some((r) => r.status !== 'completed')) return { send: false, wait: true, why: '오늘 요약 런이 도는 중' };
   } else if (mark?.result === 'sent') return { send: false, why: '깨우기 칸 기록상 오늘 요약을 보냄(깃허브 기록 못 읽음)' };
   if (!mark && Date.parse(disp.next) === slot && now - slot <= 15 * 60_000) return { send: false, why: '깨우기 시계가 곧 오늘 요약을 보냄' };
+  if ((disp.retrying ?? []).includes(key)) return { send: false, why: '깨우기 시계가 오늘 요약 칸을 몇 분 뒤 다시 깨움' };
   return { send: true, why: '오늘 보낸 요약 없음' };
 }
 
@@ -154,7 +157,9 @@ async function main() {
 
   const lines = [];
   if (disp && !disp.error) {
-    const fails = (disp.log ?? []).filter((m) => m.result !== 'sent' && m.result !== 'no_token').slice(-3);
+    // 칸마다 마지막 결과만 본다 — 깨우기는 일시 오류를 몇 분 뒤 다시 보내므로(worker/dispatch.ts) 앞 실패 뒤 성공한 칸은 실패가 아니다
+    const lastByKey = new Map((disp.log ?? []).map((m) => [m.key, m]));
+    const fails = [...lastByKey.values()].filter((m) => m.result !== 'sent' && m.result !== 'no_token').slice(-3);
     lines.push(`작업 깨우기: ${disp.token ? '켜짐' : '열쇠 없음(예약 cron 이 돎)'} · 다음 ${String(disp.next).slice(5, 16).replace('T', ' ')}Z${fails.length ? ` · 실패 ${fails.map((m) => m.key).join(', ')}` : ''}`);
   }
   if (sum.error) lines.push(`✗ 앱 응답 ${sum.error}`);
