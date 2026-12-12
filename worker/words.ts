@@ -3,6 +3,7 @@
 import type { AddRequestResponse, AdminWordsRequest, ChangeItem, FillResponse, Lang, ReviewQueueItem, ReviewStats, WordRequestItem } from '../shared/api.ts';
 import { WEAK_LAPSES } from '../shared/fsrs.ts';
 import { REQ_TEXT } from '../shared/request.ts';
+import { hitShapeOk } from '../shared/cloze.ts';
 import { levelWhere, levelsFor, loadSettings } from './deck.ts';
 import { HttpError, bad } from './http.ts';
 import { addDays, kstDay } from './time.ts';
@@ -42,15 +43,25 @@ const str = (x: unknown, max: number) => (x == null ? null : String(x).slice(0, 
 
 // ---------- 고치기(기록 포함) ----------
 
-/** 칸 고치기. 검토(review.mjs) · 글 채우기(daily.mjs) · 순위(news.mjs)가 같이 쓴다. 준 칸만 바꾼다. */
+/**
+ * 칸 고치기. 검토(review.mjs) · 글 채우기(daily.mjs) · 순위(news.mjs)가 같이 쓴다. 준 칸만 바꾼다.
+ * example_hit(hits.mjs) 꼴이 틀린 항목만은 묶음째 400 이 아니라 그 항목을 통째로 건너뛰고 rejected 로 돌려준다 —
+ * 한 항목 때문에 40개 묶음이 날마다 버려졌다(12-07~12-11). 다른 칸의 꼴 오류는 예전처럼 400(호출부가 멈춰 알아챈다).
+ */
 export async function patchWords(db: D1Database, items: AdminWordsRequest['items'] | undefined, now = new Date()) {
   if (!Array.isArray(items) || items.length > 500) throw bad('bad_request');
   const at = now.toISOString();
   const stmts: D1PreparedStatement[] = [];
   const wordStmt = new Set<number>();
+  const rejected: Array<{ id: string; error: string }> = [];
   let changes = 0;
   for (const it of items) {
     if (typeof it?.id !== 'string') throw bad('bad_item');
+    // 예문 속 표제어 낱말(W1): 'gebe|auf' · '-'. 상한은 shared/cloze.ts 한 곳(수집기 acceptHits 와 같은 값)
+    if (it.example_hit !== undefined && it.example_hit !== null && !hitShapeOk(it.example_hit)) {
+      rejected.push({ id: it.id, error: 'bad example_hit' });
+      continue;
+    }
     const sets: string[] = [];
     const binds: unknown[] = [];
     const put = (k: string, v: unknown) => {
@@ -84,11 +95,9 @@ export async function patchWords(db: D1Database, items: AdminWordsRequest['items
       if (it.pinned !== 0 && it.pinned !== 1) throw bad('bad pinned');
       put('pinned', it.pinned);
     }
-    // 예문 속 표제어 낱말(W1): 'gebe|auf' · '-'. 예문이 바뀌면(이번에 안 줬으면) 지운다 — 옛 예문의 낱말이 남지 않게
-    if (it.example_hit !== undefined) {
-      if (it.example_hit !== null && (typeof it.example_hit !== 'string' || !/^(-|[A-Za-zÄÖÜäöüß]{1,40}(\|[A-Za-zÄÖÜäöüß]{1,40}){0,3})$/.test(it.example_hit))) throw bad('bad example_hit');
-      put('example_hit', it.example_hit);
-    } else if (it.example_de !== undefined) put('example_hit', null);
+    // 예문 속 표제어 낱말(W1, 꼴은 위에서 봄). 예문이 바뀌면(이번에 안 줬으면) 지운다 — 옛 예문의 낱말이 남지 않게
+    if (it.example_hit !== undefined) put('example_hit', it.example_hit);
+    else if (it.example_de !== undefined) put('example_hit', null);
     // 합성어 풀이(v13 L4): 조각 8개까지 · 낱자만 · 뜻 30자. [] = 합성어 아님(다시 묻지 않게)
     if (it.parts !== undefined) {
       const ok =
@@ -130,7 +139,7 @@ export async function patchWords(db: D1Database, items: AdminWordsRequest['items
   }
   const results = stmts.length ? await db.batch(stmts) : [];
   const updated = results.reduce((n, r, i) => n + (wordStmt.has(i) ? (r.meta.changes ?? 0) : 0), 0);
-  return { updated, changes };
+  return rejected.length ? { updated, changes, rejected } : { updated, changes };
 }
 
 // ---------- 넣기 · 열쇠 · 뺀 후보 ----------

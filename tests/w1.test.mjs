@@ -64,8 +64,10 @@ test('worker: example_hit 저장 · 형식 검사 · 예문이 바뀌거나 되�
   const hit = () => db.raw.prepare("SELECT example_hit AS h FROM words WHERE id = 'w1'").get().h;
   assert.equal(hit(), 'gebe|auf');
   assert.deepEqual((await exampleWords(db)).items.map((w) => w.id), ['w2'], '적힌 단어는 후보에서 빠짐');
-  await assert.rejects(() => patchWords(db, [{ id: 'w1', example_hit: 'a b' }]), /bad example_hit/);
-  await assert.rejects(() => patchWords(db, [{ id: 'w1', example_hit: 'a|b|c|d|e' }]), /bad example_hit/);
+  assert.deepEqual((await patchWords(db, [{ id: 'w1', example_hit: 'a b' }])).rejected, [{ id: 'w1', error: 'bad example_hit' }]);
+  // 조각 수 상한(6)을 넘는 답은 묶음째가 아니라 그 항목만 거절(아래 시험)
+  assert.deepEqual((await patchWords(db, [{ id: 'w1', example_hit: 'a|b|c|d|e|f|g' }])).rejected, [{ id: 'w1', error: 'bad example_hit' }]);
+  assert.equal(hit(), 'gebe|auf', '거절된 값은 저장 안 함');
   // 검토가 예문을 바꾸면 지움
   await patchWords(db, [{ id: 'w1', example_de: 'Gib nicht auf!', changes: [{ field: 'example_de', old: DE, new: 'Gib nicht auf!', applied: 1 }] }]);
   assert.equal(hit(), null);
@@ -73,4 +75,46 @@ test('worker: example_hit 저장 · 형식 검사 · 예문이 바뀌거나 되�
   // 사용자가 예문을 되돌려도 지움
   await revertChange(db, (await listChanges(db, 1))[0].id);
   assert.equal(hit(), null);
+});
+
+// 12-07~12-11 words.yml 다섯 번 연속 실패: 수집기(acceptHits)는 표현을 6조각까지 받는데 Worker 저장 검사는 4조각까지라
+// 「400 bad example_hit」로 40개 묶음이 통째로 버려졌다. 상한은 shared/cloze.ts 한 곳 — 수집기가 받은 답은 저장도 된다.
+test('example_hit 조각 상한: 수집기가 받은 표현 답은 Worker 가 저장함(4 · 5 · 6조각), 7조각은 그 항목만 거절', async () => {
+  const { HIT_MAX_PHRASE, HIT_MAX_WORD, hitShapeOk } = await import('../shared/cloze.ts');
+  assert.equal(HIT_MAX_WORD, 4);
+  assert.equal(HIT_MAX_PHRASE, 6);
+  const list = [
+    { id: 'p4', lemma: '(put s.th) in a nutshell', example_de: 'Gen Z put it in a nutshell.' },
+    { id: 'p5', lemma: 'auf jemanden Rücksicht nehmen', example_de: 'Er nahm auf die Kinder Rücksicht.' },
+    { id: 'v2', lemma: 'aufgeben', example_de: DE },
+  ];
+  const got = acceptHits(
+    [
+      { id: 'p4', forms: ['put', 'in', 'a', 'nutshell'] },
+      { id: 'p5', forms: ['nahm', 'auf', 'die', 'Kinder', 'Rücksicht'] },
+      { id: 'v2', forms: ['gebe', 'auf'] },
+    ],
+    list,
+  );
+  assert.equal(got.get('p5'), 'nahm|auf|die|Kinder|Rücksicht', '수집기는 표현 5조각을 받음');
+  for (const v of got.values()) assert.ok(hitShapeOk(v), `수집기가 받은 ${v} 는 저장 꼴에도 맞음`);
+  const db = fakeD1();
+  for (const w of list) addWord(db, { id: w.id, lemma: w.lemma, example_de: w.example_de });
+  addWord(db, { id: 'p6', lemma: 'x', example_de: 'a b c d e f g' });
+  addWord(db, { id: 'p7', lemma: 'y', example_de: 'a b c d e f g' });
+  const r = await patchWords(db, [
+    ...[...got].map(([id, example_hit]) => ({ id, example_hit })),
+    { id: 'p6', example_hit: 'a|b|c|d|e|f' },
+    { id: 'p7', example_hit: 'a|b|c|d|e|f|g' },
+  ]);
+  const hitOf = (id) => db.raw.prepare('SELECT example_hit AS h FROM words WHERE id = ?').get(id).h;
+  assert.equal(hitOf('p4'), 'put|in|a|nutshell');
+  assert.equal(hitOf('p5'), 'nahm|auf|die|Kinder|Rücksicht');
+  assert.equal(hitOf('v2'), 'gebe|auf');
+  assert.equal(hitOf('p6'), 'a|b|c|d|e|f', '6조각까지 저장');
+  assert.equal(hitOf('p7'), null, '7조각은 저장 안 함');
+  assert.equal(r.updated, 4, '거절된 한 항목이 같은 묶음의 다른 항목을 막지 않음');
+  assert.deepEqual(r.rejected, [{ id: 'p7', error: 'bad example_hit' }]);
+  // 거절이 없으면 응답 꼴은 예전 그대로
+  assert.deepEqual(await patchWords(db, [{ id: 'v2', example_hit: 'gebe|auf' }]), { updated: 1, changes: 0 });
 });
