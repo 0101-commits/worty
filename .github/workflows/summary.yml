@@ -4,6 +4,8 @@
 name: summary
 
 on:
+  # 깨우기 시계(worker/dispatch.ts)가 08:30 에 workflow_dispatch 로 시작한다. cron 은 그 시계가 멈췄을 때 되살리는 예비 런 —
+  # 감시(시계 다시 맞추기)는 늘 하고 요약은 그날 보낸 기록이 없을 때만 보낸다(결정 10, scripts/summary.mjs backupDecision)
   schedule:
     - cron: '30 23 * * *' # 한국 08:30 (깃허브 예약은 늦곤 함)
   workflow_dispatch:
