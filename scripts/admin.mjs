@@ -4,6 +4,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { platformError } from './retry.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv(path.join(ROOT, '.env'));
@@ -13,10 +14,6 @@ const TOKEN = process.env.API_TOKEN || '';
 export function requireEnv() {
   if (!APP_URL || !TOKEN) throw new Error('APP_URL · API_TOKEN 이 없다(.env 또는 Actions 비밀값)');
 }
-
-/** 앱 서버까지 못 간 오류인가: DB 연결 실패(JSON 503 db_connect) · 클라우드플레어 오류 쪽지(HTML 500/502/503/504).
- *  처리기가 낸 JSON 500(internal)은 다시 보내지 않는다(같은 오류가 또 난다) */
-const platformError = (status, text) => status === 503 || status === 502 || status === 504 || (status >= 500 && /^\s*</.test(text));
 
 /** 관리 API. AI 를 기다리는 사이 묵은 연결이 끊기면 한 번 다시 · 앱 서버까지 못 간 5xx 는 3초 · 10초 뒤 두 번 더(v14 W1) */
 export async function api(p, { method = 'GET', body } = {}, retries = 2) {
