@@ -37,6 +37,27 @@ test('fmtDay · fmtDate · fmtTime · kstToday: 기기 시간대와 상관없이
   }
 });
 
+// 고친 카드 화면은 날짜별로 접고 줄마다 「M/D HH:MM」(fmtDate, 한국 시계)을 적는다. 묶음 이름을 학습일(fmtDay, 새벽 4시 경계)로 만들면
+// 한국 새벽 0~4시에 고친 줄이 「12/11」 묶음 안에서 「12/12 02:30」으로 보였다 → 묶음 이름도 한국 날짜(fmtKstDay)
+test('fmtKstDay: 한국 날짜(자정 경계) — 고친 카드 묶음 이름이 줄의 날짜와 같음', async () => {
+  const { fmtKstDay, fmtDate } = await import('../src/format.ts');
+  try {
+    for (const tz of ZONES) {
+      process.env.TZ = tz;
+      assert.equal(fmtKstDay('2026-12-11T17:30:00.000Z'), '12/12', `${tz}: 한국 02:30 은 그날`);
+      assert.equal(fmtKstDay('2026-12-11T17:30:00.000Z'), fmtDate('2026-12-11T17:30:00.000Z').split(' ')[0], tz);
+      assert.equal(fmtKstDay('2026-12-11T14:30:00.000Z'), '12/11', tz);
+      assert.equal(fmtKstDay('엉터리'), '엉터리');
+    }
+  } finally {
+    if (saved === undefined) delete process.env.TZ;
+    else process.env.TZ = saved;
+  }
+  const src = readFileSync('src/screens/Changes.tsx', 'utf8');
+  assert.match(src, /byDay\.set\(fmtKstDay\(c\.at\)/, '고친 카드는 한국 날짜로 묶음');
+  assert.doesNotMatch(src, /fmtDay\(c\.at\)/);
+});
+
 test('화면은 기기 시간대 날짜 함수를 쓰지 않는다(src/format.ts 도우미로)', () => {
   for (const f of ['src/format.ts', 'src/screens/Access.tsx']) {
     const src = readFileSync(f, 'utf8');

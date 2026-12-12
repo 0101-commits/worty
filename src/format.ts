@@ -68,6 +68,12 @@ export function fmtDate(iso: string | null | undefined): string {
   return k ? `${md(k)} ${k.slice(11, 16)}` : iso
 }
 
+/** 'M/D'(한국 날짜, 자정에 바뀜). fmtDate 의 날짜 부분과 같다 — 줄마다 fmtDate 를 적는 목록을 날짜별로 묶을 때 */
+export function fmtKstDay(iso: string): string {
+  const k = kstClock(iso)
+  return k ? md(k) : iso
+}
+
 /** 'HH:MM'(한국 시계) */
 export function fmtTime(iso: string): string {
   return kstClock(iso)?.slice(11, 16) ?? ''
