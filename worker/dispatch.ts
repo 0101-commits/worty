@@ -5,6 +5,7 @@
 // - 같은 칸(날짜 + 시각)은 한 번만 보낸다. 알람이 늦게 울려도 지난 칸을 2시간 안이면 보낸다(그보다 늦으면 다음 날로).
 // - 깨우기가 일시 오류(5xx · 429 · 연결 오류)로 실패하면 그 칸은 「보냄」으로 적지 않고 RETRY_MS 뒤 알람을 따로 맞춰 다시(MAX_TRIES 까지).
 //   예전엔 실패도 보냄으로 적어 다음 칸(몇 시간 뒤)까지 다시 깨우지 않았다(12-11 검수). 영구 오류(401 · 404 …)는 같은 요청을 되풀이하지 않고 바로 그만둔다.
+//   5xx · 시간 초과는 깃허브가 이미 받아 런을 만들었을 수 있어, 다시 보내기 전에 앞 시도 뒤 시작된 런이 있는지 본다(startedSince — 같은 작업이 두 번 돌지 않게).
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from './env.ts';
 import { webhookUrl } from './notify.ts';
@@ -89,18 +90,43 @@ export interface DispatchMark {
   key: string;
   at: string;
   result: string;
+  /** 다시 깨우기 전에 보니 앞 시도로 이미 런이 시작돼 있었음(다시 보내지 않음) */
+  found?: true;
+}
+
+/** 다시 깨울 칸: 시도 횟수 · 첫 시도 시각(ms) */
+type Tries = Record<string, { n: number; at: number }>;
+
+const ghHeaders = (token: string) => ({
+  authorization: `Bearer ${token}`,
+  accept: 'application/vnd.github+json',
+  'x-github-api-version': '2022-11-28',
+  'user-agent': 'worty-alarm',
+});
+
+/**
+ * since(ms) 뒤에 workflow_dispatch 로 시작된 이 작업의 런이 있는가. 앞 깨우기가 5xx · 시간 초과로 실패했어도 깃허브가 받았을 수 있다
+ * (응답만 못 받음) — 그때 다시 보내면 같은 작업이 두 번 돈다. 목록을 못 읽으면 false(예전처럼 다시 보냄)
+ */
+export async function startedSince(token: string, job: Job, since: number): Promise<boolean> {
+  try {
+    const q = new URLSearchParams({ event: 'workflow_dispatch', per_page: '20', created: `>=${new Date(since).toISOString()}` });
+    const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${job.file}/runs?${q}`, {
+      headers: ghHeaders(token),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) return false;
+    const j = (await res.json()) as { workflow_runs?: Array<{ created_at?: string; event?: string }> };
+    return (j.workflow_runs ?? []).some((r) => r.event === 'workflow_dispatch' && Date.parse(r.created_at ?? '') >= since);
+  } catch {
+    return false;
+  }
 }
 
 export async function dispatchWorkflow(token: string, job: Job): Promise<string> {
   const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${job.file}/dispatches`, {
     method: 'POST',
-    headers: {
-      authorization: `Bearer ${token}`,
-      accept: 'application/vnd.github+json',
-      'x-github-api-version': '2022-11-28',
-      'user-agent': 'worty-alarm',
-      'content-type': 'application/json',
-    },
+    headers: { ...ghHeaders(token), 'content-type': 'application/json' },
     body: JSON.stringify({ ref: 'main', ...(job.inputs ? { inputs: job.inputs } : {}) }),
     signal: AbortSignal.timeout(15_000),
   });
@@ -126,7 +152,7 @@ export class Dispatcher extends DurableObject<Env & { GH_DISPATCH_TOKEN?: string
     const now = Date.now();
     let at = await this.ctx.storage.getAlarm();
     if (at === null || at < now - 15 * 60_000) at = await this.arm(now);
-    const retrying = Object.keys((await this.ctx.storage.get<Record<string, number>>('tries')) ?? {});
+    const retrying = Object.keys((await this.ctx.storage.get<Tries>('tries')) ?? {});
     return { next: new Date(at).toISOString(), token: Boolean(this.env.GH_DISPATCH_TOKEN), log: (await this.ctx.storage.get<DispatchMark[]>('log')) ?? [], retrying };
   }
 
@@ -145,22 +171,31 @@ export class Dispatcher extends DurableObject<Env & { GH_DISPATCH_TOKEN?: string
       const sent = await this.sentKeys();
       const due = dueSlots(now, sent);
       const log = (await this.ctx.storage.get<DispatchMark[]>('log')) ?? [];
-      // 칸마다 지금까지 시도한 횟수(다시 깨우기 상한). 창(2시간)을 벗어난 칸은 지운다
-      const tries = (await this.ctx.storage.get<Record<string, number>>('tries')) ?? {};
+      // 칸마다 지금까지 시도한 횟수 · 첫 시도 시각(다시 깨우기 상한 · 이미 시작된 런 찾기). 창(2시간)을 벗어난 칸은 지운다
+      const tries = (await this.ctx.storage.get<Tries>('tries')) ?? {};
       const fails: string[] = [];
       for (const { job, key } of due) {
         let result = 'no_token';
-        if (this.env.GH_DISPATCH_TOKEN) {
-          try {
-            result = await dispatchWorkflow(this.env.GH_DISPATCH_TOKEN, job);
-          } catch (e) {
-            result = `error:${String(e).slice(0, 120)}`;
+        let found = false;
+        const prev = tries[key];
+        const token = this.env.GH_DISPATCH_TOKEN;
+        if (token) {
+          // 다시 깨우기: 앞 시도(첫 시도 1분 전부터 — 시계 차이)로 이미 런이 시작됐으면 다시 보내지 않는다
+          if (prev && (await startedSince(token, job, prev.at - 60_000))) {
+            result = 'sent';
+            found = true;
+          } else {
+            try {
+              result = await dispatchWorkflow(token, job);
+            } catch (e) {
+              result = `error:${String(e).slice(0, 120)}`;
+            }
           }
         }
-        log.push({ key, at: new Date().toISOString(), result });
-        const n = (tries[key] ?? 0) + 1;
+        log.push({ key, at: new Date().toISOString(), result, ...(found ? { found: true as const } : {}) });
+        const n = (prev?.n ?? 0) + 1;
         if (result !== 'sent' && result !== 'no_token' && retryable(result) && n < MAX_TRIES) {
-          tries[key] = n; // 보냄으로 적지 않는다 → RETRY_MS 뒤 알람에서 다시(dueSlots 가 또 고른다)
+          tries[key] = { n, at: prev?.at ?? now }; // 보냄으로 적지 않는다 → RETRY_MS 뒤 알람에서 다시(dueSlots 가 또 고른다)
           retryLater = true;
           continue;
         }

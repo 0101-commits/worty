@@ -35,11 +35,15 @@ function fakeCtx() {
   };
 }
 
-/** 깃허브 · 디스코드 흉내. gh = 깃허브 응답 차례(숫자 = 상태 번호, Error = 연결 오류) */
-function net(gh) {
-  const calls = { gh: 0, discord: [] };
+/** 깃허브 · 디스코드 흉내. gh = 깨우기(POST) 응답 차례(숫자 = 상태 번호, Error = 연결 오류) · runs = 런 목록(GET)이 돌려줄 런의 created_at */
+function net(gh, runs = []) {
+  const calls = { gh: 0, list: [], discord: [] };
   const real = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith('https://api.github.com/') && (init?.method ?? 'GET') === 'GET') {
+      calls.list.push(String(url));
+      return Response.json({ total_count: runs.length, workflow_runs: runs.map((created_at) => ({ created_at, event: 'workflow_dispatch' })) });
+    }
     if (String(url).startsWith('https://api.github.com/')) {
       calls.gh++;
       const x = gh.shift();
@@ -147,9 +151,46 @@ test('testIn: 시험 시각 전에 실제 알림 칸이 오면 맡지 않음(실
 
 test('ensure: 다시 깨울 칸(retrying)을 알려 준다 — 예비 런(summary.mjs)이 같은 요약을 또 보내지 않게', async () => {
   const ctx = fakeCtx();
-  await ctx.storage.put({ tries: { '2026-12-11 08:30 summary.yml': 1 } });
+  await ctx.storage.put({ tries: { '2026-12-11 08:30 summary.yml': { n: 1, at: SUMMARY } } });
   await ctx.storage.setAlarm(Date.now() + 60_000);
   const d = new Dispatcher(ctx, { ...env, GH_DISPATCH_TOKEN: 'x' });
   const r = await d.ensure();
   assert.deepEqual(r.retrying, ['2026-12-11 08:30 summary.yml']);
+});
+
+// 다시 깨우기의 곁가지: 5xx · 시간 초과는 깃허브가 요청을 이미 받아 런을 만들었을 수 있다(응답만 못 받음).
+// 그대로 다시 보내면 같은 작업이 두 번 돈다(요약 두 통 · 그림 몫 두 번) → 다시 보내기 전에 그사이 시작된 런이 있는지 본다.
+test('다시 깨우기 전에 앞 시도로 이미 시작된 런이 있으면 다시 보내지 않고 보냄으로 적음', async () => {
+  const ctx = fakeCtx();
+  const d = new Dispatcher(ctx, env);
+  const first = SUMMARY + 1000;
+  const n = net([504], [new Date(first + 3000).toISOString()]);
+  try {
+    await fireAt(d, ctx, first);
+    assert.equal(n.calls.list.length, 0, '첫 시도는 목록을 안 봄');
+    await fireAt(d, ctx, ctx.alarm);
+    assert.equal(n.calls.gh, 1, '런이 이미 있으니 다시 보내지 않음');
+    assert.equal(n.calls.list.length, 1);
+    assert.match(n.calls.list[0], /\/actions\/workflows\/summary\.yml\/runs\?/);
+    assert.match(n.calls.list[0], /event=workflow_dispatch/);
+    assert.ok(ctx.m.get('sent').includes(KEY));
+    assert.equal(n.calls.discord.length, 0, '실패 알림 없음');
+    assert.deepEqual(ctx.m.get('log').map((x) => x.result.slice(0, 10)), ['failed:504', 'sent']);
+    assert.equal(ctx.m.get('log').at(-1).found, true, '기록에 「이미 시작됨」 표시');
+    assert.ok(ctx.alarm > SUMMARY + 3_600_000);
+  } finally {
+    n.restore();
+  }
+  // 앞 시도보다 이른 런(어제 것 · 다른 칸)은 이번 칸의 런이 아니다 → 다시 보냄
+  const ctx2 = fakeCtx();
+  const d2 = new Dispatcher(ctx2, env);
+  const n2 = net([502, 204], [new Date(first - 3_600_000).toISOString()]);
+  try {
+    await fireAt(d2, ctx2, first);
+    await fireAt(d2, ctx2, ctx2.alarm);
+    assert.equal(n2.calls.gh, 2);
+    assert.equal(ctx2.m.get('log').at(-1).found, undefined);
+  } finally {
+    n2.restore();
+  }
 });
