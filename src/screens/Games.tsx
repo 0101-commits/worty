@@ -64,7 +64,7 @@ export default function Games({ g }: { g: string }) {
           <section className="empty">
             <Emoji name="think" size={140} />
             <h2>{game.k === 'cars' ? '이을 단어가 아직 모자라요' : '배운 단어가 아직 모자라요'}</h2>
-            <p>{game.k === 'cars' ? '조각 풀이가 있는 단어를 세 개 넘게 배우면 열려요' : '오늘 공부를 먼저 하고 다시 와 주세요'}</p>
+            <p>{game.k === 'cars' ? '조각 풀이가 있는 단어를 세 개 이상 배우면 열려요' : '오늘 공부를 먼저 하고 다시 와 주세요'}</p>
           </section>
         ) : (
           <Play key={round} g={game.k} d={r.data} onAgain={() => setRound((n) => n + 1)} />

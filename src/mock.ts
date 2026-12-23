@@ -417,7 +417,8 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
     const n = Number(url.searchParams.get('n') ?? 10)
     const lw = visible(langOf(url.searchParams))
     const learned = lw.map(item).filter((it) => it.card.state !== 0)
-    return { items: learned.slice(0, n * 2), pool: lw.map(({ id, lemma, pos, gender, gloss_ko }) => ({ id, lemma, pos, gender, gloss_ko })) }
+    const cars = lw.map(item).filter((it) => it.word.parts?.length)
+    return { items: url.searchParams.get('scope') === 'parts' ? cars : learned.slice(0, n * 2), pool: lw.map(({ id, lemma, pos, gender, gloss_ko }) => ({ id, lemma, pos, gender, gloss_ko })) }
   }
   if (p === '/api/practice' && method === 'POST') {
     const rs = (body as { results: Array<{ word_id: string; correct: boolean }> }).results
