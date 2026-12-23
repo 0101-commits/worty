@@ -28,8 +28,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: judge-compare.mjs
-        run: node scripts/judge-compare.mjs "${{ inputs.n }}" compare-out
+        run: node scripts/judge-compare.mjs "$INPUT_N" compare-out
         env:
+          INPUT_N: ${{ inputs.n }}
           APP_URL: ${{ secrets.APP_URL }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
