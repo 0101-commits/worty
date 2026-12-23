@@ -45,6 +45,8 @@ function Body({ d }: { d: RecordsResponse }) {
     <>
       <h2 className="st-sum">{summary(d.week, lang)}</h2>
 
+      {d.memory && <Memory m={d.memory} />}
+
       <Card>
         <div className="st-row-h">
           <h3>{monthNo}월</h3>
@@ -75,6 +77,38 @@ function Body({ d }: { d: RecordsResponse }) {
         </div>
       </Card>
     </>
+  )
+}
+
+/** 기억 기간별 단어 수. 막대 하나를 세 칸으로 나누고 아래에 수를 적는다 */
+export function Memory({ m }: { m: RecordsResponse['memory'] }) {
+  const all = m.month + m.week + m.short
+  if (!all) return null
+  const rows = [
+    { k: 'm', label: '한 달 넘게', n: m.month },
+    { k: 'w', label: '1주에서 한 달', n: m.week },
+    { k: 's', label: '1주 안', n: m.short },
+  ]
+  return (
+    <Card>
+      <h3>기억할 단어</h3>
+      <p className="st-mem-t">
+        배운 단어 {num(all)}개 가운데 <b className="num">{num(m.month)}개</b>는 한 달 넘게 기억해요
+        {m.gained > 0 && <span className="st-mem-up">이번 주에 {num(m.gained)}개 늘었어요</span>}
+      </p>
+      <div className="st-mem-bar" aria-hidden="true">
+        {rows.filter((r) => r.n > 0).map((r) => <i key={r.k} className={r.k} style={{ flexGrow: r.n }} />)}
+      </div>
+      <ul className="st-mem">
+        {rows.map((r) => (
+          <li key={r.k}>
+            <i className={r.k} aria-hidden="true" />
+            <span>{r.label}</span>
+            <b className="num">{num(r.n)}</b>
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }
 

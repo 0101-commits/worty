@@ -6,6 +6,7 @@ import { DAY_START_H, addDays, studyDay, studyDayStartUtc } from './time.ts';
 import { dayOf } from './db.ts';
 import { HttpError, bad } from './http.ts';
 import { clearMemo, memo } from './memo.ts';
+import { MONTH_DAYS, WEEK_DAYS } from '../shared/fsrs.ts';
 
 interface Ctx {
   req: Request;
@@ -63,7 +64,7 @@ export async function records({ env, url }: Ctx): Promise<Response> {
   const monthStart = `${today.slice(0, 8)}01`;
   const since = monday < monthStart ? monday : monthStart;
   const forecastEnd = addDays(today, 7);
-  const [days, due, weak] = await env.DB.batch([
+  const [days, due, weak, mem, moved] = await env.DB.batch([
     // 날짜별 채점 수와 X(다시) 수. 학습일 = 한국 시각 − 4시간의 날짜.
     // 장 수(n)·X 는 고른 언어만, 공부한 날(total > 0)은 두 언어 합(이어 공부한 날은 언어를 가리지 않는다, 사용자 결정)
     env.DB.prepare(
@@ -83,6 +84,18 @@ export async function records({ env, url }: Ctx): Promise<Response> {
        FROM cards c JOIN words w ON w.id = c.word_id
        WHERE w.lang = ? AND c.lapses >= ${WEAK_MIN} ORDER BY c.lapses DESC, c.last_review DESC, w.seq LIMIT 8`,
     ).bind(lang),
+    // 기억 기간별 단어 수: 배운 카드(1, 2, 3)를 stability 로 가른다
+    env.DB.prepare(
+      `SELECT sum(CASE WHEN c.stability >= ${MONTH_DAYS} THEN 1 ELSE 0 END) AS month,
+         sum(CASE WHEN c.stability >= ${WEEK_DAYS} AND c.stability < ${MONTH_DAYS} THEN 1 ELSE 0 END) AS week,
+         sum(CASE WHEN c.stability < ${WEEK_DAYS} THEN 1 ELSE 0 END) AS short
+       FROM cards c JOIN words w ON w.id = c.word_id WHERE w.lang = ? AND c.state IN (1, 2, 3)`,
+    ).bind(lang),
+    // 지금 한 달을 넘긴 단어의 이번 주 채점: 첫 채점 앞 상태(prev_json)가 한 달 밑이면 이번 주에 넘긴 것
+    env.DB.prepare(
+      `SELECT r.word_id AS id, r.prev_json AS prev FROM reviews r JOIN words w ON w.id = r.word_id JOIN cards c ON c.word_id = r.word_id
+       WHERE r.reviewed_at >= ? AND r.undone = 0 AND w.lang = ? AND c.stability >= ${MONTH_DAYS} AND c.state IN (1, 2, 3) ORDER BY r.reviewed_at, r.id`,
+    ).bind(studyDayStartUtc(monday), lang),
   ]);
   const perDay = new Map(rows(days).map((r) => [String(r.day), { total: num(r.total), n: num(r.n), x: num(r.x) }]));
 
@@ -122,7 +135,21 @@ export async function records({ env, url }: Ctx): Promise<Response> {
     if (LEVELS.includes(lv)) progress[lv] = { learned: num(r.learned), total: num(r.total) };
   }
 
+  const before = new Map<string, number>();
+  for (const r of rows(moved)) {
+    const id = String(r.id);
+    if (before.has(id) || r.prev == null) continue;
+    try {
+      before.set(id, num((JSON.parse(String(r.prev)) as { stability?: number }).stability));
+    } catch {
+      /* 깨진 기록은 세지 않는다 */
+    }
+  }
+  const m = rows(mem)[0];
+  const memory = { month: num(m?.month), week: num(m?.week), short: num(m?.short), gained: [...before.values()].filter((v) => v < MONTH_DAYS).length };
+
   return Response.json({
+    memory,
     week: { days: weekDays, reviews: weekReviews, correct: weekReviews - weekX },
     month: { month: today.slice(0, 7), days: month },
     weak: rows(weak).map((r) => ({

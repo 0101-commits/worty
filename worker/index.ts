@@ -24,6 +24,7 @@ import type {
 import { ITEM_SELECT, addExtra, buildToday, dropPlan, loadSettings, replaceFresh, rowToItem, secPerCard } from './deck.ts';
 import { practiceItems, savePractice } from './practice.ts';
 import { applyRating } from './fsrs.ts';
+import { HARD_LAPSES } from '../shared/fsrs.ts';
 import { DAY_START_H, addDays, studyDay, studyDayStartUtc } from './time.ts';
 import { summarize } from './discord.ts';
 import type { Payload } from './discord.ts';
@@ -768,7 +769,8 @@ const runway: Handler = async ({ env, url }) => {
   const text = clamp(intParam(url.searchParams.get('text'), 60), 0, 500);
   // 그림 상한 2000: kaggle.mjs 가 검사 두 번 떨어진 단어(수백 개)를 건너뛰고도 250개를 고를 수 있게. 정렬 때문에 읽는 행 수는 상한과 거의 무관
   const image = clamp(intParam(url.searchParams.get('image'), 13), 0, 2000);
-  const order = 'ORDER BY coalesce(c.state, 0) != 0 DESC, w.seq LIMIT ?';
+  // 세 번 이상 잊은 단어의 그림을 맨 먼저(방법 바꾸기)
+  const order = `ORDER BY CASE WHEN c.lapses >= ${HARD_LAPSES} THEN 0 WHEN coalesce(c.state, 0) != 0 THEN 1 ELSE 2 END, w.seq LIMIT ?`;
   // scope=learning(v13 D2 · 서버 그림 전용): 배우는 카드 + 아직 안 배운 카드 중 배울 순서 앞 ahead 개만(기본 150 = 하루 5개 × 30일)
   const learning = url.searchParams.get('scope') === 'learning';
   const ahead = clamp(intParam(url.searchParams.get('ahead'), 150), 0, 2000);

@@ -785,3 +785,17 @@ mark.hit { background: var(--hl-bg); color: var(--hl); }
 .ap-bar { display: flex; align-items: center; gap: var(--sp-3); }
 .ap-pos { font-weight: 700; color: var(--g90); }
 .ap-meta { flex: 1; font-size: var(--fs-sm); color: var(--g70); }
+
+/* 다르게 외우기(세 번 이상 잊은 단어) */
+.fc.hard { display: flex; flex-direction: column; gap: var(--sp-4); overflow-y: auto; padding: 20px; }
+.hard p, .hard h3 { margin: 0; }
+.hard-t { color: var(--g60); font-size: var(--fs-sm); }
+.hard-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); }
+.hard-top > div:first-child { grid-column: 1 / 3; }
+.hard-top img { width: 88px; aspect-ratio: 4 / 3; object-fit: contain; border-radius: var(--r-md); }
+.hard-w { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.hard-m { font-size: var(--fs-h3); }
+.hard section { display: grid; gap: 4px; border-top: 1px solid var(--g10); padding-top: var(--sp-3); line-height: 1.55; overflow-wrap: anywhere; }
+.hard h3 { font-size: var(--fs-sm); color: var(--p60); font-weight: 700; }
+.hard .ko { color: var(--g60); font-size: var(--fs-sm); }
+.hard-cmp { display: flex; flex-wrap: wrap; gap: 4px 10px; }

@@ -11,11 +11,12 @@ import { StudySettings } from '../StudySheet.tsx'
 import { deckReducer, initDeck, remaining } from '../deck.ts'
 import { useAsync } from '../hooks.ts'
 import { linkTo, navigate, useRoute } from '../router.ts'
-import { MORE_N, autoGrade, limitFor, mergePool, SHORT_N, orderToday, oxCount, planStep, practiceMode, type Kind, type Step } from '../session.ts'
+import { MORE_N, autoGrade, limitFor, mergePool, SHORT_N, orderToday, oxCount, planStep, practiceMode, isHard, type Kind, type Step } from '../session.ts'
 import { CardFace, SwipeDeck } from '../SwipeDeck.tsx'
 import { T } from '../text.ts'
 import { Emoji, ErrorBox, Lemma, useToaster } from '../ui.tsx'
 import { ArtikelView, ChoiceView, MatchView, WriteView, type AnswerMeta } from './Quiz.tsx'
+import { HardIntro } from './HardIntro.tsx'
 import './session.css'
 
 interface Loaded {
@@ -361,7 +362,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
         {step.kind === 'flip' ? (
           <SwipeDeck key={stepKey} cards={[{ key: stepKey, item }]} onGrade={gradeFlip} onUndo={undoable ? undo : undefined} />
         ) : (
-          <StepView key={stepKey} step={step} onAnswer={onAnswer(step.kind)} onNext={advance} onIntro={introduce} onKnown={known} />
+          <StepView key={stepKey} step={step} pool={d.pool} onAnswer={onAnswer(step.kind)} onNext={advance} onIntro={introduce} onKnown={known} />
         )}
       </main>
       <MoreMenu open={menu} item={item} onClose={closeMenu} onSkip={skip} />
@@ -370,7 +371,8 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
 }
 
 /** 소개 카드(새 단어 · 잊은 단어)는 채점하지 않고 몇 장 뒤로 보낸다(onIntro) — 그 카드가 다시 오면 퀴즈 */
-function StepView({ step, onAnswer, onNext, onIntro, onKnown }: { step: Step; onAnswer: (correct: boolean, id: string, meta: AnswerMeta) => void; onNext: () => void; onIntro: () => void; onKnown: (id: string) => Promise<void> }) {
+function StepView({ step, pool, onAnswer, onNext, onIntro, onKnown }: { step: Step; pool: PoolWord[]; onAnswer: (correct: boolean, id: string, meta: AnswerMeta) => void; onNext: () => void; onIntro: () => void; onKnown: (id: string) => Promise<void> }) {
+  if (step.intro && isHard(step.items[0].card)) return <HardIntro item={step.items[0]} pool={pool} onDone={onIntro} />
   if (step.intro) return <Intro item={step.items[0]} onDone={onIntro} onKnown={onKnown} />
   const q = step.q
   if (step.kind === 'artikel') return <ArtikelView item={step.items[0]} onAnswer={onAnswer} onNext={onNext} />

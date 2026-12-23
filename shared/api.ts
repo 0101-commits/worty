@@ -254,6 +254,8 @@ export interface RecordsResponse {
   weak: RecordsWeakWord[];
   /** 앞으로 7일(오늘부터) 복습할 카드 수. 밀린 카드는 오늘에 넣는다 */
   forecast: Array<{ day: string; count: number }>;
+  /** 기억 기간별 단어 수(카드 stability). gained = 이번 주 복습으로 새로 한 달을 넘긴 단어 */
+  memory: { month: number; week: number; short: number; gained: number };
   /** 레벨별 배운 수 / 전체 */
   progress: Record<Level, { learned: number; total: number }>;
 }

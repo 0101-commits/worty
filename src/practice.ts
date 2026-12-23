@@ -311,6 +311,33 @@ export function preferFor(w: Pick<PoolWord, 'lemma' | 'pos'>): (p: PoolWord) => 
   return () => false
 }
 
+/** 글자 몇 개를 바꾸면 같아지나(limit 을 넘으면 limit + 1) */
+export function editDistance(a: string, b: string, limit = 2): number {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i]
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    prev = row
+  }
+  return Math.min(prev[b.length], limit + 1)
+}
+
+/** 헷갈리기 쉬운 단어 하나: 앞말만 다른 동사 → 글자가 한둘만 다른 단어. 없으면 null */
+export function lookalike(w: Pick<PoolWord, 'id' | 'lemma' | 'pos' | 'gloss_ko'>, pool: PoolWord[]): PoolWord | null {
+  const me = low(bare(w.lemma))
+  const others = pool.filter((p) => p.id !== w.id && p.gloss_ko && p.gloss_ko !== w.gloss_ko && !/\s/.test(bare(p.lemma)) && low(bare(p.lemma)) !== me)
+  if (/\s/.test(me)) return null
+  if (w.pos === 'verb') {
+    const r = verbRoot(w.lemma)
+    const v = others.find((p) => p.pos === 'verb' && verbRoot(p.lemma) === r)
+    if (v) return v
+  }
+  if (me.length < 5) return null
+  const near = others.map((p) => ({ p, d: editDistance(me, low(bare(p.lemma))) })).filter((x) => x.d <= 2 && low(bare(x.p.lemma)).length >= 5)
+  return near.sort((a, b) => a.d - b.d || (a.p.lemma < b.p.lemma ? -1 : 1))[0]?.p ?? null
+}
+
 /** 「왜」 한 줄: 예문 꼴이면 무슨 꼴인지, 명사는 관사 규칙, 동사는 세 기본형 */
 export function whyLine(w: Pick<PoolWord, 'lemma' | 'pos' | 'gender' | 'gram' | 'plural'> & { parts?: DeckItem['word']['parts'] }, hit?: string | null, pool: PoolWord[] = []): string | null {
   const s = hit ? slotOf(w, hit) : null

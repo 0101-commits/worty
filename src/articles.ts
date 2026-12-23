@@ -14,7 +14,11 @@ export type Article = {
   id: number; url: string; title: string; category: string | null; published_at: string; day: string; role: 'main' | 'extra';
   words: number; status: 'ready' | 'opened' | 'done'; quiz_score: number | null; has_body: boolean;
   lesson: Lesson | null; deck: Record<string, { id: string; level: string; learned: boolean }>; saved: string[]
+  /** 본문에 나온 배운 단어: 꼴(소문자) → 단어. 옛 서버면 없음 */
+  known?: Record<string, { id: string; lemma: string }>
 }
+/** 이 기사에 나온 배운 단어 수(꼴이 달라도 한 번) */
+export const knownCount = (a: Pick<Article, 'known'>) => new Set(Object.values(a.known ?? {}).map((x) => x.id)).size
 export type ArticleRow = Pick<Article, 'id' | 'url' | 'title' | 'category' | 'day' | 'role' | 'words' | 'status' | 'quiz_score'> & { saved: number }
 export type WordInArticle = { article_id: number; day: string; title: string; de: string; ko: string; form: string }
 /** 기사에서 저장한 표현(판 4 과제 16부터 품사 표현 단어: id = 단어 id) */
@@ -116,6 +120,7 @@ const MOCK_TODAY = {
     id: 1, url: 'https://world.kbs.co.kr/service/news_view.htm?lang=g&Seq_Code=109823', title: 'Nach Binance-Hack: Finanzdienstekommission überprüft Sicherheit inländischer Kryptobörsen',
     category: 'Wirtschaft', published_at: '2026-11-02T05:53:38.000Z', day: '2026-11-02', role: 'main' as const, words: 132, status: 'ready' as const, quiz_score: null, has_body: true,
     lesson: MOCK_LESSON, deck: { Vertreter: { id: 'w0100', level: 'B1', learned: true } }, saved: [],
+    known: { vertreter: { id: 'w0100', lemma: 'Vertreter' }, anlass: { id: 'w0101', lemma: 'Anlass' }, sitzung: { id: 'w0102', lemma: 'Sitzung' } },
   },
 }
 const MOCK_LIST: ArticleRow[] = [

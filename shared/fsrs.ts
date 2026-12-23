@@ -4,6 +4,11 @@ import type { Card as FsrsCard } from 'ts-fsrs';
 
 /** 이만큼 새로 잊으면 「약한 단어」(배지 · 연습 우선 · 예문 검토 우선) */
 export const WEAK_LAPSES = 4;
+/** 이만큼 잊으면 같은 방법으로 다시 묻지 않고 외우는 방법을 바꾼다(문제 꼴 돌리기, 다르게 외우기 화면) */
+export const HARD_LAPSES = 3;
+/** 기억 기간 = FSRS stability(일). 이 이상이면 한 달 넘게 / 일주일 넘게 기억할 단어로 센다 */
+export const MONTH_DAYS = 30;
+export const WEEK_DAYS = 7;
 /** 이만큼 잊으면 카드를 쉬게 한다(suspended = 1) — UNSUSPEND_DAYS 일 뒤 저절로 깨운다 */
 export const SUSPEND_LAPSES = 8;
 export const UNSUSPEND_DAYS = 30;

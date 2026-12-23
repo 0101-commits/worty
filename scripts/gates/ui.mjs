@@ -64,6 +64,14 @@ async function playStep(page, seen, shot, frames) {
     await page.screenshot({ path: join(SHOTS, `session-${name}-390.png`), fullPage: true })
     await checkA11y(page, '세션 ' + name)
   }
+  // 세 번 이상 잊은 단어는 소개 카드 대신 「다르게 외우기」
+  if (await page.getByTestId('hard-intro').count()) {
+    seen.add('hard')
+    await snap('hard')
+    await page.locator('.ss-bar').getByRole('button', { name: '다음' }).click()
+    await sleep(150)
+    return 'hard'
+  }
   if (await page.getByTestId('intro').count()) {
     seen.add('intro')
     if (frames) frames.push(await page.evaluate(measureCard))

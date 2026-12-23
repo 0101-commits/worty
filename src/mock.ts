@@ -286,6 +286,7 @@ function records(lang: Lang = 'de'): RecordsResponse {
     month: { month: todayStr.slice(0, 7), days },
     weak: weak.map((it) => ({ id: it.word.id, lemma: it.word.lemma, pos: it.word.pos, gender: it.word.gender, level: it.word.level, gloss_ko: it.word.gloss_ko, x: it.card.lapses })),
     forecast,
+    memory: lang === 'en' ? { month: 0, week: 0, short: 2, gained: 0 } : { month: 136, week: 98, short: 55, gained: 7 },
     progress: lang === 'en' ? { B1: { learned: 0, total: 0 }, B2: { learned: 2, total: 728 }, C1: { learned: 0, total: 0 } } : { B1: { learned: 1120, total: 2400 }, B2: { learned: 322, total: 2800 }, C1: { learned: 40, total: 2700 } },
   }
 }
