@@ -2,6 +2,8 @@
 import type { Env } from './env.ts';
 import type { DeckItem, Settings } from '../shared/api.ts';
 import { clozeOf } from '../shared/cloze.ts';
+import { STEPS_PER_CITY, cityAt } from '../shared/trip.ts';
+import { loadTrip } from './trip.ts';
 import { eveningTitle, morningTitle, quiet, restOf, seedOf } from '../shared/copy.ts';
 import type { Rest } from '../shared/copy.ts';
 import { DAY_CAP, buildToday, loadSettings, secPerCard } from './deck.ts';
@@ -152,6 +154,16 @@ async function restNow(env: Env, day: string, settings: Settings): Promise<Rest>
   return restOf(results.map((r) => r.d), day, settings.vacation_until);
 }
 
+/** 아침 제목에 붙는 「쾰른까지 4칸」. 여행을 못 읽어도 알림은 그대로 간다(날짜로 대신) */
+async function tripLine(env: Env, now: Date): Promise<string | undefined> {
+  try {
+    const t = await loadTrip(env.DB, now);
+    return `${cityAt(t.stop + 1).name}까지 ${STEPS_PER_CITY - t.steps}칸`;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function runMorning(env: Env, now: Date = new Date(), opts: { dry?: boolean } = {}): Promise<RunResult | DryResult> {
   const day = studyDay(now);
   const settings = await loadSettings(env.DB);
@@ -165,7 +177,7 @@ export async function runMorning(env: Env, now: Date = new Date(), opts: { dry?:
   // 그림: 빈칸 단어의 그림이 있으면 그것(그림이 힌트), 없으면 덱에서 그림 있는 첫 장
   const withImage = items.find((i) => i.word.image && i.word.id === cloze?.id) ?? items.find((i) => i.word.image);
   const imageUrl = withImage ? `${env.APP_URL}/img/${withImage.word.id}.webp` : null;
-  const title = morningTitle({ n: items.length, md: monthDay(day), ...rest, seed: seedOf(day) });
+  const title = morningTitle({ n: items.length, md: monthDay(day), ...rest, seed: seedOf(day), trip: await tripLine(env, now) });
   if (opts.dry) return { dry: { kind: 'morning', n: items.length, title, cloze: !!cloze } };
   const en = await englishToday(env, now, items.length);
   return dispatch(env, 'morning', day, (n) => morningPayload({ day, items, total: items.length, appUrl: env.APP_URL, imageUrl, cloze, n, title, en }), now, settings.discord_on);

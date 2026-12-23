@@ -34,6 +34,7 @@ import type {
   DictSearchResponse,
   DictWordResponse,
 } from '../shared/api.ts'
+import type { TripCardResponse, TripResponse } from '../shared/trip.ts'
 import { splitReviews } from './deck.ts'
 import { getLang } from './lang.ts'
 import { serverErrorText } from './errors.ts'
@@ -247,6 +248,9 @@ export const api = {
   stats: () => inflight.then(() => request<StatsResponse>('GET', withLang('/api/stats'))),
   /** 기록 화면(v11): 이번 주 · 달력 · 자주 틀린 단어 · 복습 예정 · 진도 */
   records: () => inflight.then(() => request<RecordsResponse>('GET', withLang('/api/stats/records'))),
+  /** 기차 여행: 지금 자리와 엽서(shared/trip.ts) */
+  trip: () => inflight.then(() => request<TripResponse>('GET', '/api/trip')),
+  tripCard: (stop: number) => request<TripCardResponse>('GET', `/api/trip/card/${stop}`),
   /** 단어 화면 바로가기 칩 숫자 */
   wordsCounts: (kind?: WordsKind) => request<WordsCountsResponse>('GET', withLang('/api/words/counts' + (kind ? '?kind=' + kind : ''))),
   /** 단어 「제외」(카드 쉬게 하기) · 되돌리기 */

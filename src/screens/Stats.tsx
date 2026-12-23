@@ -1,3 +1,4 @@
+// 여행(개편 4단계, 주소는 옛 기록 그대로 /stats): 기억할 단어 → 이번 주 → 엽서 → 아래 옛 기록.
 // 기록(v11): 이번 주 한 줄 요약 → 이달 달력 → 복습 예정 → 진도. 자주 틀린 단어는 단어 화면으로 옮김(사용자 12-07)
 import { Card, ProgressBar, Skeleton } from '../k/index.tsx'
 import type { RecordsResponse } from '../../shared/api.ts'
@@ -6,15 +7,18 @@ import { fmtDay, num } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { ErrorBox, LEVELS, LevelBadge, Top } from '../ui.tsx'
 import { LANG_NAME, useLang } from '../lang.ts'
+import { Postcards, Week, useTrip } from '../trip.tsx'
+import type { TripResponse } from '../../shared/trip.ts'
 import './stats.css'
 
 export default function Stats() {
   const lang = useLang()
   const r = useAsync(() => api.records(), [lang])
   const d = r.data
+  const trip = useTrip([])
   return (
     <>
-      <Top title="기록" actions lang />
+      <Top title="여행" actions lang />
       <main className="page st-page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
@@ -25,7 +29,7 @@ export default function Stats() {
             <Skeleton variant="rectangle" width="100%" height={160} radius={12} />
           </>
         ) : (
-          <Body d={d} />
+          <Body d={d} trip={trip.data} />
         )}
       </main>
     </>
@@ -38,14 +42,28 @@ function summary(w: RecordsResponse['week'], lang: 'de' | 'en'): string {
   return `이번 주 ${w.days}일, ${num(w.reviews)}장, 정답률 ${Math.round((w.correct / w.reviews) * 100)}%`
 }
 
-function Body({ d }: { d: RecordsResponse }) {
+function Body({ d, trip }: { d: RecordsResponse; trip: TripResponse | undefined }) {
   const lang = useLang()
   const monthNo = Number(d.month.month.slice(5))
   return (
     <>
-      <h2 className="st-sum">{summary(d.week, lang)}</h2>
-
       {d.memory && <Memory m={d.memory} />}
+
+      {trip && (
+        <>
+          <Card>
+            <h3>이번 주</h3>
+            <Week t={trip} />
+            <p className="tr-note">{summary(d.week, lang)}</p>
+          </Card>
+          <Card>
+            <h3>모은 엽서</h3>
+            <Postcards t={trip} />
+          </Card>
+        </>
+      )}
+
+      <h2 className="st-h">달력과 복습 예정</h2>
 
       <Card>
         <div className="st-row-h">

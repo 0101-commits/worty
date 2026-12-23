@@ -45,3 +45,5 @@
 .st-mem-bar .m, .st-mem .m { background: var(--p60); }
 .st-mem-bar .w, .st-mem .w { background: var(--p20); }
 .st-mem-bar .s, .st-mem .s { background: var(--g20); }
+
+.st-h { margin: var(--sp-3) 0 0; font-size: var(--fs-h3); font-weight: 700; }

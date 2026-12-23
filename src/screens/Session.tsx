@@ -16,6 +16,7 @@ import { CardFace, SwipeDeck } from '../SwipeDeck.tsx'
 import { T } from '../text.ts'
 import { Emoji, ErrorBox, Lemma, useToaster } from '../ui.tsx'
 import { ArtikelView, ChoiceView, MatchView, WriteView, type AnswerMeta } from './Quiz.tsx'
+import { Scene, TripEnd, lastSeen } from '../trip.tsx'
 import { HardIntro } from './HardIntro.tsx'
 import './session.css'
 
@@ -94,8 +95,10 @@ export default function Session() {
 }
 
 function SessionHead({ value, count, pos, onUndo, onMenu, settings }: { value: number; count: string; pos?: number; onUndo?: () => void; onMenu?: () => void; settings?: 'card' | 'quiz' }) {
+  const [at] = useState(lastSeen)
   return (
     <header className="ss-head">
+      <Scene stop={at.stop + 1} near={at.near} band />
       <IconButton aria-label={T.sessionClose} onClick={() => navigate('/today')}>
         <IconClose />
       </IconButton>
@@ -280,7 +283,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
         <SessionHead value={1} count="" />
         <main className="page ss-page">
           <section className="ss-end">
-            <Emoji name={ox.x <= ox.o / 4 ? 'happy' : 'study'} size={104} />
+            {today && s.pending.length > 0 ? <TripEnd fallback={<Emoji name="happy" size={104} />} /> : <Emoji name={ox.x <= ox.o / 4 ? 'happy' : 'study'} size={104} />}
             <h1>{total === 0 ? (today ? T.planEmpty : T.moreEmpty) : d.short ? T.shortDone(seen) : today ? T.planDone : T.sessionMore}</h1>
             {/* 판 4 과제 19(산타 참고): 수를 카드로 나눈다 — 맞힘, 틀림, 본 단어 */}
             {s.pending.length > 0 && (

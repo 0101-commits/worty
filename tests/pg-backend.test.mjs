@@ -123,7 +123,7 @@ test('두 DB: 읽기 경로 응답이 같다', async () => {
     '/api/words?state=learning', '/api/words?state=done', '/api/words?sort=alpha', '/api/words?sort=learned', '/api/words?level=B2',
     '/api/words?q=house', '/api/words?q=%C3%84rger', '/api/words?q=%25', '/api/words?q=aerger', '/api/words?q=die%20freu', '/api/words?q=%EB%9C%BB%201',
     '/api/words?pos=verb', '/api/words?image=yes', '/api/words?image=no&size=5', '/api/words?weak=1&sort=weak', '/api/words?week=1', '/api/words?state=suspended',
-    '/api/words/counts', '/api/stats/records','/api/word/w0021', '/api/word/w0004', '/api/stats', '/api/inbox', '/api/settings',
+    '/api/words/counts', '/api/stats/records', '/api/trip', '/api/trip/card/0', '/api/word/w0021', '/api/word/w0004', '/api/stats', '/api/inbox', '/api/settings',
     '/api/requests', '/api/changes', '/api/admin/runway', '/api/admin/review-queue', '/api/admin/keys', '/api/admin/images', '/api/admin/examples',
     '/api/admin/words-export', '/api/admin/news?since=2026-10-01', '/api/admin/review-stats', '/api/admin/requests?status=queued',
   ];

@@ -39,6 +39,7 @@ import { meterDb, isBulkPath, overBudget, recordReads } from './budget.ts';
 import { drawSteps } from './draw-steps.ts';
 import { ciLike, crossJoin, dayOf, isPg, withDb } from './db.ts';
 import { foldDe, foldSql, formTerm, searchTerm } from '../shared/search.ts';
+import { tripCardHandler, tripHandler } from './trip.ts';
 import { POS_SET, WEAK_MIN, langOf, records, suspendWord, wordsCounts } from './stats.ts';
 import { MAX_IMAGE_BYTES, approvePending, deletePending, getPending, listPending, putPending, rejectPending, reviewPending, listReviewLog, deleteReviewLog } from './pending.ts';
 import {
@@ -913,6 +914,8 @@ const routes: Route[] = [
   ['POST', /^\/api\/changes\/(\d+)\/revert$/, postRevert],
   ['GET', /^\/api\/stats$/, stats],
   ['GET', /^\/api\/stats\/records$/, records],
+  ['GET', /^\/api\/trip$/, tripHandler],
+  ['GET', /^\/api\/trip\/card\/(\d{1,4})$/, tripCardHandler],
   ['GET', /^\/api\/words\/counts$/, wordsCounts],
   ['POST', /^\/api\/word\/([\w-]+)\/suspend$/, suspendWord],
   ['GET', /^\/api\/inbox$/, inbox],

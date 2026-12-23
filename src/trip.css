@@ -1,0 +1,43 @@
+/* 기차 여행(개편 3, 4단계). 값은 k/tokens.css, 풍경 색만 trip.tsx */
+.tr-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tr-win { position: relative; overflow: hidden; margin: -4px calc(var(--side) * -1) 0; height: clamp(230px, 38dvh, 360px); }
+.tr-sky { position: absolute; left: var(--side); right: var(--side); top: 4px; color: var(--g90); }
+.tr-sky p { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--g70); }
+.tr-sky h2 { margin: 2px 0 0; font-size: 30px; line-height: 1.22; font-weight: 800; letter-spacing: -.02em; }
+.tr-dog { position: absolute; left: 10px; bottom: 0; }
+.tr-steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; }
+.tr-steps i { display: block; height: 10px; border-radius: 6px; background: var(--g10); overflow: hidden; }
+.tr-steps b { display: block; height: 100%; background: var(--q-prog); transition: width .7s ease .15s; }
+.tr-city { display: block; width: 100%; }
+.tr-note { margin: 0; color: var(--g60); font-size: var(--fs-sm); }
+
+.tr-week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.tr-week li { display: grid; place-items: center; height: 36px; border-radius: 18px; background: var(--g5); color: var(--g60); font-size: var(--fs-sm); }
+.tr-week li.on { background: var(--q-prog); color: #fff; font-weight: 700; }
+.tr-week li.now:not(.on) { box-shadow: inset 0 0 0 2px var(--p40); }
+
+.tr-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.tr-card { width: 100%; display: grid; justify-items: center; gap: 2px; padding: 12px 6px 8px; border: 0; border-radius: 10px; color: #24414D; cursor: pointer; }
+.tr-card .tr-city { height: 48px; margin-bottom: 4px; }
+.tr-card span { font-size: var(--fs-sm); font-weight: 700; letter-spacing: -.03em; white-space: nowrap; }
+.tr-card small { font-size: var(--fs-xs); }
+.tr-card.no { background: var(--g5); color: var(--g60); cursor: default; }
+.tr-card.no .tr-city { color: var(--g30); }
+.tr-sheet { display: grid; gap: var(--sp-3); }
+.tr-post { border-radius: 10px; padding: 18px 60px 0; color: #24414D; }
+.tr-post .tr-city { height: 110px; }
+
+.tr-six { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tr-six a { display: grid; gap: 2px; color: inherit; text-decoration: none; text-align: center; min-width: 0; }
+.tr-six img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 10px; background: var(--g5); }
+.tr-six .lemma, .tr-six a > span { font-size: var(--fs-sm); font-weight: 700; overflow-wrap: anywhere; line-height: 1.3; }
+.tr-six small { font-size: var(--fs-xs); color: var(--g60); }
+
+.tr-end { width: 100%; display: grid; gap: var(--sp-3); }
+.tr-end-pic { position: relative; height: 210px; border-radius: var(--card-r); overflow: hidden; }
+.tr-end-pic h2 { position: absolute; left: 18px; top: 14px; margin: 0; font-size: 28px; font-weight: 800; }
+.tr-end-t { margin: 0; font-weight: 700; }
+
+/* 공부와 놀이 화면의 위 막대는 바탕 하늘과 이어지게 */
+.app:has(main.q-page) > .top, .app:has(main.practice-page) > .top { background: #DDEEF3; }
+.ss-end .pgloss .kv { color: inherit; text-decoration: none; }

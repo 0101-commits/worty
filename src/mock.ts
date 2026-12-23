@@ -1,4 +1,5 @@
 // VITE_MOCK=1 일 때 Worker 대신 답하는 고정 자료. 게이트(scripts/gates/ui.mjs)와 Worker 없는 로컬 개발용.
+import { TRIP_START, partsOf, tripOf, type TripResponse } from '../shared/trip.ts'
 import type {
   Lang,
   Card,
@@ -127,6 +128,7 @@ const words: Word[] = SEED.map(([lemma, pos, gender, plural, ipa, ko, en, de, de
   image: allImages || (i >= 1 && i <= 4), // public/mascot 에 있는 4장만(api.ts imgSrc). 없는 그림은 404 콘솔 오류
   seq: i + 1,
   ...(lemma === 'allerdings' ? { parts: [{ p: 'all', ko: '모든' }, { p: 'er' }, { p: 'dings', ko: '것' }] } : {}),
+  ...(lemma === 'Verantwortungsbewusstsein' ? { parts: [{ p: 'Verantwortung', ko: '책임' }, { p: 's', link: true }, { p: 'bewusstsein', ko: '의식' }] } : {}),
   ...(lemma === 'Leistungsbilanzüberschuss' ? { parts: [{ p: 'Leistungs', ko: '성과' }, { p: 'bilanz', ko: '수지' }, { p: 'überschuss', ko: '흑자' }] } : {}),
   ...(lemma === 'Kraftfahrzeughaftpflichtversicherung' ? { parts: [{ p: 'Kraftfahrzeug', ko: '자동차' }, { p: 'haftpflicht', ko: '배상 책임' }, { p: 'versicherung', ko: '보험' }] } : {}),
   ...(lemma === 'zunehmen' ? { example_hit: 'zugenommen' } : {}),
@@ -335,6 +337,23 @@ function today(lang: Lang = 'de'): TodayResponse {
     ...(lang === 'en' ? { lang_words: visible('en').length } : {}),
   }
 }
+/** 목업 여행: 지난날까지 온 조각(기본 7) + 오늘 채점. 도착 화면은 localStorage 'worty.mock.trip' 에 조각 수를 넣어 본다 */
+function mockTrip(): TripResponse {
+  let past = 7
+  try {
+    past = Number(localStorage.getItem('worty.mock.trip') ?? 7)
+  } catch {
+    /* 기본값 */
+  }
+  const add = (d: string, n: number) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10)
+  const day = new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10)
+  const n = gradedToday.size
+  const days = Array.from({ length: past }, (_, i) => ({ day: add(TRIP_START, i), n: 10 }))
+  const st = tripOf([...days, { day: add(TRIP_START, past), n }], new Set())
+  const monday = add(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7))
+  const arrivals = st.arrivals.map((a) => (a.day === add(TRIP_START, past) ? { ...a, day } : a))
+  return { ...st, arrivals, day, today: { n, parts: partsOf(n, false) }, week: [...new Set([monday, ...(n ? [day] : [])])] }
+}
 const newGraded = new Set<string>()
 const gradedNew = () => newGraded.size
 
@@ -407,6 +426,11 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
   if (p === '/api/reviews' && method === 'POST') return applyReviews(body as ReviewsRequest)
   if (p === '/api/words') return wordsList(url.searchParams)
   if (p === '/api/words/counts') return { weak: cards.filter((c) => c.lapses >= 2).length, week: cards.filter((c) => (c.introduced_at ?? '') > ago(7)).length, learning: 14, new_per_day: 5 }
+  if (p === '/api/trip') return mockTrip()
+  if (/^\/api\/trip\/card\/\d+$/.test(p)) {
+    const pics = visible('de').filter((w) => w.image).slice(0, 6)
+    return { stop: Number(p.split('/').pop()), day: ago(1).slice(0, 10), words: pics.map((w) => ({ id: w.id, lemma: w.lemma, pos: w.pos, gender: w.gender, gloss_ko: w.gloss_ko })) }
+  }
   if (p === '/api/stats/records') return records(langOf(url.searchParams))
   if (method === 'POST' && /^\/api\/word\/[\w-]+\/known$/.test(p)) return { ok: true, due: iso(new Date(now().getTime() + 7 * 86_400_000)), added: null }
   if (/^\/api\/word\/[\w-]+\/today$/.test(p) && method === 'POST') {

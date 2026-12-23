@@ -33,11 +33,11 @@ export const QUIET_FROM = 4;
 const pick = <T,>(list: T[], seed: number) => list[Math.abs(seed) % list.length];
 
 /** 아침 제목. seed = 날짜 숫자(같은 날 같은 문구, 날마다 돌려 씀) */
-export function morningTitle(p: { n: number; md: string; rest: number; returning: boolean; seed: number }): string {
+export function morningTitle(p: { n: number; md: string; rest: number; returning: boolean; seed: number; trip?: string }): string {
   if (p.returning) return `다시 왔네요, 오늘 카드 ${p.n}장`;
   if (p.rest >= QUIET_FROM) return `한 주 시작, 오늘은 ${p.n}장만`;
   if (p.rest >= 1) return p.n > 10 ? pick([`오늘은 ${p.n}장만 하면 돼요`, '짧게 10장부터 해도 좋아요'], p.seed) : `오늘은 ${p.n}장만 하면 돼요`;
-  return `오늘 카드 ${p.n}장, ${p.md}`;
+  return `오늘 카드 ${p.n}장, ${p.trip ?? p.md}`;
 }
 
 /** 저녁 제목. studiedToday = 오늘 이미 채점함(「남은 카드 있으면」 방식일 때만 여기까지 온다) */
