@@ -216,7 +216,7 @@ export const api = {
     return inflight.then(() => request<TodayResponse>('POST', withLang('/api/today/more')))
   },
   /** 더 공부하기 재료(배운 카드 + 보기 재료) */
-  practice: (scope: PracticeScope, n: number) => request<PracticeResponse>('GET', withLang('/api/practice?' + qs({ scope, n }))),
+  practice: (scope: PracticeScope | 'parts', n: number) => request<PracticeResponse>('GET', withLang('/api/practice?' + qs({ scope, n }))),
   /** 연습 결과. 틀린 배운 단어는 서버가 「다시」 채점(오늘 몫 복습에 다시) → 오늘 몫 요청이 이 전송 뒤로 줄 선다 */
   savePractice: (body: PracticeResultsRequest, keepalive = false) => {
     todayPrefetch = null

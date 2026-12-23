@@ -53,6 +53,14 @@ test('서버: 같은 단어는 하루 한 번, 연습과 되돌린 채점은 빼
   assert.deepEqual(t.week, [D(0)]);
 });
 
+test('서버: 독일어 몫이 남아 있으면 영어 한 장으로 한 칸을 가지 않는다', async () => {
+  const db = fakeD1();
+  words(db, 12, { due: '2026-12-01T00:00:00.000Z' });
+  words(db, 1, { p: 'e', lang: 'en', seq: 100 });
+  grade(db, 'e1', D(0));
+  assert.deepEqual((await loadTrip(db, at(D(0), 5))).today, { n: 1, parts: 0 });
+});
+
 test('서버: 12장뿐인 날도 몫을 끝내면 한 칸이고, 이튿날에도 그 값이 남는다', async () => {
   const db = fakeD1();
   db.raw.prepare("INSERT INTO settings(key, value) VALUES ('new_per_day', '0') ON CONFLICT(key) DO UPDATE SET value = '0'").run();

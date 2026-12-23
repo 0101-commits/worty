@@ -39,7 +39,7 @@ import { meterDb, isBulkPath, overBudget, recordReads } from './budget.ts';
 import { drawSteps } from './draw-steps.ts';
 import { ciLike, crossJoin, dayOf, isPg, withDb } from './db.ts';
 import { foldDe, foldSql, formTerm, searchTerm } from '../shared/search.ts';
-import { tripCardHandler, tripHandler } from './trip.ts';
+import { noteTrip, tripCardHandler, tripHandler } from './trip.ts';
 import { POS_SET, WEAK_MIN, langOf, records, suspendWord, wordsCounts } from './stats.ts';
 import { MAX_IMAGE_BYTES, approvePending, deletePending, getPending, listPending, putPending, rejectPending, reviewPending, listReviewLog, deleteReviewLog } from './pending.ts';
 import {
@@ -897,7 +897,15 @@ const routes: Route[] = [
   ['POST', /^\/api\/today\/more$/, todayMore],
   ['GET', /^\/api\/practice$/, practice],
   ['POST', /^\/api\/practice$/, postPractice],
-  ['POST', /^\/api\/reviews$/, postReviews],
+  [
+    'POST',
+    /^\/api\/reviews$/,
+    async (c) => {
+      const res = await postReviews(c);
+      if (res.ok) await noteTrip(c.env.DB);
+      return res;
+    },
+  ],
   ['GET', /^\/api\/words$/, words],
   ['GET', /^\/api\/drill$/, drill],
   ['GET', /^\/api\/artikel$/, artikel],

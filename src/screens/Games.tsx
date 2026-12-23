@@ -1,5 +1,5 @@
 // 놀이 셋(개편 5단계): 선로 고르기(관사) · 안내 방송(듣기) · 객차 잇기(합성어). 다섯 문제, 시간 제한 없음.
-// 복습 일정도 기차도 움직이지 않는다. 안내 방송만 듣기 연습 기록에 적는다(다른 연습과 같은 길)
+// 복습 일정도 기차도 움직이지 않는다: 결과를 서버에 보내지 않는다
 import { useEffect, useState } from 'react'
 import type { DeckItem, PoolWord, WordPart } from '../../shared/api.ts'
 import { articleWhy, articleWhyText, soleArticle, type Art } from '../../shared/gender.ts'
@@ -42,8 +42,7 @@ async function load(g: Key): Promise<Round> {
     const [r, p] = await Promise.all([api.artikel(20), api.practice('all', 1).catch(() => null)])
     return { items: shuffle(r.items.filter((it) => soleArticle(it.word.gender))).slice(0, N), pool: p?.pool ?? [] }
   }
-  // 합성어는 드물어 여러 장을 받아 고른다
-  const r = await api.practice('all', 50)
+  const r = await api.practice(g === 'cars' ? 'parts' : 'all', 50)
   if (g === 'cars') return { items: r.items.filter(carOk).slice(0, N), pool: r.pool }
   return { items: shuffle(r.items.filter((it) => it.word.gloss_ko && !/\s/.test(it.word.lemma))).slice(0, N), pool: r.pool }
 }
@@ -51,7 +50,7 @@ async function load(g: Key): Promise<Round> {
 export default function Games({ g }: { g: string }) {
   const game = GAMES.find((x) => x.k === g) ?? GAMES[0]
   const [round, setRound] = useState(0)
-  const r = useAsync(() => load(game.k), [game.k, round])
+  const r = useAsync(async () => ({ ...(await load(game.k)), round }), [game.k, round])
   const min = game.k === 'cars' ? 3 : 1
   return (
     <>
@@ -59,7 +58,7 @@ export default function Games({ g }: { g: string }) {
       <main className="page q-page gm">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
-        ) : !r.data || r.loading ? (
+        ) : !r.data || r.loading || r.data.round !== round ? (
           <Skeleton variant="rectangle" width="100%" height={360} radius={20} />
         ) : r.data.items.length < min ? (
           <section className="empty">
@@ -81,7 +80,6 @@ function Play({ g, d, onAgain }: { g: Key; d: Round; onAgain: () => void }) {
   const it = d.items[i]
   const done = (ok: boolean) => {
     if (!ok) setWrong((w) => [...w, it])
-    if (g === 'listen') void api.savePractice({ mode: 'listen', results: [{ word_id: it.word.id, correct: ok, at: new Date().toISOString() }] }).catch(() => undefined)
   }
   if (!it) {
     const right = d.items.length - wrong.length

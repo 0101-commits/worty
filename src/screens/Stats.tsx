@@ -29,7 +29,7 @@ export default function Stats() {
             <Skeleton variant="rectangle" width="100%" height={160} radius={12} />
           </>
         ) : (
-          <Body d={d} trip={trip.data} />
+          <Body d={d} trip={trip.data} tripError={trip.error} onTrip={trip.reload} />
         )}
       </main>
     </>
@@ -42,26 +42,22 @@ function summary(w: RecordsResponse['week'], lang: 'de' | 'en'): string {
   return `이번 주 ${w.days}일, ${num(w.reviews)}장, 정답률 ${Math.round((w.correct / w.reviews) * 100)}%`
 }
 
-function Body({ d, trip }: { d: RecordsResponse; trip: TripResponse | undefined }) {
+function Body({ d, trip, tripError, onTrip }: { d: RecordsResponse; trip: TripResponse | undefined; tripError: string | undefined; onTrip: () => void }) {
   const lang = useLang()
   const monthNo = Number(d.month.month.slice(5))
   return (
     <>
       {d.memory && <Memory m={d.memory} />}
 
-      {trip && (
-        <>
-          <Card>
-            <h3>이번 주</h3>
-            <Week t={trip} />
-            <p className="tr-note">{summary(d.week, lang)}</p>
-          </Card>
-          <Card>
-            <h3>모은 엽서</h3>
-            <Postcards t={trip} />
-          </Card>
-        </>
-      )}
+      <Card>
+        <h3>이번 주</h3>
+        {trip && <Week t={trip} />}
+        <p className="tr-note">{summary(d.week, lang)}</p>
+      </Card>
+      <Card>
+        <h3>모은 엽서</h3>
+        {trip ? <Postcards t={trip} /> : tripError ? <ErrorBox error={tripError} onRetry={onTrip} /> : <Skeleton variant="rectangle" width="100%" height={220} radius={14} />}
+      </Card>
 
       <h2 className="st-h">달력과 복습 예정</h2>
 

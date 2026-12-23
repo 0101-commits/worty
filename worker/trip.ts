@@ -42,10 +42,9 @@ export async function loadTrip(db: D1Database, now: Date = new Date()): Promise<
   for (const r of rows) sum.set(r.day, (sum.get(r.day) ?? 0) + r.n);
   const full = new Set(saved);
   const n = sum.get(day) ?? 0;
-  // 몫이 30장보다 적은 날: 오늘 가장 많이 공부한 언어의 몫이 남지 않았으면 한 칸
+  // 몫이 30장보다 적은 날: 독일어 몫이 남지 않았으면 한 칸(영어 한 장으로 한 칸을 가는 일이 없게 독일어로 본다)
   if (n > 0 && n < PARTS * WORDS_PER_PART && !full.has(day)) {
-    const lang = rows.filter((r) => r.day === day).sort((a, b) => b.n - a.n)[0].lang;
-    const t = await buildToday(db, await loadSettings(db, lang), now, lang);
+    const t = await buildToday(db, await loadSettings(db, 'de'), now, 'de');
     if (t.due.length + t.fresh.length === 0) {
       full.add(day);
       await db
@@ -76,6 +75,15 @@ export async function loadCard(db: D1Database, stop: number, now: Date = new Dat
     .bind(from, to, from, to)
     .all<TripCardWord>();
   return { stop, day: range.to, words: r.results };
+}
+
+/** 채점을 저장한 바로 뒤: 끝낸 몫을 그날 안에 적어 둔다(세션 끝 화면을 못 보고 앱을 닫아도 한 칸이 남게). 실패해도 채점 저장은 성공 */
+export async function noteTrip(db: D1Database): Promise<void> {
+  try {
+    await loadTrip(db);
+  } catch (e) {
+    console.error('trip note', String(e));
+  }
 }
 
 export const tripHandler = async ({ env }: { env: Env }) => Response.json(await loadTrip(env.DB));

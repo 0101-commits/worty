@@ -1,6 +1,6 @@
 // 기차 여행 화면 부품(개편 3, 4단계): 창밖 풍경 · 칸 표시 · 도시 그림 · 엽서 · 세션 끝의 이동.
 // 규칙은 shared/trip.ts, 값은 GET /api/trip. 그림은 모두 이 파일의 평면 도형(내려받는 파일 없음)
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { PARTS, STEPS_PER_CITY, cityAt, type TripCardResponse, type TripResponse } from '../shared/trip.ts'
 import { api, imgSrc } from './api.ts'
 import { fmtDay, num } from './format.ts'
@@ -215,13 +215,16 @@ export function TripEnd({ fallback }: { fallback: ReactNode }) {
   const r = useTrip([], 60)
   const t = r.data
   const [go, setGo] = useState(false)
+  // 도착 화면은 도시마다 한 번. 이 화면이 떠 있는 동안은 바뀌지 않게 처음 값을 쥔다
+  const seen = useRef<boolean | null>(null)
+  if (t && seen.current === null) seen.current = arrivedSeen(t.arrivals[t.arrivals.length - 1].stop)
   useEffect(() => {
     if (t) requestAnimationFrame(() => setGo(true))
   }, [t])
   if (r.error) return fallback
   if (!t) return <Skeleton variant="rectangle" width="100%" height={210} radius={22} />
   const last = t.arrivals[t.arrivals.length - 1]
-  const arrived = last.stop > 0 && last.day === t.day
+  const arrived = last.stop > 0 && last.day === t.day && !seen.current
   if (arrived) return <Arrived stop={last.stop} />
   // 처음에는 오늘 오기 전 자리, 바로 지금 자리로(칸이 차오르는 것이 보이게)
   const before = Math.max(0, t.steps * PARTS + t.part - t.today.parts)
@@ -239,7 +242,23 @@ export function TripEnd({ fallback }: { fallback: ReactNode }) {
   )
 }
 
+const ARR_KEY = 'worty.arrived'
+function arrivedSeen(stop: number): boolean {
+  try {
+    return localStorage.getItem(ARR_KEY) === String(stop)
+  } catch {
+    return false
+  }
+}
+
 function Arrived({ stop }: { stop: number }) {
+  useEffect(() => {
+    try {
+      localStorage.setItem(ARR_KEY, String(stop))
+    } catch {
+      /* 저장 못 하면 다시 보일 뿐 */
+    }
+  }, [stop])
   const c = useAsync(() => api.tripCard(stop), [stop])
   const m = useAsync(() => api.records(), [])
   return (
