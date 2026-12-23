@@ -67,6 +67,8 @@ export interface Card {
 export interface DeckItem {
   word: Word;
   card: Card;
+  /** 빠른 확인(밀린 날, 아직 기억하는 카드): 쓰기나 관사 대신 카드 뒤집기 한 번으로 */
+  quick?: true;
 }
 
 export interface Settings {
@@ -108,7 +110,7 @@ export interface TodayResponse {
     /** 「새 단어 더 받기」로 더한 수 · 하루 상한 */
     extra: number;
     extra_max: number;
-    /** 쉰 다음 날 복습 상한(v13 L2)으로 내일 이후로 미룬 복습 수(없으면 빠짐) */
+    /** 하루 상한(30장)으로 내일 이후로 미룬 복습 수(없으면 빠짐) */
     deferred?: number;
   };
   /** 오늘 채점 수: good = O(어려움·좋음·쉬움) / again = X(다시). v11 부터 어려움 = 늦게 맞힘 */

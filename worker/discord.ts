@@ -99,11 +99,11 @@ export function morningPayload(p: {
   /** 영어 오늘 카드 수(v15). 1 이상일 때만 영어 줄을 덧붙인다 */
   en?: number;
 }): Payload {
-  const head = `**${p.title ?? `오늘 카드 ${p.total}장 · ${monthDay(p.day)}`}**`;
+  const head = `**${p.title ?? `오늘 카드 ${p.total}장, ${monthDay(p.day)}`}**`;
   let content: string;
   let button: string;
   if (p.cloze) {
-    const rest = p.total > 1 ? `답은 첫 카드에서 · 나머지 ${p.total - 1}장` : '답은 카드에서';
+    const rest = p.total > 1 ? `답은 첫 카드에서, 나머지 ${p.total - 1}장` : '답은 카드에서';
     content = [head, `${p.cloze.line}${p.cloze.hint ? ` (${p.cloze.hint})` : ''}`, rest].join('\n');
     button = '답 보고 시작';
   } else {
@@ -129,7 +129,7 @@ export function minutesFor(remaining: number, sec?: number | null): number {
 
 export function eveningPayload(p: { remaining: number; minutes: number; appUrl: string; n?: number; title?: string; en?: number }): Payload {
   return wrap([
-    text(`**${p.title ?? `카드 ${p.remaining}장 남았어요`}**\n약 ${p.minutes}분이면 끝나요. 내일로 넘기면 복습이 쌓여요.${p.en && p.en > 0 ? `\n영어 카드 ${p.en}장` : ''}`),
+    text(`**${p.title ?? `카드 ${p.remaining}장 남았어요`}**\n약 ${p.minutes}분이면 끝나요.${p.en && p.en > 0 ? `\n영어 카드 ${p.en}장` : ''}`),
     separator(),
     linkButton('이어서', todayLink(p.appUrl, { n: p.n })),
   ]);

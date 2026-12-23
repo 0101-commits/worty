@@ -4,10 +4,10 @@ import type { DeckItem, Settings } from '../shared/api.ts';
 import { clozeOf } from '../shared/cloze.ts';
 import { eveningTitle, morningTitle, quiet, restOf, seedOf } from '../shared/copy.ts';
 import type { Rest } from '../shared/copy.ts';
-import { buildToday, loadSettings, secPerCard } from './deck.ts';
+import { DAY_CAP, buildToday, loadSettings, secPerCard } from './deck.ts';
 import { DAY_START_H, monthDay, studyDay } from './time.ts';
 import { dayOf } from './db.ts';
-import { eveningPayload, hasStats, minutesFor, morningPayload, send, summarize, testPayload } from './discord.ts';
+import { eveningPayload, hasStats, minutesFor, morningPayload, opsPayload, send, summarize, testPayload } from './discord.ts';
 import type { Cloze, Payload } from './discord.ts';
 import { pushAll, pushMessage } from './push.ts';
 import type { PushResult } from './push.ts';
@@ -91,9 +91,11 @@ async function dispatch(env: Env, kind: string, day: string, build: (n: number) 
   const error =
     !hook && push.error === 'no_subscription'
       ? 'no_channel'
-      : [!discord.ok && !unset(discord.error) && `discord: ${discord.error}`, !push.ok && !unset(push.error) && `push: ${push.error}`]
+      : [!discord.ok && !unset(discord.error) && `discord: ${discord.error}`, (!push.ok || push.gone > 0) && !unset(push.error) && `push: ${push.error}`]
           .filter(Boolean)
           .join('; ') || undefined;
+  // 기기가 목록에서 빠지면 바로 알린다 — 12-05 에 두 대가 말없이 빠져 폰 알림이 끊긴 것을 몰랐다
+  if (push.gone > 0 && hook) await send(hook, opsPayload('알림 받는 기기가 빠졌어요', `${push.gone}대에 알림을 보낼 수 없어 목록에서 뺐어요. 그 기기에서 앱을 열고 「알림 받기」를 눌러 주세요.`)).catch(() => null);
   // v14 N1: 받아 간 기기 수 / 등록된 기기 수(받은편지함 「기기 1대에 보냄」)
   await env.DB.prepare(
     'UPDATE notifications SET status = ?, sent_at = ?, discord_message_id = ?, error = ?, payload_json = ?, push_sent = ?, push_total = ? WHERE id = ?',
@@ -128,13 +130,14 @@ export function pickCloze(items: DeckItem[]): Cloze | null {
 }
 
 /** 영어 오늘 카드 수(v15). 영어 단어가 하나도 없으면 오늘 몫을 만들지도 않는다(day_plans 에 빈 줄도 안 남김) */
-async function englishToday(env: Env, now: Date): Promise<number> {
+async function englishToday(env: Env, now: Date, german: number): Promise<number> {
   // 영어 쪽이 실패해도 독일어 아침·저녁 알림은 나가야 한다 → 실패하면 0
   try {
     const has = await env.DB.prepare("SELECT 1 AS x FROM words WHERE lang = 'en' LIMIT 1").first();
     if (!has) return 0;
     const t = await buildToday(env.DB, await loadSettings(env.DB, 'en'), now, 'en');
-    return t.due.length + t.fresh.length;
+    // 하루 상한은 두 언어를 합친 것 → 독일어 카드가 채우고 남은 자리만큼만 알린다
+    return Math.min(t.due.length + t.fresh.length, Math.max(0, DAY_CAP - german));
   } catch (e) {
     console.error('englishToday', e);
     return 0;
@@ -164,7 +167,7 @@ export async function runMorning(env: Env, now: Date = new Date(), opts: { dry?:
   const imageUrl = withImage ? `${env.APP_URL}/img/${withImage.word.id}.webp` : null;
   const title = morningTitle({ n: items.length, md: monthDay(day), ...rest, seed: seedOf(day) });
   if (opts.dry) return { dry: { kind: 'morning', n: items.length, title, cloze: !!cloze } };
-  const en = await englishToday(env, now);
+  const en = await englishToday(env, now, items.length);
   return dispatch(env, 'morning', day, (n) => morningPayload({ day, items, total: items.length, appUrl: env.APP_URL, imageUrl, cloze, n, title, en }), now, settings.discord_on);
 }
 
@@ -213,7 +216,7 @@ export async function runEvening(
   const title = eveningTitle({ n: remaining, rest: rest.rest, studiedToday: reviewedToday > 0, seed: seedOf(day) });
   if (opts.dry) return { dry: { kind, n: remaining, title } };
   const sec = await secPerCard(env.DB, now);
-  const en = await englishToday(env, now);
+  const en = await englishToday(env, now, remaining + today.plan.done);
   return dispatch(env, kind, day, (n) => eveningPayload({ remaining, minutes: minutesFor(remaining, sec), appUrl: env.APP_URL, n, title, en }), now, settings.discord_on);
 }
 

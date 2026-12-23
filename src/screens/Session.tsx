@@ -11,7 +11,7 @@ import { StudySettings } from '../StudySheet.tsx'
 import { deckReducer, initDeck, remaining } from '../deck.ts'
 import { useAsync } from '../hooks.ts'
 import { linkTo, navigate, useRoute } from '../router.ts'
-import { MORE_N, autoGrade, limitFor, mergePool, orderToday, oxCount, planStep, practiceMode, type Kind, type Step } from '../session.ts'
+import { MORE_N, autoGrade, limitFor, mergePool, SHORT_N, orderToday, oxCount, planStep, practiceMode, type Kind, type Step } from '../session.ts'
 import { CardFace, SwipeDeck } from '../SwipeDeck.tsx'
 import { T } from '../text.ts'
 import { Emoji, ErrorBox, Lemma, useToaster } from '../ui.tsx'
@@ -26,14 +26,17 @@ interface Loaded {
   /** 오늘 학습일 끝(오늘 몫만). 채점 뒤 이보다 앞에 다시 볼 카드는 같은 판 뒤로 */
   dayEnd: string | null
   key: string
+  /** 짧은 공부(10장)인데 오늘 카드가 더 남아 있음 */
+  short?: boolean
 }
 
-async function loadToday(first: string | null): Promise<Loaded> {
+async function loadToday(first: string | null, short: boolean): Promise<Loaded> {
   // 보기(오답) 재료는 연습 재료 요청에 딸려 온다. 못 받으면 오늘 카드 단어로만
   // 판 4 과제 16: 저장한 표현은 단어 표의 표현 카드가 되어 오늘 몫 안에 섞여 온다(따로 잇던 표현 복습 단계 없앰)
   const [t, p] = await Promise.all([api.today(), api.practice('all', 1).catch(() => null)])
-  const queue = orderToday(t, first)
-  return { mode: 'today', queue, pool: mergePool(p?.pool ?? [], queue), dayEnd: t.day_end, key: t.date + t.settings.review_only_day + (first ?? '') }
+  const all = orderToday(t, first)
+  const queue = short ? all.slice(0, SHORT_N) : all
+  return { mode: 'today', short: queue.length < all.length, queue, pool: mergePool(p?.pool ?? [], queue), dayEnd: t.day_end, key: t.date + t.settings.review_only_day + (first ?? '') }
 }
 
 const MORE_SCOPES: PracticeScope[] = ['today', 'week', 'all', 'wrong']
@@ -58,9 +61,10 @@ export default function Session() {
   const first = q.get('first')
   const scope = MORE_SCOPES.find((x) => x === q.get('scope')) ?? null
   const n = MORE_SIZES.includes(Number(q.get('n'))) ? Number(q.get('n')) : MORE_N
+  const short = !more && q.get('short') === '1'
   const [round, setRound] = useState(0)
   const [only, setOnly] = useState<DeckItem[] | null>(null)
-  const data = useAsync(() => (more ? loadMore(scope, n, only) : loadToday(first)), [more, first, round, scope, n, only])
+  const data = useAsync(() => (more ? loadMore(scope, n, only) : loadToday(first, short)), [more, first, round, scope, n, only, short])
   const again = () => {
     setOnly(null)
     if (more) setRound((k) => k + 1)
@@ -276,7 +280,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
         <main className="page ss-page">
           <section className="ss-end">
             <Emoji name={ox.x <= ox.o / 4 ? 'happy' : 'study'} size={104} />
-            <h1>{total === 0 ? (today ? T.planEmpty : T.moreEmpty) : today ? T.planDone : T.sessionMore}</h1>
+            <h1>{total === 0 ? (today ? T.planEmpty : T.moreEmpty) : d.short ? T.shortDone(seen) : today ? T.planDone : T.sessionMore}</h1>
             {/* 판 4 과제 19(산타 참고): 수를 카드로 나눈다 — 맞힘, 틀림, 본 단어 */}
             {s.pending.length > 0 && (
               <ul className="ss-cards" aria-label={`${T.srO} ${ox.o}, ${T.srX} ${ox.x}, 본 단어 ${seen}`}>
@@ -313,16 +317,24 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
                 틀린 단어만 다시
               </Button>
             )}
-            <Button fullWidth size="large" variant={!today && wrong.length > 0 ? 'outlined' : 'solid'} color={!today && wrong.length > 0 ? 'assistive' : 'primary'} onClick={onMore}>
-              {T.more10}
-            </Button>
+            {d.short ? (
+              <Button fullWidth size="large" onClick={() => navigate('/today')}>
+                {T.backToday}
+              </Button>
+            ) : (
+              <Button fullWidth size="large" variant={!today && wrong.length > 0 ? 'outlined' : 'solid'} color={!today && wrong.length > 0 ? 'assistive' : 'primary'} onClick={onMore}>
+                {T.more10}
+              </Button>
+            )}
             <div className="ss-end-links">
               <a className="ss-link" {...linkTo('/stats')}>
                 {T.record} ›
               </a>
-              <a className="ss-link" {...linkTo('/today')}>
-                {T.backToday}
-              </a>
+              {!d.short && (
+                <a className="ss-link" {...linkTo('/today')}>
+                  {T.backToday}
+                </a>
+              )}
             </div>
           </section>
         </main>

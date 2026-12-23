@@ -132,16 +132,39 @@ export const PRACTICE_SESSION = 'practice';
 const NOT_PRACTICE = (col: string) => `(${col} IS NULL OR ${col} != '${PRACTICE_SESSION}')`;
 /** 오늘 몫에서 한 번에 보내는 복습 상한(안전장치). 덱은 오늘 몫을 끊지 않고 한 판에(2026-10-27) */
 const DUE_MAX = 300;
-/** 복습이 밀렸을 때 새 단어 줄이기: 밀린 복습 > 100 이면 절반(내림), > 200 이면 0 */
-export function freshAllowance(newPerDay: number, backlog: number): number {
-  return backlog > 200 ? 0 : backlog > 100 ? Math.floor(newPerDay / 2) : newPerDay;
-}
 /**
- * 쉰 다음 날 몰림 덜기(v13 L2): 어제 공부를 안 했으면 오늘 복습은 이만큼까지(가장 잊어 가는 카드 먼저), 나머지는 내일 이후로.
- * 마감일은 바꾸지 않고 오늘 목록에서만 뺀다. 복습이 상한을 넘는 날만 새 단어 0 — 하루 걸러 공부하면
- * 「쉰 다음 날 = 늘 새 단어 0」으로는 새 단어가 거의 안 들어온다(기획 L2 를 이렇게 좁힘).
+ * 하루 상한(개편 1단계, 2026-12-23): 복습 + 새 단어, 두 언어를 합쳐 하루 30장. 어제 공부했는지와 상관없이 늘 적용한다.
+ * 예전엔 「쉰 다음 날만 40장」이라 돌아온 이튿날 상한이 풀려 밀린 카드가 한꺼번에 나왔다(12-08 → 12-09, 그 뒤로 멈춤).
+ * 마감일은 바꾸지 않고 오늘 목록에서만 뺀다. 「새 단어 더 받기」(extra)는 스스로 고른 것이라 상한 밖.
  */
-export const REST_DUE_CAP = 40;
+export const DAY_CAP = 30;
+/** 기억률이 이 이상이면 「아직 기억하는 카드」 — 밀린 날 자리 셋 중 하나를 이 카드의 빠른 확인으로 */
+export const QUICK_R = 0.8;
+
+/** 새 단어 자리: 복습(오늘 끝낸 것 포함)이 상한을 넘으면 0, 아니면 남는 자리까지 */
+export function freshAllowance(newPerDay: number, reviews: number, cap: number = DAY_CAP): number {
+  return reviews > cap ? 0 : Math.min(newPerDay, cap - reviews);
+}
+
+/**
+ * 밀린 복습에서 room 장 고르기. sorted = 기억률 낮은 순.
+ * 셋 중 둘은 많이 잊은 카드(기억률 0.8 미만), 하나는 아직 기억하는 카드. 한쪽이 모자라면 다른 쪽으로 채운다.
+ * 빠른 확인(quick)을 둘 건너 하나씩 섞어 둔다 — 하다가 멈추고 다시 받아도 남은 자리에서 같은 비율이 나온다.
+ */
+export function pickDue<T>(sorted: Array<{ it: T; r: number; quickOk: boolean }>, room: number): Array<{ it: T; quick: boolean }> {
+  if (room <= 0) return [];
+  if (sorted.length <= room) return sorted.map(({ it }) => ({ it, quick: false }));
+  const low = sorted.filter((x) => x.r < QUICK_R);
+  const high = sorted.filter((x) => x.r >= QUICK_R);
+  const quickN = Math.min(high.length, Math.round(room / 3));
+  const lowTake = low.slice(0, room - quickN);
+  const highTake = high.slice(0, room - lowTake.length);
+  const slow = [...lowTake, ...highTake.slice(0, highTake.length - quickN)].map(({ it }) => ({ it, quick: false }));
+  const quick = highTake.slice(highTake.length - quickN).map(({ it, quickOk }) => ({ it, quick: quickOk }));
+  const out: Array<{ it: T; quick: boolean }> = [];
+  while (slow.length || quick.length) out.push(...slow.splice(0, 2), ...quick.splice(0, 1));
+  return out;
+}
 /** 「새 단어 더 받기」 한 번 · 하루 최대(D3) */
 export const EXTRA_STEP = 5;
 export const EXTRA_MAX = 20;
@@ -324,7 +347,7 @@ export interface TodayPlan {
   fresh_total: number;
   extra: number;
   extra_max: number;
-  /** 쉰 다음 날 복습 상한(v13 L2)으로 미룬 복습 수 */
+  /** 하루 상한(DAY_CAP)으로 미룬 복습 수 */
   deferred?: number;
 }
 
@@ -340,7 +363,7 @@ export async function buildToday(db: D1Database, settings: Settings, now: Date =
   const dayEnd = studyDayStartUtc(addDays(date, 1));
   const plan = await ensurePlan(db, settings, date, lang);
   const ids = JSON.stringify([...new Set(plan.fresh)]); // json_each 를 앞에 두면 같은 id 가 두 번일 때 행이 겹친다
-  const [newDone, reviewed, due, fresh, done, rated, prev] = await db.batch([
+  const [newDone, reviewed, due, fresh, done, rated, other, otherPlan] = await db.batch([
     introducedSince(db, dayStart, lang),
     // 오늘 채점 수 · 좋음/다시 = 덱 채점만. 연습에서 틀려 「다시」 된 줄(session_id practice)은 빼고 센다(검토 반영 2026-10-27)
     db.prepare(`SELECT count(*) AS n FROM reviews r JOIN words w ON w.id = r.word_id WHERE w.lang = ? AND r.reviewed_at >= ? AND r.undone = 0 AND ${NOT_PRACTICE('r.session_id')}`).bind(lang, dayStart),
@@ -349,9 +372,10 @@ export async function buildToday(db: D1Database, settings: Settings, now: Date =
       .prepare(
         `SELECT ${ITEM_SELECT} FROM cards c JOIN words w ON w.id = c.word_id
          WHERE c.state IN (1, 2, 3) AND c.suspended = 0 AND c.due < ? AND w.lang = ?
-         ORDER BY c.due LIMIT ?`,
+         ORDER BY CASE WHEN c.last_review >= ? THEN 0 ELSE 1 END, c.due LIMIT ?`,
       )
-      .bind(dayEnd, lang, DUE_MAX),
+      // 오늘 채점한 카드 먼저: 틀린 카드는 마감이 오늘 늦은 시각이라, 밀린 카드가 300장을 넘으면 잘려 나가고 다른 카드가 찼다
+      .bind(dayEnd, lang, dayStart, DUE_MAX),
     db
       .prepare(
         // json_each 를 맨 앞에 못 박아(CROSS JOIN) words·cards 를 기본키로 한 줄씩 찾는다(IN 부질의였을 땐 cards 를 통째로 훑어 한 번에 1.7만 행)
@@ -363,11 +387,12 @@ export async function buildToday(db: D1Database, settings: Settings, now: Date =
     db
       .prepare(
         `SELECT count(DISTINCT r.word_id) AS n,
-                count(DISTINCT CASE WHEN ${NOT_PRACTICE('r.session_id')} THEN r.word_id END) AS deck
+                count(DISTINCT CASE WHEN ${NOT_PRACTICE('r.session_id')} THEN r.word_id END) AS deck,
+                count(DISTINCT CASE WHEN ${NOT_PRACTICE('r.session_id')} AND c.introduced_at >= ? THEN r.word_id END) AS deck_new
          FROM reviews r JOIN cards c ON c.word_id = r.word_id JOIN words w ON w.id = r.word_id
          WHERE w.lang = ? AND r.reviewed_at >= ? AND r.undone = 0 AND NOT (c.state IN (1, 2, 3) AND c.suspended = 0 AND c.due < ?)`,
       )
-      .bind(lang, dayStart, dayEnd),
+      .bind(dayStart, lang, dayStart, dayEnd),
     db
       .prepare(
         `SELECT coalesce(sum(CASE WHEN r.rating >= 2 THEN 1 ELSE 0 END), 0) AS good, coalesce(sum(CASE WHEN r.rating = 1 THEN 1 ELSE 0 END), 0) AS again
@@ -375,24 +400,33 @@ export async function buildToday(db: D1Database, settings: Settings, now: Date =
          WHERE w.lang = ? AND r.reviewed_at >= ? AND r.undone = 0 AND ${NOT_PRACTICE('r.session_id')}`,
       )
       .bind(lang, dayStart),
-    // 오늘 전 마지막 채점(쉰 다음 날인지, v13 L2)
-    db.prepare(`SELECT max(r.reviewed_at) AS t FROM reviews r JOIN words w ON w.id = r.word_id WHERE w.lang = ? AND r.reviewed_at < ? AND r.undone = 0 AND ${NOT_PRACTICE('r.session_id')}`).bind(lang, dayStart),
+    // 다른 언어에서 오늘 본 카드 수(상한은 두 언어를 합쳐 센다)
+    db
+      .prepare(
+        `SELECT count(DISTINCT r.word_id) AS n, count(DISTINCT CASE WHEN c.introduced_at >= ? THEN r.word_id END) AS fresh
+         FROM reviews r JOIN words w ON w.id = r.word_id JOIN cards c ON c.word_id = r.word_id
+         WHERE w.lang <> ? AND r.reviewed_at >= ? AND r.undone = 0 AND ${NOT_PRACTICE('r.session_id')}`,
+      )
+      .bind(dayStart, lang, dayStart),
+    db.prepare('SELECT extra FROM day_plans WHERE day = ?').bind(planKey(date, lang === 'en' ? 'de' : 'en')),
   ]);
   const new_done_today = (newDone.results[0] as { n: number }).n;
   const reviewed_today = (reviewed.results[0] as { n: number }).n;
   // 오늘은 복습만(B6)이면 새 카드 0 — 목록은 남겨 둬 「새 단어 오늘 받기」로 되돌릴 수 있다
   const reviewOnly = settings.review_only_day === date;
   const order = new Map(plan.fresh.map((id, i) => [id, i]));
-  // 밀린 복습 = 지금 남은 복습 + 오늘 덱에서 끝낸 복습(하루 중 값이 흔들리지 않게). 더 받은 새 단어(extra)는 줄이지 않는다.
-  // 오늘 처음 배워 아직 익히는 중(state 1)인 카드와 연습 오답(내일로 미룬 것)은 세지 않는다 — 새 단어를 할수록 몫이 줄지 않게
-  const dueReviews = due.results.filter((r) => Number((r as { state?: number }).state) !== 1).length;
-  const backlog = dueReviews + Math.max(0, Number((done.results[0] as { deck: number }).deck) - new_done_today);
-  // 쉰 다음 날(v13 L2): 어제 학습일에 채점이 없고 그 전에는 있었으면
-  const lastT = (prev.results[0] as { t: string | null } | undefined)?.t;
-  const afterRest = !!lastT && studyDay(new Date(lastT)) < addDays(date, -1);
-  const doneReviews = Math.max(0, Number((done.results[0] as { deck: number }).deck) - new_done_today);
-  const overCap = afterRest && dueReviews + doneReviews > REST_DUE_CAP;
-  const freshRoom = Math.max(0, (overCap ? 0 : freshAllowance(settings.new_per_day, backlog)) + plan.extra - new_done_today);
+  // 복습 수 = 지금 남은 복습 + 오늘 덱에서 끝낸 복습(하루 중 값이 흔들리지 않게). 더 받은 새 단어(extra)는 줄이지 않는다.
+  // 오늘 처음 배워 아직 익히는 중인 카드와 연습 오답(내일로 미룬 것)은 세지 않는다 — 새 단어를 할수록 몫이 줄지 않게
+  const items = due.results.map((r) => rowToItem(r as Record<string, unknown>));
+  const newToday = (it: DeckItem) => it.card.state === 1 && !!it.card.introduced_at && it.card.introduced_at >= dayStart;
+  // 다른 언어에서 더 받은 새 단어(extra)도 상한 밖이라 뺀다
+  const o = other.results[0] as { n: number; fresh: number };
+  const otherExtra = Math.min(Number((otherPlan.results[0] as { extra: number } | undefined)?.extra) || 0, Number(o.fresh) || 0);
+  const cap = Math.max(0, DAY_CAP - (Number(o.n) || 0) + otherExtra);
+  const doneRow = done.results[0] as { deck: number; deck_new: number };
+  const doneReviews = Math.max(0, Number(doneRow.deck) - Number(doneRow.deck_new));
+  const reviews = items.filter((it) => !newToday(it)).length + doneReviews;
+  const freshRoom = Math.max(0, freshAllowance(settings.new_per_day, reviews, cap) + plan.extra - new_done_today);
   const freshItems = reviewOnly
     ? []
     : fresh.results
@@ -400,16 +434,19 @@ export async function buildToday(db: D1Database, settings: Settings, now: Date =
         .sort((a, b) => (order.get(a.word.id) ?? 0) - (order.get(b.word.id) ?? 0))
         .slice(0, freshRoom);
   // 기억률 낮은 순(가장 잊어 가는 카드 먼저). 같으면 마감이 이른 순(SQL 순서 유지)
-  const sorted = due.results
-    .map((r) => rowToItem(r as Record<string, unknown>))
+  const sorted = items
     .map((it, i) => ({ it, i, r: retrievability(it.card, now) }))
-    .sort((a, b) => a.r - b.r || a.i - b.i)
-    .map((x) => x.it);
-  // 쉰 다음 날: 복습은 상한까지만. 익히는 중(state 1 — 오늘 배운 카드의 다시 보기)과 오늘 이미 채점한 카드(틀려서 다시 볼 카드)는
-  // 늘 남기고 상한에 셈 — 틀린 카드는 기억률이 높게 나와 줄 맨 뒤라, 안 그러면 미룬 카드가 그 자리를 차지한다
-  const gradedToday = (it: DeckItem) => it.card.state !== 1 && !!it.card.last_review && it.card.last_review >= dayStart;
-  let room = afterRest ? Math.max(0, REST_DUE_CAP - doneReviews - sorted.filter(gradedToday).length) : Infinity;
-  const dueItems = sorted.filter((it) => it.card.state === 1 || gradedToday(it) || room-- > 0);
+    .sort((a, b) => a.r - b.r || a.i - b.i);
+  // 복습은 상한까지만. 오늘 배운 카드의 다시 보기와 오늘 이미 채점한 카드(틀려서 다시 볼 카드)는 늘 남긴다 —
+  // 틀린 카드는 기억률이 높게 나와 줄 맨 뒤라, 안 그러면 미룬 카드가 그 자리를 차지한다
+  const keep = (it: DeckItem) => newToday(it) || (!!it.card.last_review && it.card.last_review >= dayStart);
+  const kept = sorted.filter((x) => keep(x.it));
+  const room = cap - doneReviews - kept.filter((x) => !newToday(x.it)).length;
+  const picked = pickDue(
+    sorted.filter((x) => !keep(x.it)).map((x) => ({ it: x.it, r: x.r, quickOk: x.it.card.state === 2 })),
+    room,
+  );
+  const dueItems = [...picked.map(({ it, quick }) => (quick ? { ...it, quick: true as const } : it)), ...kept.map((x) => x.it)];
   const deferred = sorted.length - dueItems.length;
   // 끝낸 카드는 덱 채점만(연습에서 틀려 「다시」 된 카드는 오늘 몫이 아니었다 — 몫 전체가 부풀지 않게)
   const doneN = Number((done.results[0] as { deck: number }).deck) || 0;
@@ -456,12 +493,18 @@ export function paceOf(rows: Array<{ t: number; w: string }>): number | null {
   return Math.round((dur / cards) * 10) / 10;
 }
 
-/** 최근 14일 채점으로 장당 초(paceOf) */
+/** 최근 14일 채점으로 장당 초(paceOf). 오래 쉬어 자료가 모자라면 마지막 채점 400번으로 — 쉬고 온 날 분 수가 짧게 나오지 않게 */
 export async function secPerCard(db: D1Database, now: Date = new Date()): Promise<number | null> {
   const since = new Date(now.getTime() - 14 * 86_400_000).toISOString();
   const { results } = await db
     .prepare('SELECT reviewed_at, word_id FROM reviews WHERE undone = 0 AND reviewed_at >= ? ORDER BY reviewed_at')
     .bind(since)
     .all<{ reviewed_at: string; word_id: string }>();
-  return paceOf(results.map((r) => ({ t: Date.parse(r.reviewed_at), w: r.word_id })).filter((r) => !Number.isNaN(r.t)));
+  const pace = (rows: Array<{ reviewed_at: string; word_id: string }>) => paceOf(rows.map((r) => ({ t: Date.parse(r.reviewed_at), w: r.word_id })).filter((r) => !Number.isNaN(r.t)));
+  const recent = pace(results);
+  if (recent !== null) return recent;
+  const last = await db
+    .prepare('SELECT reviewed_at, word_id FROM reviews WHERE undone = 0 ORDER BY reviewed_at DESC LIMIT 400')
+    .all<{ reviewed_at: string; word_id: string }>();
+  return pace(last.results.reverse());
 }

@@ -10,7 +10,7 @@ import { fmtDay, studyDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { MODES } from '../practice.ts'
 import { linkTo, navigate, useRoute } from '../router.ts'
-import { minutesFor, orderToday, todayCounts } from '../session.ts'
+import { SHORT_N, minutesFor, orderToday, todayCounts } from '../session.ts'
 import { MODE_NAME, T } from '../text.ts'
 import { CountUp, Emoji, ErrorBox, Lemma, SpeakIcon, Top, useToaster } from '../ui.tsx'
 import { LANG_NAME, tl, useLang } from '../lang.ts'
@@ -242,12 +242,15 @@ function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: 
             </div>
             <Ring done={done} total={total} />
           </div>
-          {/* 쉰 다음 날 복습 상한(v13 L2) */}
-          {d.plan.deferred ? <p className="td-sub">쉰 다음 날이라 복습은 40장까지, 나머지 {d.plan.deferred}장은 내일부터</p> : null}
           {awayNote}
           <Button fullWidth size="large" onClick={() => navigate('/session')}>
             {done > 0 ? T.resume : T.start}
           </Button>
+          {left > SHORT_N && (
+            <Button fullWidth size="large" variant="outlined" color="assistive" onClick={() => navigate('/session?short=1')}>
+              {T.short}
+            </Button>
+          )}
         </section>
         {/* 오늘 볼 단어는 접힌 줄 하나(F3: 홈은 말해보카 짜임, 단어 목록은 단어 탭) */}
         <ul className="k-list td-words" aria-label="오늘 볼 단어">
@@ -268,17 +271,19 @@ function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: 
 
   // 오늘 몫 끝(또는 처음부터 없음) → O · X · 내일 복습 · 표현 복습 · 새 단어 +5
   const ended = total > 0
+  // 다른 언어로 하루 상한을 다 채웠고 이 언어 복습은 남아 있음
+  const capped = !ended && !!d.plan.deferred
   return (
     <>
       <section className="k-card td-hero" aria-label={T.plan}>
         <Emoji name={ended ? 'party' : 'happy'} size={112} className="td-hero-pic" />
-        <h2 className="td-hero-t">{ended ? T.planDone : T.planEmpty}</h2>
+        <h2 className="td-hero-t">{ended ? T.planDone : capped ? T.capDone : T.planEmpty}</h2>
         {ended ? (
           <p className="td-sub td-ox">
             {T.o} <b className="num">{d.ratings.good}</b>, {T.x} <b className="num">{d.ratings.again}</b>, <Tomorrow />
           </p>
         ) : (
-          <p className="td-sub">{reviewOnly ? T.planEmptyReviewOnly : T.planEmptyDesc}</p>
+          <p className="td-sub">{capped ? T.capDoneDesc : reviewOnly ? T.planEmptyReviewOnly : T.planEmptyDesc}</p>
         )}
         {awayNote}
       </section>

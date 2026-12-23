@@ -27,6 +27,8 @@ export const WRITE_MS = 20_000
 export const OX_RATING = { x: 1, o: 3 } as const satisfies Record<'x' | 'o', Rating>
 /** 「+10개」 한 번에 낼 카드 수 */
 export const MORE_N = 10
+/** 짧은 공부: 오늘 카드 앞에서 이만큼만 */
+export const SHORT_N = 10
 const DAY_MS = 86_400_000
 const ARTICLES = ['der', 'die', 'das']
 
@@ -135,6 +137,8 @@ export function planStep(queue: DeckItem[], index: number, ctx: PlanCtx): Step |
   }
   const write = () => (item.word.gloss_ko ? one('write', { mode: 'write', item }) : null)
   const flip = () => one('flip', null)
+  // 빠른 확인(서버가 고름): 아직 기억하는 카드는 뒤집기 한 번으로. 틀리면 새 카드 상태로 다시 와서 여기 안 걸린다
+  if (item.quick && !practice && item.card.state === 2) return flip()
   switch (stageOf(item.card, now)) {
     case 'new':
       return quiz(['meaning', 'cloze'], true) ?? (practice ? write() : null) ?? flip()

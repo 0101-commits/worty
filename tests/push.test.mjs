@@ -95,7 +95,7 @@ test('dispatch: 디스코드 실패 + 푸시 성공 → sent, 410 기기는 목�
   assert.match(r.discord.error, /^500 /);
   assert.deepEqual({ sent: r.push.sent, failed: r.push.failed, gone: r.push.gone }, { sent: 1, failed: 1, gone: 1 });
   assert.match(r.error, /^discord: 500/);
-  assert.doesNotMatch(r.error, /push:/);
+  assert.match(r.error, /push: 410/); // 개편 1단계: 다른 기기가 받았어도 빠진 기기의 사유를 남긴다
   assert.deepEqual(JSON.parse(env.IMG.m.get(PUSH_KEY)).map((s) => s.endpoint), ['https://push.example/a']);
   const [status, sentAt, , error, , pushSent, pushTotal, id] = env.DB.updates[0];
   assert.deepEqual([pushSent, pushTotal], [1, 2]); // v14 N1: 받아 간 기기 1 / 등록 2
@@ -178,4 +178,13 @@ test('dispatch: 디스코드 꺼 둠 + 기기 없음 → 디스코드로 대신 
   const { r, calls } = await run(env2, (u) => (u.includes('discord.com') ? 200 : 201), { discord: 'always' });
   assert.equal(r.discord.ok, true);
   assert.equal(calls.filter((u) => u.includes('discord.com')).length, 1);
+});
+
+test('dispatch: 마지막 기기가 빠지면 알림은 디스코드로 가고, 빠졌다는 안내도 한 통', async () => {
+  const a = sub('https://push.example/a');
+  const env = await baseEnv({ DISCORD_WEBHOOK: HOOK, IMG: kv({ [PUSH_KEY]: JSON.stringify([a]) }) });
+  const { r, calls } = await run(env, (u) => (u.includes('discord.com') ? 200 : 410));
+  assert.equal(r.status, 'sent');
+  assert.match(r.error, /push: 410/);
+  assert.equal(calls.filter((u) => u.includes('discord.com')).length, 2, '알림 + 빠졌다는 안내');
 });

@@ -83,7 +83,7 @@ test('morningPayload: 40개 이하, 버튼 주소, 금지어 없음, 5단어 2�
   assert.ok(s.includes('https://wortling.example/#/today'));
   assert.ok(!/연속|정답률|외운/.test(s));
   const { title, body, image, link } = summarize(p);
-  assert.equal(title, '오늘 카드 23장 · 10/13');
+  assert.equal(title, '오늘 카드 23장, 10/13');
   assert.equal(body, 'der Hund · die Katze · das Haus\ngehen · schön');
   assert.equal(image, 'https://wortling.example/img/w0001.webp');
   assert.equal(link, 'https://wortling.example/#/today');
@@ -103,7 +103,7 @@ test('eveningPayload·minutesFor·testPayload', () => {
   const p = eveningPayload({ remaining: 12, minutes: minutesFor(12), appUrl: 'https://x' });
   const { title, body, link } = summarize(p);
   assert.equal(title, '카드 12장 남았어요');
-  assert.equal(body, '약 2분이면 끝나요. 내일로 넘기면 복습이 쌓여요.');
+  assert.equal(body, '약 2분이면 끝나요.');
   assert.equal(link, 'https://x/#/today');
   assert.equal(countComponents(p), 5);
   assert.equal(summarize(testPayload()).title, 'Worty 연결됐어요');

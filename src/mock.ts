@@ -324,7 +324,7 @@ function today(lang: Lang = 'de'): TodayResponse {
   return {
     date,
     day_end: dayEnd,
-    due,
+    due: due.map((it, i) => (i % 3 === 2 && it.card.state === 2 ? { ...it, quick: true as const } : it)),
     fresh: shown,
     new_done_today: gradedNew(),
     reviewed_today: rated.good + rated.again,

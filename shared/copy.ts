@@ -1,5 +1,5 @@
-// 알림 문구 표(기획안 v7 A3) — 쉰 날 수에 따라 보르티가 조르다가 스스로 줄인다.
-// 금지어(연속 · 정답률 · 외운, worker/discord.ts G6)는 쓰지 않는다. 꾸짖는 말 없이 조르기·서운함까지만.
+// 알림 문구 표(기획안 v7 A3) — 쉰 날이 길면 스스로 줄인다.
+// 금지어(연속 · 정답률 · 외운, worker/discord.ts G6)는 쓰지 않는다. 조르거나 서운해하는 말도 쓰지 않는다(개편 1단계, 2026-12-23): 할 장 수와 짧게 하는 길만 알린다.
 
 /** 날짜 문자열(YYYY-MM-DD) 사이 일수 b − a */
 export function daysBetween(a: string, b: string): number {
@@ -34,21 +34,17 @@ const pick = <T,>(list: T[], seed: number) => list[Math.abs(seed) % list.length]
 
 /** 아침 제목. seed = 날짜 숫자(같은 날 같은 문구, 날마다 돌려 씀) */
 export function morningTitle(p: { n: number; md: string; rest: number; returning: boolean; seed: number }): string {
-  if (p.returning) return `다시 왔네요! 오늘 카드 ${p.n}장 · ${p.md}`;
-  if (p.rest >= QUIET_FROM) return `한 주 시작, 카드 ${p.n}장만 · ${p.md}`;
-  if (p.rest === 3) return `오늘이 마지막으로 조르는 날이에요 · ${p.md}`;
-  if (p.rest === 2) return pick([`보르티 꼬리가 축 처졌어요 · ${p.md}`, `보르티가 문 앞에서 기다려요 · ${p.md}`], p.seed);
-  if (p.rest === 1) return pick([`보르티가 어제 카드를 지키고 있어요 · ${p.md}`, `어제 몫이 그대로예요 · ${p.md}`], p.seed);
-  return `오늘 카드 ${p.n}장 · ${p.md}`;
+  if (p.returning) return `다시 왔네요, 오늘 카드 ${p.n}장`;
+  if (p.rest >= QUIET_FROM) return `한 주 시작, 오늘은 ${p.n}장만`;
+  if (p.rest >= 1) return p.n > 10 ? pick([`오늘은 ${p.n}장만 하면 돼요`, '짧게 10장부터 해도 좋아요'], p.seed) : `오늘은 ${p.n}장만 하면 돼요`;
+  return `오늘 카드 ${p.n}장, ${p.md}`;
 }
 
 /** 저녁 제목. studiedToday = 오늘 이미 채점함(「남은 카드 있으면」 방식일 때만 여기까지 온다) */
 export function eveningTitle(p: { n: number; rest: number; studiedToday: boolean; seed: number }): string {
   if (p.studiedToday) return `카드 ${p.n}장 남았어요`;
-  if (p.rest >= 3) return `오늘이 마지막으로 조르는 날이에요 · ${p.n}장`;
-  if (p.rest === 2) return `보르티 꼬리가 축 처졌어요… ${p.n}장`;
-  if (p.rest === 1) return pick([`어제 카드까지 ${p.n}장이에요`, `보르티가 이틀째 기다려요 · ${p.n}장`], p.seed);
-  return pick([`보르티가 카드 ${p.n}장 물고 기다려요`, `오늘 카드 ${p.n}장, 아직이에요`], p.seed);
+  if (p.n > 10) return pick([`오늘 카드 ${p.n}장, 짧게 10장도 좋아요`, '자기 전에 10장만 해 볼까요?'], p.seed);
+  return `오늘 카드 ${p.n}장이에요`;
 }
 
 /** 이 통을 쉴지: 많이 쉰 사람에게는 저녁 끔, 아침은 월요일만 */
