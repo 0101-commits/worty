@@ -5,7 +5,7 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# 외부 스크립트 차단(CSP) — 먼저 기록만 한다. 어긋난 것은 브라우저 개발자 도구 콘솔에 남는다. 깨지는 화면이 없으면 -Report-Only 를 뗀다.
+# 외부 스크립트 차단(CSP) — 적지 않은 바깥 주소는 막힌다(2026-12-23부터). 새 주소를 쓰면 여기에도 더한다. 급히 풀려면 -Report-Only 를 붙인다.
 /*
   X-Content-Type-Options: nosniff
-  Content-Security-Policy-Report-Only: default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self'
+  Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self'
