@@ -17,6 +17,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { homedir } from 'node:os';
 import { askJson } from '../ai.mjs';
 import { acceptContent, contentPrompt } from './lib.mjs';
 
@@ -278,7 +279,7 @@ function kstDay(d = new Date()) {
 }
 // daily.mjs 의 notifyError 와 같은 경로(AI_CLI 디스코드 알림). type 은 'done' · 'error'
 function notify(type, title, desc) {
-  const notifier = 'C:/Users/cgpar/AI_CLI/scripts/discord-notify.js';
+  const notifier = process.platform === 'win32' ? 'C:/Users/cgpar/AI_CLI/scripts/discord-notify.js' : path.join(homedir(), 'AI_CLI/scripts/discord-notify.js');
   if (!existsSync(notifier)) return;
   try {
     spawnSync(process.execPath, [notifier, 'send'], { input: JSON.stringify({ type, title, desc, cli: 'claude' }), encoding: 'utf8', windowsHide: true, timeout: 20000 });

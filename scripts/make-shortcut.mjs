@@ -30,4 +30,5 @@ writeFileSync(out, html, 'utf8');
 console.log(`만듦: ${out}`);
 if (process.argv.includes('--open')) {
   if (process.platform === 'win32') execFileSync('cmd', ['/c', 'start', '', out]);
+  else if (process.platform === 'darwin') execFileSync('open', [out]);
 }
