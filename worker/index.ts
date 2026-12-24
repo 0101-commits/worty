@@ -580,9 +580,12 @@ const putWebhook: Handler = async ({ req, env }) => {
 // 구독 열쇠 길이: p256dh = P-256 공개점 65바이트 → 87자, auth = 16바이트 → 22자(base64url)
 const P256DH = /^[\w-]{87}=?$/;
 const AUTH = /^[\w-]{22}(==)?$/;
-const httpsUrl = (s: string) => {
+/** 브라우저가 실제로 쓰는 푸시 서비스만 받는다 — 아무 주소나 받으면 Worker 가 남의 서버로 요청을 보내게 된다 */
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
+const pushUrl = (s: string) => {
   try {
-    return new URL(s).protocol === 'https:';
+    const u = new URL(s);
+    return u.protocol === 'https:' && !u.port && !u.username && !u.password && PUSH_HOSTS.test(u.hostname);
   } catch {
     return false;
   }
@@ -595,7 +598,7 @@ const pushSubscribe: Handler = async ({ req, env, url }) => {
   const b = await readJson<{ endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown }; label?: unknown }>(req);
   const endpoint = b?.endpoint;
   const { p256dh, auth } = b?.keys ?? {};
-  if (typeof endpoint !== 'string' || endpoint.length > 1000 || !httpsUrl(endpoint)) throw bad('bad_endpoint');
+  if (typeof endpoint !== 'string' || endpoint.length > 1000 || !pushUrl(endpoint)) throw bad('bad_endpoint');
   if (typeof p256dh !== 'string' || typeof auth !== 'string' || !P256DH.test(p256dh) || !AUTH.test(auth)) throw bad('bad_keys');
   const all = await readSubs(env);
   const prev = all.find((s) => s.endpoint === endpoint);
