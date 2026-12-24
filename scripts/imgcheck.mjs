@@ -82,8 +82,14 @@ export async function frameStats(buf, { cover = 0.7, dark = 110 } = {}) {
   return { edges, divider };
 }
 
+let macNoticed = false;
+
 /** Windows OCR 로 읽은 글자(공백 뺀) 수. 실패하면 null */
 export function ocrChars(files) {
+  if (process.platform === 'darwin' && files.length && !macNoticed) {
+    macNoticed = true;
+    console.warn('맥에서는 그림 속 글자 검사를 건너뜀(윈도 전용 기능)');
+  }
   if (process.platform !== 'win32' || !files.length) return files.map(() => null);
   const dir = mkdtempSync(path.join(tmpdir(), 'wocr-'));
   try {
