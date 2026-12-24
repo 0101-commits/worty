@@ -29,7 +29,7 @@ const STATE_OPTS: Opt<WordsFilter['state']> = [['all', '전체'], ['new', '새 �
 const LEVEL_OPTS: Opt<WordsFilter['level']> = [['all', '전체'], ['B1', 'B1'], ['B2', 'B2'], ['C1', 'C1']]
 const POS_OPTS: Opt<WordsFilter['pos']> = [['all', '전체'], ...(Object.entries(POS_LABEL) as Array<[WordsFilter['pos'], string]>)]
 const IMAGE_OPTS: Opt<WordsFilter['image']> = [['all', '전체'], ['yes', '그림 있는 단어'], ['no', '그림 없는 단어']]
-const SORT_OPTS: Opt<SortKey> = [['seq', '순서'], ['learned', '날짜'], ['alpha', '가나다']]
+const SORT_OPTS: Opt<SortKey> = [['seq', '순서'], ['learned', '날짜'], ['alpha', '알파벳순']]
 
 type SheetKey = 'state' | 'level' | 'pos' | 'image' | 'sort'
 const TAGS: Array<{ key: Exclude<SheetKey, 'sort'>; name: string; opts: Opt<never> }> = [
@@ -273,7 +273,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
             <h2>{filtered ? (expr ? '찾는 표현이 없어요' : '찾는 단어가 없어요') : expr ? '표현이 아직 없어요' : '단어가 아직 없어요'}</h2>
             <p>
               {filtered
-                ? `철자를 바꾸거나 필터를 풀어 보세요. ${LANG_NAME[lang]}와 뜻 모두 찾아요.`
+                ? `철자를 바꾸거나 필터를 해제해 보세요. ${LANG_NAME[lang]}와 뜻 모두 찾아요.`
                 : expr
                   ? '기사 「표현」 단계에서 고른 표현과 띄어쓰기가 있는 단어가 여기 모여요.'
                   : '첫 단어를 추가해 보세요.'}
@@ -287,7 +287,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
                   setAddOpen(true)
                 }}
               >
-                「{lang === 'en' ? dq : hyphenate(dq)}」 단어장에 넣기
+                「{lang === 'en' ? dq : hyphenate(dq)}」 단어장에 추가
               </Button>
             )}
             {filtered && (

@@ -1,4 +1,4 @@
-// 고친 카드: 매일 새벽 검토가 바꾼 것(되돌리기) · 확인 필요(근거가 엇갈려 안 바꾼 것)
+// 수정한 카드: 매일 새벽 검토가 바꾼 것(되돌리기) · 확인 필요(근거가 엇갈려 안 바꾼 것)
 import { useState } from 'react'
 import { Button, Skeleton } from '../k/index.tsx'
 import type { ChangeItem } from '../../shared/api.ts'
@@ -53,7 +53,7 @@ export default function Changes() {
     setBusy(c.id)
     try {
       await api.revertChange(c.id)
-      toast(`${c.lemma}: ${FIELD[c.field] ?? c.field} 고친 것을 되돌렸어요.`, 'positive')
+      toast(`${c.lemma}: ${FIELD[c.field] ?? c.field} 수정한 것을 되돌렸어요.`, 'positive')
       setMore([])
       setEnd(false)
       r.reload()
@@ -80,12 +80,12 @@ export default function Changes() {
   }
   const flagged = items.filter((c) => !c.applied)
   const applied = items.filter((c) => c.applied)
-  // v14 U10: 고친 것은 날짜별로 접는다(가장 최근 날짜가 위)
+  // v14 U10: 수정한 항목은 날짜별로 접는다(가장 최근 날짜가 위)
   const byDay = new Map<string, ChangeItem[]>()
   for (const c of applied) byDay.set(fmtDay(c.at), [...(byDay.get(fmtDay(c.at)) ?? []), c])
   return (
     <>
-      <Top title="자동 점검으로 고친 카드" back="/settings" />
+      <Top title="자동 점검으로 수정한 카드" back="/settings" />
       <main className="page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
@@ -94,7 +94,7 @@ export default function Changes() {
         ) : items.length === 0 ? (
           <div className="empty">
             <Emoji name="study" size={120} />
-            <h2>아직 고친 카드가 없어요</h2>
+            <h2>아직 수정한 카드가 없어요</h2>
             <p>매일 새벽 카드를 자동 점검해요. 바꾼 게 생기면 여기에 보여요.</p>
           </div>
         ) : (
@@ -107,7 +107,7 @@ export default function Changes() {
                 </ul>
               </>
             )}
-            <h3 className="sec-t">고친 것 {applied.length}</h3>
+            <h3 className="sec-t">수정한 항목 {applied.length}</h3>
             {[...byDay].map(([day, list]) => (
               <details className="fold" key={day}>
                 <summary>

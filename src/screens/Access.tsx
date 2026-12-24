@@ -29,7 +29,7 @@ export function AppKeyBox() {
       setToken(r.key) // 만든 기기는 바로 새 앱키로 — 예전 32자 관리 열쇠도 여기서 빠진다
       setConfirm(false)
       setReveal(true)
-      toast(state?.set ? '새 앱키를 만들었어요. 다른 기기는 다시 들어와야 해요.' : '앱키를 만들었어요. 이 기기는 앱키로 바뀌었어요.', 'positive')
+      toast(state?.set ? '새 앱키를 만들었어요. 다른 기기는 다시 로그인해야 해요.' : '앱키를 만들었어요. 이 기기는 앱키로 바뀌었어요.', 'positive')
       await load()
     } catch (e) {
       toast(errorText(e), 'negative')
@@ -43,7 +43,7 @@ export function AppKeyBox() {
       toast('앱키를 복사했어요', 'positive')
     } catch {
       setReveal(true)
-      toast('자동 복사가 막혀 있어요. 보이는 앱키를 직접 적어 주세요.', 'cautionary')
+      toast('자동 복사가 차단돼 있어요. 보이는 앱키를 직접 적어 주세요.', 'cautionary')
     }
   }
   const applyInput = () => {
@@ -62,10 +62,10 @@ export function AppKeyBox() {
           앱키
           <small className="sub">
             {mine
-              ? '다른 기기에서 처음 뜨는 화면에 이 앱키를 넣으면 들어와요'
+              ? '다른 기기에서 처음 뜨는 화면에 이 앱키를 입력하면 로그인돼요'
               : state.set
-                ? '이 기기는 예전 방식으로 들어와 있어요. 다른 기기 설정의 앱키를 넣어 주세요.'
-                : '이 기기는 예전 방식으로 들어와 있어요. 앱키를 만들면 이 기기는 앱키로 바뀌어요.'}
+                ? '이 기기는 예전 방식으로 로그인돼 있어요. 다른 기기 설정의 앱키를 입력해 주세요.'
+                : '이 기기는 예전 방식으로 로그인돼 있어요. 앱키를 만들면 이 기기는 앱키로 바뀌어요.'}
           </small>
         </span>
         {mine && (
@@ -90,13 +90,13 @@ export function AppKeyBox() {
         </div>
         {confirm && (
           <div className="confirm">
-            <p className="small">앱키를 새로 만들면 다른 기기는 다시 들어와야 해요.</p>
+            <p className="small">앱키를 새로 만들면 다른 기기는 다시 로그인해야 해요.</p>
             <div className="row-g">
               <Button size="small" loading={busy} onClick={rotate}>
                 새로 만들기
               </Button>
               <Button variant="outlined" color="assistive" size="small" onClick={() => setConfirm(false)}>
-                그만두기
+                취소
               </Button>
             </div>
           </div>
@@ -109,9 +109,9 @@ export function AppKeyBox() {
               applyInput()
             }}
           >
-            <TextField autoCapitalize="characters" spellCheck={false} placeholder="WORTY-XXXX-XXXX-XXXX" aria-label="앱키 넣기" value={input} onChange={(e) => setInput(e.target.value)} />
+            <TextField autoCapitalize="characters" spellCheck={false} placeholder="WORTY-XXXX-XXXX-XXXX" aria-label="앱키 입력" value={input} onChange={(e) => setInput(e.target.value)} />
             <Button type="submit" size="small" disabled={!input.trim()}>
-              넣기
+              입력
             </Button>
           </form>
         )}
