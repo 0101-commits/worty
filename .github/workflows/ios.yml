@@ -1,0 +1,37 @@
+name: iOS
+# 아이폰 앱(ios/) 검사: Core 시험 → 시뮬레이터 빌드 → 견본 자료로 화면 촬영(작업 결과 ios-shots).
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Core 시험
+        run: cd Core && swift test 2>&1 | tail -40; exit ${PIPESTATUS[0]}
+      - name: 프로젝트 만들기
+        run: ./setup.sh --no-open
+      - name: 빌드와 화면 촬영
+        run: tools/shots.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ios-shots
+          path: |
+            ios/shots
+            ios/build/build.log
+          retention-days: 7

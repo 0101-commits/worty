@@ -1,0 +1,9 @@
+*.xcodeproj/
+Generated/
+Config/Local.xcconfig
+Core/.build/
+Core/.swiftpm/
+Core/Package.resolved
+build/
+shots/
+.DS_Store
