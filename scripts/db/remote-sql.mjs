@@ -25,7 +25,7 @@ export const WRITE_LIMIT = 50_000; // D1 무료 쓰기는 하루 10만 행 — �
 export const STEPS_PER_ROW = 4;
 
 /** 사본 복사본에서 sql 을 돌려 읽은 행 수 어림. 원본 사본은 건드리지 않는다 */
-export function estimate(sql, { copy = COPY_PATH, python = 'python' } = {}) {
+export function estimate(sql, { copy = COPY_PATH, python = process.platform === 'win32' ? 'python' : 'python3' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'worty-sql-'));
   try {
     const db = join(dir, 'try.sqlite');

@@ -40,7 +40,7 @@ curl -X POST -H "Authorization: Bearer $API_TOKEN" https://worty.pages.dev/api/a
 ## 매일 자동 그림(무료 플랜)
 
 1. 깃허브 서버가 매일 12:17 에 돈다(`.github/workflows/daily.yml`, PC 가 꺼져 있어도). 저장소 비밀값 4개: `APP_URL` · `API_TOKEN`(`.env` 와 같음) · `GEMINI_API_KEY`(글·장면·뜻 검사·카드 검토용, aistudio.google.com/apikey 무료 몫 — 2026-10-19 claude 구독 토큰에서 바꿈) · `DISCORD_WEBHOOK_URL`. 그림은 Worker 의 `POST /api/admin/draw`(Workers AI 바인딩 `AI`)가 그린다. 손으로 돌리기: Actions → daily → Run workflow.
-2. DB 백업은 공개 저장소라 PC 에서만(Supabase 연결 정보 `~/.secrets/worty-supabase.env` 필요): `.env` 에 `APP_URL` · `API_TOKEN`(`.env.example` 참고) → `powershell -ExecutionPolicy Bypass -File scripts\register-task.ps1` → 평일 12:00 「Worty Backup」(놓치면 PC 켜질 때 바로). 지우기는 `-Remove`.
+2. DB 백업은 공개 저장소라 PC 에서만(Supabase 연결 정보 `~/.secrets/worty-supabase.env` 필요): `.env` 에 `APP_URL` · `API_TOKEN`(`.env.example` 참고) → `powershell -ExecutionPolicy Bypass -File scripts\register-task.ps1` → 평일 12:00 「Worty Backup」(놓치면 PC 켜질 때 바로). 지우기는 `-Remove`. 맥은 `bash scripts/register-task.sh`(지우기 `--remove`, 맥이 꺼져 있던 날은 건너뜀, 저장소는 문서·바탕화면·다운로드 밖 폴더에).
 3. 그림 상태(`.data/restyle.json` 예전 그림체 목록 · `.data/images-done.json` 전부 완료 표시)는 깃허브 작업이 저장소에 되올린다.
 4. 손으로: `npm run daily` (`-- --dry` 미리보기, `-- --no-image` 글만, `-- --no-text` 그림만).
 

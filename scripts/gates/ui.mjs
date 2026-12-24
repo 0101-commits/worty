@@ -5,13 +5,14 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { measureA11y } from './a11y.mjs'
 import { measureButtons, measureCard } from './frame.mjs'
 
-// 빌려 쓸 playwright 가 든 폴더의 package.json(PC 마다 다르다: GATE_PLAYWRIGHT 로 바꾼다)
-const { chromium } = createRequire(process.env.GATE_PLAYWRIGHT || 'C:/Users/cgpar/economic-site/package.json')('playwright')
+// 빌려 쓸 playwright 가 든 폴더의 package.json(기본: 홈 폴더의 economic-site, GATE_PLAYWRIGHT 로 바꾼다)
+const { chromium } = createRequire(process.env.GATE_PLAYWRIGHT || join(homedir(), 'economic-site', 'package.json'))('playwright')
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const OUT = 'dist-mock'
 const SHOTS = join(ROOT, 'scripts/gates/shots')
