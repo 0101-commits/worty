@@ -1,11 +1,12 @@
 // 앱 틀: 접속 키 → 설정 불러오기 → 해시 경로별 화면 + 아래 탭
 import { Fragment, useEffect, useState } from 'react'
 import { BottomNavigation, BottomNavigationItem, Button, Skeleton, TextField } from './k/index.tsx'
-import { IconBook, IconBookFill, IconCalendar, IconCalendarFill, IconHome, IconHomeFill, IconRead, IconReadFill } from './k/icons.tsx'
+import { IconBook, IconBookFill, IconTrain, IconTrainFill, IconHome, IconHomeFill, IconRead, IconReadFill } from './k/icons.tsx'
 import type { Settings } from '../shared/api.ts'
 import { ApiError, MOCK, api, errorText, getToken, joinWithCode, normalizeAppKey, prefetchToday, retryUnsent, setToken, setUnauthorizedHandler } from './api.ts'
 import { navigate, useRoute } from './router.ts'
 import Article from './screens/Article.tsx'
+import Games from './screens/Games.tsx'
 import Artikel from './screens/Artikel.tsx'
 import Read from './screens/Read.tsx'
 import Deck from './screens/Deck.tsx'
@@ -30,7 +31,7 @@ const TABS = [
   { value: 'today', label: '오늘', icon: IconHome, on: IconHomeFill },
   { value: 'read', label: '읽기', icon: IconRead, on: IconReadFill },
   { value: 'words', label: '단어', icon: IconBook, on: IconBookFill },
-  { value: 'stats', label: '기록', icon: IconCalendar, on: IconCalendarFill },
+  { value: 'stats', label: '여행', icon: IconTrain, on: IconTrainFill },
 ]
 
 export default function App({ joinCode }: { joinCode?: string | null }) {
@@ -204,6 +205,9 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
     case 'artikel':
       screen = <Artikel />
       break
+    case 'game':
+      screen = <Games key={route.query.get('g') ?? ''} g={route.query.get('g') ?? 'rail'} />
+      break
     case 'deck':
       screen = <Deck />
       break
@@ -223,7 +227,7 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
       {/* 언어를 바꾸면 그 화면은 새로 불러온다(오늘 화면은 연습 시트가 열린 채여서 스스로 다시 부른다) */}
       <Fragment key={page === 'today' ? 'today' : lang}>{screen}</Fragment>
       {/* 세션, 넘겨 보기, 연습, 관사 문제는 탭을 숨긴다(✕ 또는 뒤로로 나감) */}
-      {!['onboarding', 'session', 'drill', 'practice', 'artikel'].includes(page) && (
+      {!['onboarding', 'session', 'drill', 'practice', 'artikel', 'game'].includes(page) && (
         <nav className="tabbar" aria-label="아래 탭">
           <BottomNavigation value={tab} onValueChange={(v) => '/' + v !== route.path && navigate('/' + v)}>
             {TABS.map(({ value, label, icon: I, on: On }) => (

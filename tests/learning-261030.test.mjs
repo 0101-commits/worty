@@ -66,8 +66,9 @@ test('L3: 「다시」 카드는 5장 뒤에 다시 나온다(남은 카드가 �
   assert.deepEqual(t.queue.map((q) => q.word.id), ['w1', 'w2', 'w3', 'w1']);
 });
 
-test('L4: 밀린 복습 > 100 이면 새 단어 절반, > 200 이면 0', () => {
-  assert.deepEqual([100, 101, 200, 201].map((n) => freshAllowance(5, n)), [5, 2, 2, 0]);
+test('L4: 새 단어 자리 = 상한 30에서 복습을 뺀 만큼, 복습이 넘치면 0', () => {
+  assert.deepEqual([0, 25, 27, 30, 31, 200].map((n) => freshAllowance(5, n)), [5, 5, 3, 0, 0, 0]);
+  assert.deepEqual([freshAllowance(5, 0, 2), freshAllowance(5, 0, 0)], [2, 0]);
 });
 
 function backlogDb(n, stabilityOf = () => 5) {
@@ -81,8 +82,8 @@ function backlogDb(n, stabilityOf = () => 5) {
 test('L4: 오늘 몫 새 단어 수가 밀린 복습에 따라 줄고, 복습은 기억률 낮은 순', async () => {
   const s = async (db) => ({ ...(await loadSettings(db)), new_per_day: 4 });
   const n = async (c) => { const db = backlogDb(c); return (await buildToday(db, await s(db), NOON)).fresh.length; };
-  assert.equal(await n(50), 4);
-  assert.equal(await n(150), 2);
+  assert.equal(await n(20), 4);
+  assert.equal(await n(29), 1);
   assert.equal(await n(250), 0);
   // 기억률 순: 같은 경과일이면 안정도 낮은 카드가 먼저, 마감이 이른 카드가 뒤여도
   const db = fakeD1();

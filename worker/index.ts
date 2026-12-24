@@ -24,6 +24,7 @@ import type {
 import { ITEM_SELECT, addExtra, buildToday, dropPlan, loadSettings, replaceFresh, rowToItem, secPerCard } from './deck.ts';
 import { practiceItems, savePractice } from './practice.ts';
 import { applyRating } from './fsrs.ts';
+import { HARD_LAPSES } from '../shared/fsrs.ts';
 import { DAY_START_H, addDays, studyDay, studyDayStartUtc } from './time.ts';
 import { summarize } from './discord.ts';
 import type { Payload } from './discord.ts';
@@ -38,6 +39,7 @@ import { meterDb, isBulkPath, overBudget, recordReads } from './budget.ts';
 import { drawSteps } from './draw-steps.ts';
 import { ciLike, crossJoin, dayOf, isPg, withDb } from './db.ts';
 import { foldDe, foldSql, formTerm, searchTerm } from '../shared/search.ts';
+import { noteTrip, tripCardHandler, tripHandler } from './trip.ts';
 import { POS_SET, WEAK_MIN, langOf, records, suspendWord, wordsCounts } from './stats.ts';
 import { MAX_IMAGE_BYTES, approvePending, deletePending, getPending, listPending, putPending, rejectPending, reviewPending, listReviewLog, deleteReviewLog } from './pending.ts';
 import {
@@ -582,9 +584,12 @@ const putWebhook: Handler = async ({ req, env }) => {
 // 구독 열쇠 길이: p256dh = P-256 공개점 65바이트 → 87자, auth = 16바이트 → 22자(base64url)
 const P256DH = /^[\w-]{87}=?$/;
 const AUTH = /^[\w-]{22}(==)?$/;
-const httpsUrl = (s: string) => {
+/** 브라우저가 실제로 쓰는 푸시 서비스만 받는다 — 아무 주소나 받으면 Worker 가 남의 서버로 요청을 보내게 된다 */
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
+const pushUrl = (s: string) => {
   try {
-    return new URL(s).protocol === 'https:';
+    const u = new URL(s);
+    return u.protocol === 'https:' && !u.port && !u.username && !u.password && PUSH_HOSTS.test(u.hostname);
   } catch {
     return false;
   }
@@ -597,7 +602,7 @@ const pushSubscribe: Handler = async ({ req, env, url }) => {
   const b = await readJson<{ endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown }; label?: unknown }>(req);
   const endpoint = b?.endpoint;
   const { p256dh, auth } = b?.keys ?? {};
-  if (typeof endpoint !== 'string' || endpoint.length > 1000 || !httpsUrl(endpoint)) throw bad('bad_endpoint');
+  if (typeof endpoint !== 'string' || endpoint.length > 1000 || !pushUrl(endpoint)) throw bad('bad_endpoint');
   if (typeof p256dh !== 'string' || typeof auth !== 'string' || !P256DH.test(p256dh) || !AUTH.test(auth)) throw bad('bad_keys');
   const all = await readSubs(env);
   const prev = all.find((s) => s.endpoint === endpoint);
@@ -772,7 +777,8 @@ const runway: Handler = async ({ env, url }) => {
   const text = clamp(intParam(url.searchParams.get('text'), 60), 0, 500);
   // 그림 상한 2000: kaggle.mjs 가 검사 두 번 떨어진 단어(수백 개)를 건너뛰고도 250개를 고를 수 있게. 정렬 때문에 읽는 행 수는 상한과 거의 무관
   const image = clamp(intParam(url.searchParams.get('image'), 13), 0, 2000);
-  const order = 'ORDER BY coalesce(c.state, 0) != 0 DESC, w.seq LIMIT ?';
+  // 세 번 이상 잊은 단어의 그림을 맨 먼저(방법 바꾸기)
+  const order = `ORDER BY CASE WHEN c.lapses >= ${HARD_LAPSES} THEN 0 WHEN coalesce(c.state, 0) != 0 THEN 1 ELSE 2 END, w.seq LIMIT ?`;
   // scope=learning(v13 D2 · 서버 그림 전용): 배우는 카드 + 아직 안 배운 카드 중 배울 순서 앞 ahead 개만(기본 150 = 하루 5개 × 30일)
   const learning = url.searchParams.get('scope') === 'learning';
   const ahead = clamp(intParam(url.searchParams.get('ahead'), 150), 0, 2000);
@@ -898,7 +904,15 @@ const routes: Route[] = [
   ['POST', /^\/api\/today\/more$/, todayMore],
   ['GET', /^\/api\/practice$/, practice],
   ['POST', /^\/api\/practice$/, postPractice],
-  ['POST', /^\/api\/reviews$/, postReviews],
+  [
+    'POST',
+    /^\/api\/reviews$/,
+    async (c) => {
+      const res = await postReviews(c);
+      if (res.ok) await noteTrip(c.env.DB);
+      return res;
+    },
+  ],
   ['GET', /^\/api\/words$/, words],
   ['GET', /^\/api\/drill$/, drill],
   ['GET', /^\/api\/artikel$/, artikel],
@@ -915,6 +929,8 @@ const routes: Route[] = [
   ['POST', /^\/api\/changes\/(\d+)\/revert$/, postRevert],
   ['GET', /^\/api\/stats$/, stats],
   ['GET', /^\/api\/stats\/records$/, records],
+  ['GET', /^\/api\/trip$/, tripHandler],
+  ['GET', /^\/api\/trip\/card\/(\d{1,4})$/, tripCardHandler],
   ['GET', /^\/api\/words\/counts$/, wordsCounts],
   ['POST', /^\/api\/word\/([\w-]+)\/suspend$/, suspendWord],
   ['GET', /^\/api\/inbox$/, inbox],

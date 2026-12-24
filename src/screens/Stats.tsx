@@ -1,3 +1,4 @@
+// 여행(개편 4단계, 주소는 옛 기록 그대로 /stats): 기억할 단어 → 이번 주 → 엽서 → 아래 옛 기록.
 // 기록(v11): 이번 주 한 줄 요약 → 이달 달력 → 복습 예정 → 진도. 자주 틀린 단어는 단어 화면으로 옮김(사용자 12-07)
 import { Card, ProgressBar, Skeleton } from '../k/index.tsx'
 import type { RecordsResponse } from '../../shared/api.ts'
@@ -6,15 +7,18 @@ import { fmtDay, num } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { ErrorBox, LEVELS, LevelBadge, Top } from '../ui.tsx'
 import { LANG_NAME, useLang } from '../lang.ts'
+import { Postcards, Week, useTrip } from '../trip.tsx'
+import type { TripResponse } from '../../shared/trip.ts'
 import './stats.css'
 
 export default function Stats() {
   const lang = useLang()
   const r = useAsync(() => api.records(), [lang])
   const d = r.data
+  const trip = useTrip([])
   return (
     <>
-      <Top title="기록" actions lang />
+      <Top title="여행" actions lang />
       <main className="page st-page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
@@ -25,7 +29,7 @@ export default function Stats() {
             <Skeleton variant="rectangle" width="100%" height={160} radius={12} />
           </>
         ) : (
-          <Body d={d} />
+          <Body d={d} trip={trip.data} tripError={trip.error} onTrip={trip.reload} />
         )}
       </main>
     </>
@@ -38,12 +42,24 @@ function summary(w: RecordsResponse['week'], lang: 'de' | 'en'): string {
   return `이번 주 ${w.days}일, ${num(w.reviews)}장, 정답률 ${Math.round((w.correct / w.reviews) * 100)}%`
 }
 
-function Body({ d }: { d: RecordsResponse }) {
+function Body({ d, trip, tripError, onTrip }: { d: RecordsResponse; trip: TripResponse | undefined; tripError: string | undefined; onTrip: () => void }) {
   const lang = useLang()
   const monthNo = Number(d.month.month.slice(5))
   return (
     <>
-      <h2 className="st-sum">{summary(d.week, lang)}</h2>
+      {d.memory && <Memory m={d.memory} />}
+
+      <Card>
+        <h3>이번 주</h3>
+        {trip && <Week t={trip} />}
+        <p className="tr-note">{summary(d.week, lang)}</p>
+      </Card>
+      <Card>
+        <h3>모은 엽서</h3>
+        {trip ? <Postcards t={trip} /> : tripError ? <ErrorBox error={tripError} onRetry={onTrip} /> : <Skeleton variant="rectangle" width="100%" height={220} radius={14} />}
+      </Card>
+
+      <h2 className="st-h">달력과 복습 예정</h2>
 
       <Card>
         <div className="st-row-h">
@@ -75,6 +91,38 @@ function Body({ d }: { d: RecordsResponse }) {
         </div>
       </Card>
     </>
+  )
+}
+
+/** 기억 기간별 단어 수. 막대 하나를 세 칸으로 나누고 아래에 수를 적는다 */
+export function Memory({ m }: { m: RecordsResponse['memory'] }) {
+  const all = m.month + m.week + m.short
+  if (!all) return null
+  const rows = [
+    { k: 'm', label: '한 달 넘게', n: m.month },
+    { k: 'w', label: '1주에서 한 달', n: m.week },
+    { k: 's', label: '1주 안', n: m.short },
+  ]
+  return (
+    <Card>
+      <h3>기억할 단어</h3>
+      <p className="st-mem-t">
+        배운 단어 {num(all)}개 가운데 <b className="num">{num(m.month)}개</b>는 한 달 넘게 기억해요
+        {m.gained > 0 && <span className="st-mem-up">이번 주에 {num(m.gained)}개 늘었어요</span>}
+      </p>
+      <div className="st-mem-bar" aria-hidden="true">
+        {rows.filter((r) => r.n > 0).map((r) => <i key={r.k} className={r.k} style={{ flexGrow: r.n }} />)}
+      </div>
+      <ul className="st-mem">
+        {rows.map((r) => (
+          <li key={r.k}>
+            <i className={r.k} aria-hidden="true" />
+            <span>{r.label}</span>
+            <b className="num">{num(r.n)}</b>
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }
 

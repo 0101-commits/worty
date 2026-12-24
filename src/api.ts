@@ -34,6 +34,7 @@ import type {
   DictSearchResponse,
   DictWordResponse,
 } from '../shared/api.ts'
+import type { TripCardResponse, TripResponse } from '../shared/trip.ts'
 import { splitReviews } from './deck.ts'
 import { resendAll } from './resend.ts'
 import { getLang } from './lang.ts'
@@ -216,7 +217,7 @@ export const api = {
     return inflight.then(() => request<TodayResponse>('POST', withLang('/api/today/more')))
   },
   /** 더 공부하기 재료(배운 카드 + 보기 재료) */
-  practice: (scope: PracticeScope, n: number) => request<PracticeResponse>('GET', withLang('/api/practice?' + qs({ scope, n }))),
+  practice: (scope: PracticeScope | 'parts', n: number) => request<PracticeResponse>('GET', withLang('/api/practice?' + qs({ scope, n }))),
   /** 연습 결과. 틀린 배운 단어는 서버가 「다시」 채점(오늘 몫 복습에 다시) → 오늘 몫 요청이 이 전송 뒤로 줄 선다 */
   savePractice: (body: PracticeResultsRequest, keepalive = false) => {
     todayPrefetch = null
@@ -248,6 +249,9 @@ export const api = {
   stats: () => inflight.then(() => request<StatsResponse>('GET', withLang('/api/stats'))),
   /** 기록 화면(v11): 이번 주 · 달력 · 자주 틀린 단어 · 복습 예정 · 진도 */
   records: () => inflight.then(() => request<RecordsResponse>('GET', withLang('/api/stats/records'))),
+  /** 기차 여행: 지금 자리와 엽서(shared/trip.ts) */
+  trip: () => inflight.then(() => request<TripResponse>('GET', '/api/trip')),
+  tripCard: (stop: number) => request<TripCardResponse>('GET', `/api/trip/card/${stop}`),
   /** 단어 화면 바로가기 칩 숫자 */
   wordsCounts: (kind?: WordsKind) => request<WordsCountsResponse>('GET', withLang('/api/words/counts' + (kind ? '?kind=' + kind : ''))),
   /** 단어 「제외」(카드 쉬게 하기) · 되돌리기 */

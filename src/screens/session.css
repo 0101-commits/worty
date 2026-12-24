@@ -679,9 +679,11 @@ mark.hit {
    하늘색 바탕 + 둥근 흰 카드 한 장 + 아래 입체 단추. 세션, 넘겨 보기, 연습, 관사 문제가 모두 같은 틀 */
 body:has(main.ss-page), body:has(main.practice-page), body:has(main.q-page) { background: var(--q-bg) no-repeat; background-size: 100% 100dvh; background-color: var(--bg); }
 .app:has(main.ss-page), .app:has(main.practice-page), .app:has(main.q-page) { background: transparent; }
-.ss-head { background: #CFE4FB; }
+.ss-head { background: #DDEEF3; overflow: hidden; }
+.ss-head > * { position: relative; }
+.ss-head > .tr-scene { position: absolute; }
 .ss-head .k-progress { background: var(--g0); }
-.ss-bar { background: linear-gradient(rgba(243, 244, 249, 0), var(--bg) 28%); border-top: 0; }
+.ss-bar { background: linear-gradient(rgba(243, 246, 246, 0), var(--bg) 28%); border-top: 0; }
 /* 카드 = 말해보카 흰 카드(모서리 22, 옅은 그림자). 겹친 카드도 같은 모양 */
 .fc, .sd-stage.stack > .fc { border: 0; border-radius: var(--card-r); box-shadow: var(--card-shadow); }
 .fc-stp { border-radius: 14px; }
@@ -785,3 +787,17 @@ mark.hit { background: var(--hl-bg); color: var(--hl); }
 .ap-bar { display: flex; align-items: center; gap: var(--sp-3); }
 .ap-pos { font-weight: 700; color: var(--g90); }
 .ap-meta { flex: 1; font-size: var(--fs-sm); color: var(--g70); }
+
+/* 다르게 외우기(세 번 이상 잊은 단어) */
+.fc.hard { display: flex; flex-direction: column; gap: var(--sp-4); overflow-y: auto; padding: 20px; }
+.hard p, .hard h3 { margin: 0; }
+.hard-t { color: var(--g60); font-size: var(--fs-sm); }
+.hard-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); }
+.hard-top > div:first-child { grid-column: 1 / 3; }
+.hard-top img { width: 88px; aspect-ratio: 4 / 3; object-fit: contain; border-radius: var(--r-md); }
+.hard-w { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.hard-m { font-size: var(--fs-h3); }
+.hard section { display: grid; gap: 4px; border-top: 1px solid var(--g10); padding-top: var(--sp-3); line-height: 1.55; overflow-wrap: anywhere; }
+.hard h3 { font-size: var(--fs-sm); color: var(--p60); font-weight: 700; }
+.hard .ko { color: var(--g60); font-size: var(--fs-sm); }
+.hard-cmp { display: flex; flex-wrap: wrap; gap: 4px 10px; }

@@ -1,0 +1,27 @@
+/* 놀이 셋(개편 5단계) */
+.gm-n { margin: 0; text-align: right; font-size: var(--fs-sm); font-weight: 700; color: var(--g60); }
+.gm-yard { position: relative; height: 270px; border-radius: var(--card-r); background: #F6F1E7; overflow: hidden; }
+.gm-yard svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gm-car { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 80%; box-sizing: border-box; padding: 12px 16px; border-radius: 12px; background: var(--p50); color: #fff; font-weight: 700; overflow-wrap: anywhere; text-align: center; transition: left .5s, bottom .5s, transform .5s; }
+.gm-car.at-der { left: 4px; bottom: 200px; transform: none; }
+.gm-car.at-die { bottom: 200px; }
+.gm-car.at-das { left: calc(100% - 4px); bottom: 200px; transform: translateX(-100%); }
+.gm-tracks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gm-tracks button, .gm-opts button { min-height: 60px; border: 2px solid var(--p10); border-radius: var(--r-lg); background: var(--g0); font-weight: 700; cursor: pointer; overflow-wrap: anywhere; padding: 8px; }
+.gm-tracks button { font-size: 20px; }
+.gm-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gm-opts small { display: block; font-weight: 400; font-size: var(--fs-xs); color: var(--g60); }
+.gm button.ok { border-color: var(--ok-50); background: var(--ok-5); color: var(--ok-ink); }
+.gm button.ng { border-color: var(--bad-50); background: var(--bad-5); color: var(--bad-ink); }
+.gm button.off { opacity: .55; }
+.gm-after { min-height: 128px; display: grid; gap: var(--sp-3); align-content: start; }
+.gm-after p { margin: 0; line-height: 1.5; }
+.gm-after .ok b { color: var(--ok-ink); }
+.gm-after .ng b { color: var(--bad-ink); }
+.gm-say { display: grid; justify-items: center; gap: 8px; padding: 34px 20px 26px; border: 0; border-radius: var(--card-r); background: #F6D98A; color: #24414D; font-weight: 700; cursor: pointer; }
+.gm-q { margin: 0; font-size: var(--fs-h3); font-weight: 700; text-align: center; }
+.gm-train { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 4px; padding: 46px 0; }
+.gm-train span { display: grid; place-content: center; text-align: center; min-width: 72px; max-width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: var(--p50); color: #fff; font-weight: 700; overflow-wrap: anywhere; }
+.gm-train small { display: block; font-weight: 400; font-size: var(--fs-xs); }
+.gm-train em { align-self: center; padding: 3px 9px; border-radius: 6px; background: var(--q-prog); color: #fff; font-style: normal; font-weight: 700; }
+.gm-train .none { background: var(--g0); color: var(--g60); box-shadow: inset 0 0 0 2px var(--p40); }

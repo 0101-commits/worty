@@ -84,3 +84,8 @@
 .ex-list { background: var(--g0); border-radius: var(--card-r); box-shadow: var(--card-shadow); padding: 0 var(--sp-4); }
 .ex-list li:last-child { border-bottom: 0; }
 .ex-list:empty { display: none; }
+
+/* 기사에서 만난 배운 단어 */
+.w.kn { background: var(--p5); box-shadow: 0 0 0 2px var(--p5); border-radius: 3px; }
+.art-kn { margin: 0; font-size: var(--fs-sm); color: var(--g70); }
+.rd-kn { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--p60); }

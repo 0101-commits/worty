@@ -4,6 +4,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { homedir } from 'node:os';
 import { platformError } from './retry.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,8 +49,9 @@ export async function notify(type, title, desc) {
   return ok;
 }
 async function sendNotify(type, title, desc) {
-  const notifier = 'C:/Users/cgpar/AI_CLI/scripts/discord-notify.js';
-  if (existsSync(notifier)) {
+  const notifier = process.platform === 'win32' ? 'C:/Users/cgpar/AI_CLI/scripts/discord-notify.js' : path.join(homedir(), 'AI_CLI/scripts/discord-notify.js');
+  // 맥에서 웹훅 주소를 적어 두었으면 그쪽이 먼저 — 설정 안 된 AI_CLI 알리미는 쌓아만 두고 0 으로 끝난다
+  if (existsSync(notifier) && (process.platform === 'win32' || !process.env.DISCORD_WEBHOOK_URL)) {
     const r = spawnSync(process.execPath, [notifier, 'send'], { input: JSON.stringify({ type, title, desc, cli: 'claude' }), encoding: 'utf8', windowsHide: true, timeout: 20000 });
     return r.status === 0;
   }

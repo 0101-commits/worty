@@ -33,3 +33,17 @@
 .st-prog { display: grid; gap: var(--sp-3); }
 .st-prog-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--sp-3); }
 .st-prog-n { font-size: var(--fs-sm); color: var(--g60); font-variant-numeric: tabular-nums; }
+
+/* 기억 기간별 단어 수 */
+.st-mem-t { margin: 0; line-height: 1.5; }
+.st-mem-up { display: block; color: var(--p60); font-weight: 700; font-size: var(--fs-sm); }
+.st-mem-bar { display: flex; gap: 3px; height: 16px; }
+.st-mem-bar i { min-width: 4px; border-radius: 4px; }
+.st-mem { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.st-mem li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
+.st-mem li i { width: 12px; height: 12px; border-radius: 4px; }
+.st-mem-bar .m, .st-mem .m { background: var(--p60); }
+.st-mem-bar .w, .st-mem .w { background: var(--p20); }
+.st-mem-bar .s, .st-mem .s { background: var(--g20); }
+
+.st-h { margin: var(--sp-3) 0 0; font-size: var(--fs-h3); font-weight: 700; }

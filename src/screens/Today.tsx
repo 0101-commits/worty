@@ -3,19 +3,22 @@
 // 오늘 몫 = 오늘 학습일(04:00 경계)이 끝나기 전에 마감되는 복습 + 아침에 정한 새 단어 — 세션은 #/session 에서 한 번에.
 import { useCallback, useEffect, useState } from 'react'
 import { BottomSheet, Button, Chip, SegmentedControl, SegmentedControlItem, Skeleton, Switch } from '../k/index.tsx'
-import { IconChevronDown, IconChevronLeft, IconChevronRight, IconFlame } from '../k/icons.tsx'
+import { IconChevronDown, IconChevronLeft, IconChevronRight } from '../k/icons.tsx'
 import type { DeckItem, PracticeMode, Settings, TodayResponse } from '../../shared/api.ts'
 import { api, errorText } from '../api.ts'
-import { fmtDay, studyDay } from '../format.ts'
+import { fmtDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { MODES } from '../practice.ts'
 import { linkTo, navigate, useRoute } from '../router.ts'
-import { minutesFor, orderToday, todayCounts } from '../session.ts'
+import { SHORT_N, minutesFor, orderToday, todayCounts } from '../session.ts'
 import { MODE_NAME, T } from '../text.ts'
 import { CountUp, Emoji, ErrorBox, Lemma, SpeakIcon, Top, useToaster } from '../ui.tsx'
 import { LANG_NAME, tl, useLang } from '../lang.ts'
 import { articleApi } from '../articles.ts'
 import { statusText } from './Read.tsx'
+import { Steps, TripWindow, skyOf, useTrip } from '../trip.tsx'
+import type { TripResponse } from '../../shared/trip.ts'
+import { GAMES } from './Games.tsx'
 import './read.css'
 import './today.css'
 import PushAsk from './PushAsk.tsx'
@@ -30,6 +33,7 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
   const lang = useLang()
   // 세션으로 바로 갈 거면 여기서 받지 않는다(미리 받은 오늘 몫은 세션이 쓴다)
   const today = useAsync(async () => ({ lang, t: await (first ? new Promise<TodayResponse>(() => {}) : api.today()) }), [lang])
+  const trip = useTrip([])
   const [sheet, setSheet] = useState(false)
   const closeSheet = useCallback(() => setSheet(false), [])
   // 언어를 바꾼 직후엔 옛 언어 몫을 감춘다
@@ -37,13 +41,15 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
   // 영어 단어가 하나도 없으면 첫 사용 빈 화면(넣는 길은 2단계)
   const noWords = lang === 'en' && d?.lang_words === 0
   return (
-    <>
+    <div className="td-home" style={{ ['--sky' as string]: skyOf() }}>
       <Top title="" actions lang />
       <main className="page td">
         <h1 className="sr-only">오늘, {LANG_NAME[lang]}</h1>
+        {/* 개편 3단계(목업 A 기차 창): 창밖 풍경과 남은 칸 → 오늘 몫과 출발 → 기사, 놀이, 연습 줄 */}
+        <TripWindow t={trip.data}>
+          <Emoji name={d && d.due.length + d.fresh.length === 0 && d.plan.total > 0 ? 'party' : 'hello'} size={112} className="tr-dog" />
+        </TripWindow>
         <PushAsk />
-        {/* M1 말해보카 홈(F3): 연속 학습 카드 → 오늘 공부 큰 카드 → 기사, 더 하기 줄 */}
-        <StreakCard doneToday={(d?.plan.done ?? 0) > 0} />
         {noWords ? (
           <div className="empty">
             <Emoji name="study" size={120} />
@@ -51,7 +57,7 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
             <p>직접 추가한 단어만 공부해요</p>
           </div>
         ) : d ? (
-          <Plan key={d.date + lang} d={d} onSettings={onSettings} onChanged={today.reload} />
+          <Plan key={d.date + lang} d={d} trip={trip.data} onSettings={onSettings} onChanged={today.reload} />
         ) : today.error ? (
           <ErrorBox error={today.error} onRetry={today.reload} />
         ) : (
@@ -62,6 +68,18 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
           {lang === 'de' && <ArticleSlot />}
           {!noWords && (
             <>
+              {lang === 'de' &&
+                GAMES.map((g) => (
+                  <li key={g.k}>
+                    <button type="button" className="k-row td-link" onClick={() => navigate('/game?g=' + g.k)}>
+                      <span className="k-row-main">
+                        <span>{g.name}</span>
+                        <span className="k-row-meta">{g.desc}</span>
+                      </span>
+                      <IconChevronRight className="k-row-end" size={20} aria-hidden />
+                    </button>
+                  </li>
+                ))}
               <li>
                 <button type="button" className="k-row td-link" onClick={() => navigate('/session?more=1')}>
                   <span className="k-row-main">{T.more10}</span>
@@ -79,53 +97,7 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
         </ul>
       </main>
       <PracticeSheet open={sheet} studiedToday={(d?.plan.done ?? 0) > 0} onClose={closeSheet} />
-    </>
-  )
-}
-
-/** 오늘 몫 고리(M1, 말해보카 「0/17」): 끝낸 장 / 오늘 몫 */
-function Ring({ done, total }: { done: number; total: number }) {
-  const pct = Math.round((done / Math.max(1, total)) * 100)
-  return (
-    <div className="td-ring" style={{ ['--pct' as string]: `${pct}%` }} role="img" aria-label={T.planProgress(done, total)}>
-      <i className="num">{done}/{total}</i>
     </div>
-  )
-}
-
-const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일']
-const addDay = (day: string, n: number) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10)
-
-/** 연속 학습 카드(M1, 말해보카 홈 맨 위): 불꽃 + 「연속 학습 N일」 + 월~일 동그라미, 공부한 날은 노랑.
- *  기록은 /api/stats 의 heat(학습일별 채점 수)와 streak_days */
-function StreakCard({ doneToday }: { doneToday: boolean }) {
-  const lang = useLang()
-  const st = useAsync(() => api.stats(), [lang])
-  const today = studyDay()
-  const monday = addDay(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7))
-  const heat = new Map((st.data?.heat ?? []).map((h) => [h.day, h.count]))
-  const studied = (day: string) => (heat.get(day) ?? 0) > 0 || (day === today && doneToday)
-  const days = WEEKDAYS.map((w, i) => ({ w, day: addDay(monday, i) }))
-  const thisWeek = days.filter((x) => studied(x.day)).length
-  const lastWeek = Array.from({ length: 7 }, (_, i) => addDay(monday, i - 7)).filter(studied).length
-  const label = thisWeek > 0 ? `이번 주 ${thisWeek}일 공부` : `지난주 ${lastWeek}일 공부, 이번 주는 오늘부터`
-  const streak = Math.max(st.data?.streak_days ?? 0, doneToday ? 1 : 0)
-  return (
-    <section className="k-card td-streak" aria-label="연속 학습">
-      <IconFlame className="td-flame" size={30} aria-hidden />
-      <div className="td-streak-main">
-        <p className="td-streak-t">{streak > 0 ? <>연속 학습 <b className="num">{streak}</b>일</> : st.data || doneToday ? label : '이번 주'}</p>
-        {streak > 0 && <p className="td-sub">{label}</p>}
-        <ol className="td-days">
-          {days.map(({ w, day }) => (
-            <li key={day} className={(studied(day) ? 'on ' : '') + (day === today ? 'now ' : '') + (day > today ? 'future' : '')}>
-              <span aria-hidden>{w}</span>
-              <span className="sr-only">{w}{studied(day) ? ' 공부함' : day > today ? '' : ' 안 함'}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
   )
 }
 
@@ -179,7 +151,7 @@ function WordRow({ it }: { it: DeckItem }) {
 }
 
 /** 오늘 몫: 요약 두 줄 · 오늘 단어 줄 · 아래 고정 「시작」 · 복습만 · (끝났으면) O X · 새 단어 +5 */
-function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: Partial<Settings>) => Promise<void>; onChanged: () => void }) {
+function Plan({ d, trip, onSettings, onChanged }: { d: TodayResponse; trip: TripResponse | undefined; onSettings: (p: Partial<Settings>) => Promise<void>; onChanged: () => void }) {
   const toast = useToaster()
   const [busy, setBusy] = useState(false)
   const [all, setAll] = useState(false)
@@ -233,21 +205,18 @@ function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: 
       <>
         {/* M1 오늘 공부 큰 카드: 보르티 + 제목과 단계 + 오른쪽 고리(끝낸 장 / 오늘 몫) + 입체 시작 단추 */}
         <section className="k-card td-hero" aria-label={T.plan}>
-          <Emoji name="study" size={112} className="td-hero-pic" />
-          <div className="td-hero-row">
-            <div className="td-sum">
-              <h2 className="td-hero-t">오늘 공부</h2>
-              {steps.length > 0 && <p className="td-sub">{steps.join(', ')}</p>}
-              <p className="td-sub">{T.planCount(left, minutesFor(left, d.sec_per_card))}</p>
-            </div>
-            <Ring done={done} total={total} />
-          </div>
-          {/* 쉰 다음 날 복습 상한(v13 L2) */}
-          {d.plan.deferred ? <p className="td-sub">쉰 다음 날이라 복습은 40장까지, 나머지 {d.plan.deferred}장은 내일부터</p> : null}
+          {trip && <Steps t={trip} />}
+          <h2 className="td-hero-t">{T.planCount(left, minutesFor(left, d.sec_per_card))}</h2>
+          <p className="td-sub">{[done > 0 && `${done}장 마침`, ...steps].filter(Boolean).join(', ')}</p>
           {awayNote}
           <Button fullWidth size="large" onClick={() => navigate('/session')}>
-            {done > 0 ? T.resume : T.start}
+            {done > 0 ? T.resume : T.depart}
           </Button>
+          {left > SHORT_N && (
+            <Button fullWidth size="large" variant="outlined" color="assistive" onClick={() => navigate('/session?short=1')}>
+              {T.short}
+            </Button>
+          )}
         </section>
         {/* 오늘 볼 단어는 접힌 줄 하나(F3: 홈은 말해보카 짜임, 단어 목록은 단어 탭) */}
         <ul className="k-list td-words" aria-label="오늘 볼 단어">
@@ -268,17 +237,19 @@ function Plan({ d, onSettings, onChanged }: { d: TodayResponse; onSettings: (p: 
 
   // 오늘 몫 끝(또는 처음부터 없음) → O · X · 내일 복습 · 표현 복습 · 새 단어 +5
   const ended = total > 0
+  // 다른 언어로 하루 상한을 다 채웠고 이 언어 복습은 남아 있음
+  const capped = !ended && !!d.plan.deferred
   return (
     <>
       <section className="k-card td-hero" aria-label={T.plan}>
-        <Emoji name={ended ? 'party' : 'happy'} size={112} className="td-hero-pic" />
-        <h2 className="td-hero-t">{ended ? T.planDone : T.planEmpty}</h2>
+        {trip && <Steps t={trip} />}
+        <h2 className="td-hero-t">{ended ? T.planDone : capped ? T.capDone : T.planEmpty}</h2>
         {ended ? (
           <p className="td-sub td-ox">
             {T.o} <b className="num">{d.ratings.good}</b>, {T.x} <b className="num">{d.ratings.again}</b>, <Tomorrow />
           </p>
         ) : (
-          <p className="td-sub">{reviewOnly ? T.planEmptyReviewOnly : T.planEmptyDesc}</p>
+          <p className="td-sub">{capped ? T.capDoneDesc : reviewOnly ? T.planEmptyReviewOnly : T.planEmptyDesc}</p>
         )}
         {awayNote}
       </section>

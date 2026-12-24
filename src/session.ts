@@ -9,6 +9,7 @@
 import type { Card, DeckItem, PoolWord, PracticeMode, Rating, TodayResponse } from '../shared/api.ts'
 import { firstUp } from './deck.ts'
 import { dayDiff } from './format.ts'
+import { HARD_LAPSES } from '../shared/fsrs.ts'
 import { MATCH_SIZE, clash, makeQuestion, matchOf, poolOf, type ChoiceQ, type MatchQ, type WriteQ } from './practice.ts'
 import { T } from './text.ts'
 
@@ -27,8 +28,13 @@ export const WRITE_MS = 20_000
 export const OX_RATING = { x: 1, o: 3 } as const satisfies Record<'x' | 'o', Rating>
 /** 「+10개」 한 번에 낼 카드 수 */
 export const MORE_N = 10
+/** 짧은 공부: 오늘 카드 앞에서 이만큼만 */
+export const SHORT_N = 10
 const DAY_MS = 86_400_000
 const ARTICLES = ['der', 'die', 'das']
+
+/** 외우는 방법을 바꿀 단어(세 번 이상 잊음) */
+export const isHard = (c: Pick<Card, 'lapses'>) => c.lapses >= HARD_LAPSES
 
 /** 카드 상태 → 세션 단계 */
 export function stageOf(card: Card, now: Date = new Date()): Stage {
@@ -135,6 +141,14 @@ export function planStep(queue: DeckItem[], index: number, ctx: PlanCtx): Step |
   }
   const write = () => (item.word.gloss_ko ? one('write', { mode: 'write', item }) : null)
   const flip = () => one('flip', null)
+  // 빠른 확인(서버가 고름): 아직 기억하는 카드는 뒤집기 한 번으로. 틀리면 새 카드 상태로 다시 와서 여기 안 걸린다
+  if (item.quick && !practice && item.card.state === 2) return flip()
+  // 세 번 이상 잊은 단어: 늘 같은 꼴로 묻지 않는다. 채점 횟수에 따라 빈칸 → 뜻 고르기 → 원래 꼴로 돌린다
+  if (!practice && item.card.state === 2 && isHard(item.card)) {
+    const turn = item.card.reps % 3
+    const q = turn === 0 ? quiz(['cloze', 'meaning'], false) : turn === 1 ? quiz(['meaning', 'cloze'], false) : null
+    if (q) return q
+  }
   switch (stageOf(item.card, now)) {
     case 'new':
       return quiz(['meaning', 'cloze'], true) ?? (practice ? write() : null) ?? flip()

@@ -18,7 +18,7 @@ function open(link: string) {
 
 /** v14 N1: 푸시 서비스가 받아 간 기기 수(0015 전 알림은 모름) */
 const devText = (it: InboxItem) =>
-  it.push_total == null ? '' : it.push_total === 0 ? ', 알림 받는 기기 없음' : `, 기기 ${it.push_sent ?? 0}대에 보냄`
+  it.push_total == null ? '' : it.push_sent ? `, 기기 ${it.push_sent}대에 보냄` : it.status === 'sent' ? ', 기기에는 못 보내고 디스코드로 보냄' : ', 기기에 못 보냄'
 
 function Item({ it }: { it: InboxItem }) {
   return (

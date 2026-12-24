@@ -1,17 +1,18 @@
 // 화면 게이트: 목업 자료(VITE_MOCK=1)로 빌드 → vite preview → 모든 경로를 390·1280, light·dark 로 연다.
-// 검사: 가로 넘침 0 · 화면보다 넓은 요소 0 · 콘솔 오류 0 · body 바탕 연회색 #F3F4F9(다크 선호에서도) · 세션 카드 오른쪽 밀기 1번에 진행 수 증가 · 세션 끝까지.
+// 검사: 가로 넘침 0 · 화면보다 넓은 요소 0 · 콘솔 오류 0 · body 바탕 연회색 #F3F6F6(다크 선호에서도) · 세션 카드 오른쪽 밀기 1번에 진행 수 증가 · 세션 끝까지.
 // 사용: npm run gate   (Playwright 는 economic-site 에 설치된 것을 빌려 쓴다)
 // 여러 작업 폴더(worktree)에서 같이 돌리면 GATE_PORT=4174 처럼 포트를 나눈다(같은 포트면 남의 미리보기를 검사하게 된다)
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { measureA11y } from './a11y.mjs'
 import { measureButtons, measureCard } from './frame.mjs'
 
-// 빌려 쓸 playwright 가 든 폴더의 package.json(PC 마다 다르다: GATE_PLAYWRIGHT 로 바꾼다)
-const { chromium } = createRequire(process.env.GATE_PLAYWRIGHT || 'C:/Users/cgpar/economic-site/package.json')('playwright')
+// 빌려 쓸 playwright 가 든 폴더의 package.json(기본: 홈 폴더의 economic-site, GATE_PLAYWRIGHT 로 바꾼다)
+const { chromium } = createRequire(process.env.GATE_PLAYWRIGHT || join(homedir(), 'economic-site', 'package.json'))('playwright')
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const OUT = 'dist-mock'
 const SHOTS = join(ROOT, 'scripts/gates/shots')
@@ -19,7 +20,7 @@ const PORT = Number(process.env.GATE_PORT) || 4173
 const BASE = `http://localhost:${PORT}/`
 const VITE = join(ROOT, 'node_modules/vite/bin/vite.js')
 
-const ROUTES = ['/onboarding', '/today', '/session', '/session?more=1', '/deck', '/practice?mode=cloze&scope=week&n=10', '/practice?mode=match&scope=week&n=10', '/practice?mode=meaning&scope=all&n=10', '/practice?mode=meaning_rev&scope=all&n=10', '/words', '/word/w004', '/stats', '/inbox', '/settings', '/setup', '/drill?scope=week&n=10', '/artikel', '/changes', '/words?add=Ermittlung&url=https%3A%2F%2Fwww.dw.com%2Fde%2Fx', '/read', '/article/1', '/expressions',
+const ROUTES = ['/onboarding', '/today', '/session', '/session?more=1', '/deck', '/practice?mode=cloze&scope=week&n=10', '/practice?mode=match&scope=week&n=10', '/practice?mode=meaning&scope=all&n=10', '/practice?mode=meaning_rev&scope=all&n=10', '/words', '/word/w004', '/stats', '/inbox', '/settings', '/setup', '/drill?scope=week&n=10', '/artikel', '/game?g=rail', '/game?g=listen', '/game?g=cars', '/changes', '/words?add=Ermittlung&url=https%3A%2F%2Fwww.dw.com%2Fde%2Fx', '/read', '/article/1', '/expressions',
   // v15: 영어 화면. 접두 en: = 기기 언어를 영어로, en0: = 영어 단어 0개(첫 사용 빈 화면). 언어는 localStorage 라 gate 가 설정하고 다시 불러온다. 꼭 맨 뒤(다시 불러오면 목업 상태가 처음으로 돌아감)
   'en:/today', 'en0:/today', 'en:/words', 'en:/session', 'en:/practice?mode=meaning&scope=all&n=10', 'en:/read', 'en:/expressions', 'en:/stats', 'en:/settings', 'en:/word/e005',
   // 12-08: 이 기기 알림 꺼짐 배너(알림 받기, 닫기)와 처음 묻는 시트(알림 받기, 나중에). 목업은 알림을 안 그리므로 localStorage 'worty.mock.push' 로 띄운다
@@ -63,6 +64,14 @@ async function playStep(page, seen, shot, frames) {
     shot.add(name)
     await page.screenshot({ path: join(SHOTS, `session-${name}-390.png`), fullPage: true })
     await checkA11y(page, '세션 ' + name)
+  }
+  // 세 번 이상 잊은 단어는 소개 카드 대신 「다르게 외우기」
+  if (await page.getByTestId('hard-intro').count()) {
+    seen.add('hard')
+    await snap('hard')
+    await page.locator('.ss-bar').getByRole('button', { name: '다음' }).click()
+    await sleep(150)
+    return 'hard'
   }
   if (await page.getByTestId('intro').count()) {
     seen.add('intro')
@@ -245,7 +254,7 @@ try {
         const problems = []
         if (m.sw > m.cw) problems.push(`가로 넘침 ${m.sw}>${m.cw}`)
         if (m.wide.length) problems.push('넓은 요소 ' + m.wide.join(' | '))
-        if (m.bg !== 'rgb(243, 244, 249)') problems.push('body 바탕 ' + m.bg) // M1: 말해보카 연회색 바탕(#F3F4F9), 다크 선호에서도 같은 밝은 바탕
+        if (m.bg !== 'rgb(243, 246, 246)') problems.push('body 바탕 ' + m.bg) // M1: 연회색 바탕(#F3F6F6), 다크 선호에서도 같은 밝은 바탕
         if (errors.length) problems.push('콘솔 오류 ' + errors.join(' | '))
         if (m.smallInputs.length) problems.push('16px 미만 입력칸 ' + m.smallInputs.join(' | '))
         if (m.brokenEmoji.length) problems.push('안 그려진 이모티콘 ' + m.brokenEmoji.join(' | '))
@@ -482,7 +491,7 @@ try {
         const done = await page.getByText('오늘 카드 끝').count()
         const oxLine = await page.locator('.ss-cards').count() // 판 4 과제 19: 맞힘, 틀림, 본 단어 수 카드
         const more = await page.getByRole('button', { name: '+10개' }).count()
-        const rec = await page.getByRole('link', { name: /기록/ }).count()
+        const rec = await page.getByRole('link', { name: /여행/ }).count()
         const dsw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         await page.screenshot({ path: join(SHOTS, 'session-done-390.png'), fullPage: true })
         const need = ['flip', 'meaning', 'cloze', 'artikel']

@@ -40,8 +40,11 @@ jobs:
       - name: 앱 주소 점검
         run: node scripts/verify-deploy.mjs --app
       - name: run.mjs
+        env:
+          INPUT_SLOT: ${{ inputs.slot }}
+        # 입력값은 env 로만 넘긴다 — 셸 글에 그대로 끼우면 입력이 명령으로 실행될 수 있다
         run: |
-          SLOT="${{ inputs.slot }}"
+          SLOT="$INPUT_SLOT"
           if [ -z "$SLOT" ]; then
             if [ "$(date -u +%H)" -lt 6 ]; then SLOT=morning; else SLOT=afternoon; fi
           fi

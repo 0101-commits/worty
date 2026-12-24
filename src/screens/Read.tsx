@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Button, Card, Skeleton } from '../k/index.tsx'
 import { IconChevronRight } from '../k/icons.tsx'
-import { articleApi, type Article, type ArticleRow } from '../articles.ts'
+import { knownCount, articleApi, type Article, type ArticleRow } from '../articles.ts'
 import { errorText } from '../api.ts'
 import { navigate } from '../router.ts'
 import { Emoji, ErrorBox, Top, useToaster } from '../ui.tsx'
@@ -87,6 +87,7 @@ export default function Read() {
             <p className="rd-cap">{t?.is_today ? '오늘의 기사' : `지난 평일 기사, ${a.day.slice(5).replace('-', '/')}`}{a.category ? `, ${a.category}` : ''}</p>
             <h2 className="rd-title" lang="de">{a.title}</h2>
             <p className="rd-sub">{a.words}단어, 약 {minutes(a.words)}분, {statusText(a)}</p>
+            {knownCount(a) > 0 && <p className="rd-kn">배운 단어 {knownCount(a)}개가 나와요</p>}
             <Button fullWidth size="large" onClick={() => navigate(`/article/${a.id}`)}>
               {a.status === 'done' ? '다시 보기' : a.status === 'opened' ? '이어 읽기' : '읽기'}
             </Button>

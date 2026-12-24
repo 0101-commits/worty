@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { BottomSheet, Button, Card, ContentBadge, Skeleton, StepIndicator, Switch } from '../k/index.tsx'
 import { IconPlay } from '../k/icons.tsx'
 import { api, errorText } from '../api.ts'
-import { articleApi, readFs, saveReadFs, speak, stopSpeak, tokenize, type Article as Art, type Gloss, type Quiz } from '../articles.ts'
+import { articleApi, knownCount, readFs, saveReadFs, speak, stopSpeak, tokenize, type Article as Art, type Gloss, type Quiz } from '../articles.ts'
 import { useAsync } from '../hooks.ts'
 import { navigate } from '../router.ts'
 import type { LookupItem } from '../../shared/api.ts'
@@ -84,7 +84,7 @@ function Preview({ a, onNext }: { a: Art; onNext: () => void }) {
   const key = l.key.map((k) => l.glossary.find((g) => g.lemma === k)).filter(Boolean) as Gloss[]
   return (
     <section className="art-step">
-      <p className="rd-cap">{a.category ?? 'KBS WORLD'}, {a.words}단어</p>
+      <p className="rd-cap">{a.category ?? 'KBS WORLD'}, {a.words}단어{knownCount(a) ? `, 배운 단어 ${knownCount(a)}개` : ''}</p>
       <h2 className="rd-title" lang="de">{a.title}</h2>
       <Card>
         <p className="rd-cap">한국어 요약</p>
@@ -128,18 +128,20 @@ function Body({ a, toast, onDeck, onNext }: { a: Art; toast: ReturnType<typeof u
   // 다음 단계로 넘어가면 읽던 소리를 멈춘다
   useEffect(() => () => stopSpeak(), [])
   const say = (text: string) => speak(text, 'de') || toast('이 기기에 독일어 음성이 없어요')
+  // 배운 단어는 옅은 바탕으로 표시(공부 자료의 새 단어 점선과 겹치면 배운 쪽)
+  const kn = (form: string) => (a.known?.[form.toLocaleLowerCase('de')] ? ' kn' : '')
   const sentence = (k: number) => (
     <p key={k} className="art-s" lang="de">
       {toks[k].map((t, j) =>
         t.g ? (
-          <button key={j} type="button" className={a.deck[t.g.lemma] ? 'w' : 'w nw'} onClick={() => setSheet({ form: t.t, g: t.g, s: k })}>
+          <button key={j} type="button" className={kn(t.t) ? 'w kn' : a.deck[t.g.lemma] ? 'w' : 'w nw'} onClick={() => setSheet({ form: t.t, g: t.g, s: k })}>
             {t.t}
           </button>
         ) : (
           // 공부 자료에 없는 낱말도 누를 수 있게(단어장 찾기 · 넣기)
           t.t.split(WORD_RE).map((x, m) =>
             m % 2 === 1 && x.length > 1 ? (
-              <button key={`${j}.${m}`} type="button" className="w" onClick={() => setSheet({ form: x, s: k })}>
+              <button key={`${j}.${m}`} type="button" className={'w' + kn(x)} onClick={() => setSheet({ form: x, s: k })}>
                 {x}
               </button>
             ) : (
@@ -157,6 +159,7 @@ function Body({ a, toast, onDeck, onNext }: { a: Art; toast: ReturnType<typeof u
         <label className="art-sw">번역 <Switch aria-label="번역" checked={tr} onCheckedChange={setTr} /></label>
         <label className="art-sw">한 문장씩 <Switch aria-label="한 문장씩" checked={one} onCheckedChange={setOne} /></label>
       </div>
+      {knownCount(a) > 0 && <p className="art-kn"><span className="w kn">배운 단어</span> {knownCount(a)}개가 이 기사에 나와요.</p>}
       <p className="rd-sub">모르는 단어를 누르면 뜻을 찾고 단어장에 넣을 수 있어요.</p>
       {one ? (
         <div className="art-one">

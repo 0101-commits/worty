@@ -46,6 +46,38 @@ async function deckStatus(db: D1Database, lesson: unknown) {
   return Object.fromEntries(r.results.map((x) => [x.lemma, { id: x.id, level: x.level, learned: Number(x.reps ?? 0) > 0 }]));
 }
 
+const TOKEN_RE = /[A-Za-zÄÖÜäöüß]+/g;
+/** 본문 낱말 가운데 이미 배운 단어: 본문에 나온 꼴(소문자) → 단어. 기본형, 활용형(forms 칸), 형용사 어미(-e, -en …)까지 본다 */
+export function knownInText(text: string, words: Array<{ id: string; lemma: string; pos: string; forms: string | null }>): Record<string, { id: string; lemma: string }> {
+  const at = new Map<string, { id: string; lemma: string }>();
+  const put = (f: string, w: { id: string; lemma: string }) => {
+    const k = f.toLocaleLowerCase('de');
+    if (k && !at.has(k)) at.set(k, { id: w.id, lemma: w.lemma });
+  };
+  const plain = words.filter((w) => !/\s/.test(w.lemma.replace(/^sich\s+/i, '')));
+  for (const w of plain) put(w.lemma.replace(/^sich\s+/i, ''), w); // 기본형이 다른 단어의 활용형보다 먼저
+  for (const w of plain) {
+    for (const f of (w.forms ?? '').split('|')) if (f && !/\s/.test(f)) put(f, w);
+    if (w.pos === 'adj') for (const e of ['e', 'en', 'er', 'em', 'es']) put(w.lemma + e, w);
+  }
+  const out: Record<string, { id: string; lemma: string }> = {};
+  for (const t of text.match(TOKEN_RE) ?? []) {
+    const k = t.toLocaleLowerCase('de');
+    const w = at.get(k);
+    if (w) out[k] = w;
+  }
+  return out;
+}
+
+async function knownWords(db: D1Database, lesson: unknown) {
+  const text = ((lesson as { sentences?: Array<{ de?: string }> } | null)?.sentences ?? []).map((s) => s?.de ?? '').join(' ');
+  if (!text) return {};
+  const r = await db
+    .prepare("SELECT w.id, w.lemma, w.pos, w.forms FROM cards c JOIN words w ON w.id = c.word_id WHERE c.state IN (1, 2, 3) AND w.lang = 'de' AND w.pos <> 'phrase' ORDER BY w.seq")
+    .all<{ id: string; lemma: string; pos: string; forms: string | null }>();
+  return knownInText(text, r.results);
+}
+
 async function full(db: D1Database, row: ArticleRow) {
   const lesson = parseLesson(row.lesson);
   // 저장 표시: 이 기사에서 저장한 표현 단어와 공부 자료 표현을 exprKey 로 맞춘다(「etwas in Kraft treten」 = 단어 「in Kraft treten」)
@@ -54,7 +86,7 @@ async function full(db: D1Database, row: ArticleRow) {
   return {
     id: row.id, url: row.url, title: row.title, category: row.category, published_at: row.published_at, day: row.day, role: row.role,
     words: row.words, status: row.status, quiz_score: row.quiz_score, has_body: Boolean(row.body),
-    lesson, deck: await deckStatus(db, lesson), saved: lessonExprs.filter((x) => savedKeys.has(exprKey(x))),
+    lesson, deck: await deckStatus(db, lesson), known: await knownWords(db, lesson), saved: lessonExprs.filter((x) => savedKeys.has(exprKey(x))),
   };
 }
 

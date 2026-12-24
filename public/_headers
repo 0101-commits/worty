@@ -4,3 +4,8 @@
 # 늦게 불러오는 조각(import())·CSS 속 그림이 없어 없는 파일을 요청할 일이 없다. 코드 나누기를 넣으면 이 줄을 먼저 다시 볼 것.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# 외부 스크립트 차단(CSP) — 적지 않은 바깥 주소는 막힌다(2026-12-23부터). 새 주소를 쓰면 여기에도 더한다. 급히 풀려면 -Report-Only 를 붙인다.
+/*
+  X-Content-Type-Options: nosniff
+  Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self'
