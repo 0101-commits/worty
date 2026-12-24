@@ -1,0 +1,12 @@
+{
+ "new_per_day": 5,
+ "session_max": 30,
+ "level": "B1",
+ "vacation_until": "",
+ "swipe_mode": 4,
+ "onboarded": true,
+ "evening_mode": "none_today",
+ "evening_min": 1,
+ "review_only_day": "",
+ "discord_on": true
+}

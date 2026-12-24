@@ -1,0 +1,871 @@
+{
+ "date": "2026-12-24",
+ "day_end": "2026-12-24T19:00:00.000Z",
+ "due": [
+  {
+   "word": {
+    "id": "w001",
+    "lang": "de",
+    "lemma": "Bewerbung",
+    "pos": "noun",
+    "gender": "die",
+    "plural": "Bewerbungen",
+    "ipa": "[bəˈvɛʁbʊŋ]",
+    "level": "B1",
+    "gloss_en": "application",
+    "gloss_ko": "지원(서)",
+    "example_de": "Ich habe meine Bewerbung gestern abgeschickt.",
+    "example_ko": "어제 지원서를 보냈어요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 1,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w001",
+    "state": 2,
+    "due": "2026-12-24T01:46:02.218Z",
+    "stability": 6,
+    "difficulty": 5,
+    "elapsed_days": 0,
+    "scheduled_days": 6,
+    "learning_steps": 0,
+    "reps": 4,
+    "lapses": 0,
+    "last_review": "2026-12-18T06:34:02.218Z",
+    "introduced_at": "2026-11-14T06:34:02.218Z",
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w002",
+    "lang": "de",
+    "lemma": "Umzug",
+    "pos": "noun",
+    "gender": "der",
+    "plural": "Umzüge",
+    "ipa": "[ˈʊmtsuːk]",
+    "level": "B1",
+    "gloss_en": "move, relocation",
+    "gloss_ko": "이사",
+    "example_de": "Der Umzug nach Hamburg war anstrengend.",
+    "example_ko": "함부르크로의 이사는 힘들었어요.",
+    "example_hit": null,
+    "image": true,
+    "seq": 2,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w002",
+    "state": 2,
+    "due": "2026-12-24T01:46:02.218Z",
+    "stability": 11,
+    "difficulty": 5,
+    "elapsed_days": 0,
+    "scheduled_days": 11,
+    "learning_steps": 0,
+    "reps": 5,
+    "lapses": 1,
+    "last_review": "2026-12-13T06:34:02.218Z",
+    "introduced_at": "2026-11-14T06:34:02.218Z",
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w003",
+    "lang": "de",
+    "lemma": "Verspätung",
+    "pos": "noun",
+    "gender": "die",
+    "plural": "Verspätungen",
+    "ipa": "[fɛɐ̯ˈʃpɛːtʊŋ]",
+    "level": "B1",
+    "gloss_en": "delay",
+    "gloss_ko": "연착, 지각",
+    "example_de": "Der Zug hat zwanzig Minuten Verspätung.",
+    "example_ko": "기차가 20분 연착이에요.",
+    "example_hit": null,
+    "image": true,
+    "seq": 3,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w003",
+    "state": 2,
+    "due": "2026-12-24T01:46:02.218Z",
+    "stability": 16,
+    "difficulty": 5,
+    "elapsed_days": 0,
+    "scheduled_days": 16,
+    "learning_steps": 0,
+    "reps": 6,
+    "lapses": 2,
+    "last_review": "2026-12-08T06:34:02.218Z",
+    "introduced_at": "2026-11-14T06:34:02.218Z",
+    "suspended": 0
+   },
+   "quick": true
+  },
+  {
+   "word": {
+    "id": "w004",
+    "lang": "de",
+    "lemma": "Entscheidung",
+    "pos": "noun",
+    "gender": "die",
+    "plural": "Entscheidungen",
+    "ipa": "[ɛntˈʃaɪ̯dʊŋ]",
+    "level": "B1",
+    "gloss_en": "decision",
+    "gloss_ko": "결정",
+    "example_de": "Das war keine leichte Entscheidung.",
+    "example_ko": "쉬운 결정이 아니었어요.",
+    "example_hit": null,
+    "image": true,
+    "seq": 4,
+    "gram": {
+     "k": "n",
+     "gen": "Entscheidung"
+    }
+   },
+   "card": {
+    "word_id": "w004",
+    "state": 2,
+    "due": "2026-12-24T01:46:02.218Z",
+    "stability": 21,
+    "difficulty": 5,
+    "elapsed_days": 0,
+    "scheduled_days": 21,
+    "learning_steps": 0,
+    "reps": 7,
+    "lapses": 3,
+    "last_review": "2026-12-03T06:34:02.218Z",
+    "introduced_at": "2026-11-14T06:34:02.218Z",
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w005",
+    "lang": "de",
+    "lemma": "Vertrag",
+    "pos": "noun",
+    "gender": "der",
+    "plural": "Verträge",
+    "ipa": "[fɛɐ̯ˈtʁaːk]",
+    "level": "B1",
+    "gloss_en": "contract",
+    "gloss_ko": "계약(서)",
+    "example_de": "Hast du den Vertrag schon unterschrieben?",
+    "example_ko": "계약서에 벌써 서명했어?",
+    "example_hit": null,
+    "image": true,
+    "seq": 5,
+    "gram": {
+     "k": "n",
+     "gen": "Vertrags"
+    }
+   },
+   "card": {
+    "word_id": "w005",
+    "state": 2,
+    "due": "2026-12-24T01:46:02.218Z",
+    "stability": 26,
+    "difficulty": 5,
+    "elapsed_days": 0,
+    "scheduled_days": 26,
+    "learning_steps": 0,
+    "reps": 8,
+    "lapses": 0,
+    "last_review": "2026-11-28T06:34:02.218Z",
+    "introduced_at": "2026-11-14T06:34:02.218Z",
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w006",
+    "lang": "de",
+    "lemma": "Umwelt",
+    "pos": "noun",
+    "gender": "die",
+    "plural": null,
+    "ipa": "[ˈʊmvɛlt]",
+    "level": "B1",
+    "gloss_en": "environment",
+    "gloss_ko": "환경",
+    "example_de": "Wir müssen die Umwelt schützen.",
+    "example_ko": "우리는 환경을 지켜야 해요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 6,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w006",
+    "state": 2,
+    "due": "2026-12-24T01:46:02.218Z",
+    "stability": 31,
+    "difficulty": 5,
+    "elapsed_days": 0,
+    "scheduled_days": 31,
+    "learning_steps": 0,
+    "reps": 9,
+    "lapses": 1,
+    "last_review": "2026-11-23T06:34:02.218Z",
+    "introduced_at": "2026-11-14T06:34:02.218Z",
+    "suspended": 0
+   },
+   "quick": true
+  },
+  {
+   "word": {
+    "id": "w007",
+    "lang": "de",
+    "lemma": "Gewohnheit",
+    "pos": "noun",
+    "gender": "die",
+    "plural": "Gewohnheiten",
+    "ipa": "[ɡəˈvoːnhaɪ̯t]",
+    "level": "B1",
+    "gloss_en": "habit",
+    "gloss_ko": "습관",
+    "example_de": "Kaffee am Morgen ist eine Gewohnheit.",
+    "example_ko": "아침 커피는 습관이에요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 7,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w007",
+    "state": 2,
+    "due": "2026-12-24T01:46:02.218Z",
+    "stability": 36,
+    "difficulty": 5,
+    "elapsed_days": 0,
+    "scheduled_days": 36,
+    "learning_steps": 0,
+    "reps": 10,
+    "lapses": 2,
+    "last_review": "2026-11-18T06:34:02.218Z",
+    "introduced_at": "2026-11-14T06:34:02.218Z",
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w008",
+    "lang": "de",
+    "lemma": "Gebäude",
+    "pos": "noun",
+    "gender": "das",
+    "plural": "Gebäude",
+    "ipa": "[ɡəˈbɔʏ̯də]",
+    "level": "B1",
+    "gloss_en": "building",
+    "gloss_ko": "건물",
+    "example_de": "Das Gebäude wurde 1920 gebaut.",
+    "example_ko": "그 건물은 1920년에 지어졌어요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 8,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w008",
+    "state": 2,
+    "due": "2026-12-24T01:46:02.218Z",
+    "stability": 41,
+    "difficulty": 5,
+    "elapsed_days": 0,
+    "scheduled_days": 41,
+    "learning_steps": 0,
+    "reps": 11,
+    "lapses": 3,
+    "last_review": "2026-11-13T06:34:02.218Z",
+    "introduced_at": "2026-11-14T06:34:02.218Z",
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w009",
+    "lang": "de",
+    "lemma": "Erfahrung",
+    "pos": "noun",
+    "gender": "die",
+    "plural": "Erfahrungen",
+    "ipa": "[ɛɐ̯ˈfaːʁʊŋ]",
+    "level": "B1",
+    "gloss_en": "experience",
+    "gloss_ko": "경험",
+    "example_de": "Sie hat viel Erfahrung in diesem Bereich.",
+    "example_ko": "그녀는 이 분야에 경험이 많아요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 9,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w009",
+    "state": 1,
+    "due": "2026-12-24T04:10:02.218Z",
+    "stability": 1.2,
+    "difficulty": 6,
+    "elapsed_days": 0,
+    "scheduled_days": 0,
+    "learning_steps": 1,
+    "reps": 1,
+    "lapses": 0,
+    "last_review": "2026-12-23T18:34:02.218Z",
+    "introduced_at": "2026-12-23T06:34:02.218Z",
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w010",
+    "lang": "de",
+    "lemma": "verschieben",
+    "pos": "verb",
+    "gender": null,
+    "plural": null,
+    "ipa": "[fɛɐ̯ˈʃiːbn̩]",
+    "level": "B1",
+    "gloss_en": "to postpone",
+    "gloss_ko": "미루다, 옮기다",
+    "example_de": "Können wir den Termin verschieben?",
+    "example_ko": "약속을 미룰 수 있을까요?",
+    "example_hit": null,
+    "image": false,
+    "seq": 10,
+    "gram": {
+     "k": "v",
+     "p3": "verschiebt",
+     "pret": "verschob",
+     "pp": "verschoben",
+     "aux": "h",
+     "pres": [
+      "verschiebe",
+      "verschiebst",
+      "verschiebt",
+      "verschieben",
+      "verschiebt",
+      "verschieben"
+     ],
+     "insep": "ver",
+     "strong": 1
+    }
+   },
+   "card": {
+    "word_id": "w010",
+    "state": 1,
+    "due": "2026-12-24T04:10:02.218Z",
+    "stability": 1.2,
+    "difficulty": 6,
+    "elapsed_days": 0,
+    "scheduled_days": 0,
+    "learning_steps": 1,
+    "reps": 1,
+    "lapses": 0,
+    "last_review": "2026-12-23T18:34:02.218Z",
+    "introduced_at": "2026-12-23T06:34:02.218Z",
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w011",
+    "lang": "de",
+    "lemma": "sich beschweren",
+    "pos": "verb",
+    "gender": null,
+    "plural": null,
+    "ipa": "[bəˈʃveːʁən]",
+    "level": "B1",
+    "gloss_en": "to complain",
+    "gloss_ko": "불평하다",
+    "example_de": "Er hat sich über das Essen beschwert.",
+    "example_ko": "그는 음식에 대해 불평했어요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 11,
+    "gram": {
+     "k": "v",
+     "p3": "beschwert",
+     "pret": "beschwerte",
+     "pp": "beschwert",
+     "aux": "h",
+     "pres": [
+      "beschwere",
+      "beschwerst",
+      "beschwert",
+      "beschweren",
+      "beschwert",
+      "beschweren"
+     ],
+     "insep": "be"
+    }
+   },
+   "card": {
+    "word_id": "w011",
+    "state": 1,
+    "due": "2026-12-24T04:10:02.218Z",
+    "stability": 1.2,
+    "difficulty": 6,
+    "elapsed_days": 0,
+    "scheduled_days": 0,
+    "learning_steps": 1,
+    "reps": 1,
+    "lapses": 0,
+    "last_review": "2026-12-23T18:34:02.218Z",
+    "introduced_at": "2026-12-23T06:34:02.218Z",
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w012",
+    "lang": "de",
+    "lemma": "zuverlässig",
+    "pos": "adj",
+    "gender": null,
+    "plural": null,
+    "ipa": "[ˈtsuːfɛɐ̯lɛsɪç]",
+    "level": "B1",
+    "gloss_en": "reliable",
+    "gloss_ko": "믿을 만한",
+    "example_de": "Sie ist eine zuverlässige Kollegin.",
+    "example_ko": "그녀는 믿을 만한 동료예요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 12,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w012",
+    "state": 1,
+    "due": "2026-12-24T04:10:02.218Z",
+    "stability": 1.2,
+    "difficulty": 6,
+    "elapsed_days": 0,
+    "scheduled_days": 0,
+    "learning_steps": 1,
+    "reps": 1,
+    "lapses": 0,
+    "last_review": "2026-12-23T18:34:02.218Z",
+    "introduced_at": "2026-12-23T06:34:02.218Z",
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w030",
+    "lang": "de",
+    "lemma": "Leistungsbilanzüberschuss",
+    "pos": "noun",
+    "gender": "der",
+    "plural": "Leistungsbilanzüberschüsse",
+    "ipa": "",
+    "level": "B2",
+    "gloss_en": "current account surplus",
+    "gloss_ko": "경상수지 흑자",
+    "example_de": "Das Institut wies auf den großen Leistungsbilanzüberschuss hin.",
+    "example_ko": "연구소는 큰 경상수지 흑자를 지적했어요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 30,
+    "parts": [
+     {
+      "p": "Leistungs",
+      "ko": "성과"
+     },
+     {
+      "p": "bilanz",
+      "ko": "수지"
+     },
+     {
+      "p": "überschuss",
+      "ko": "흑자"
+     }
+    ],
+    "gram": {
+     "k": "n",
+     "gen": "Leistungsbilanzüberschusses"
+    }
+   },
+   "card": {
+    "word_id": "w030",
+    "state": 2,
+    "due": "2026-12-24T01:46:02.218Z",
+    "stability": 12,
+    "difficulty": 5,
+    "elapsed_days": 0,
+    "scheduled_days": 12,
+    "learning_steps": 0,
+    "reps": 5,
+    "lapses": 0,
+    "last_review": "2026-12-12T06:34:02.218Z",
+    "introduced_at": "2026-11-24T06:34:02.218Z",
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w031",
+    "lang": "de",
+    "lemma": "zunehmen",
+    "pos": "verb",
+    "gender": null,
+    "plural": null,
+    "ipa": "[ˈt͡suːˌneːmən]",
+    "level": "B1",
+    "gloss_en": "to increase, to gain weight",
+    "gloss_ko": "늘다, 살찌다",
+    "example_de": "Ich habe im Urlaub zugenommen.",
+    "example_ko": "휴가 중에 살이 쪘어요.",
+    "example_hit": "zugenommen",
+    "image": false,
+    "seq": 31,
+    "gram": {
+     "k": "v",
+     "p3": "nimmt zu",
+     "pret": "nahm zu",
+     "pp": "zugenommen",
+     "aux": "h",
+     "pres": [
+      "nehme zu",
+      "nimmst zu",
+      "nimmt zu",
+      "nehmen zu",
+      "nehmt zu",
+      "nehmen zu"
+     ],
+     "sep": "zu",
+     "strong": 1
+    }
+   },
+   "card": {
+    "word_id": "w031",
+    "state": 2,
+    "due": "2026-12-24T01:46:02.218Z",
+    "stability": 12,
+    "difficulty": 5,
+    "elapsed_days": 0,
+    "scheduled_days": 12,
+    "learning_steps": 0,
+    "reps": 5,
+    "lapses": 0,
+    "last_review": "2026-12-12T06:34:02.218Z",
+    "introduced_at": "2026-11-24T06:34:02.218Z",
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w036",
+    "lang": "de",
+    "lemma": "jemandem oder etwas als Risikofaktor einstufen",
+    "pos": "phrase",
+    "gender": null,
+    "plural": null,
+    "ipa": "",
+    "level": "C1",
+    "gloss_en": "classify someone or something as a risk factor",
+    "gloss_ko": "누군가나 무언가를 위험 요인으로 분류하다",
+    "example_de": "Die Behörde hat das Medikament als Risikofaktor eingestuft.",
+    "example_ko": "당국은 그 약을 위험 요인으로 분류했어요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 36,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w036",
+    "state": 2,
+    "due": "2026-12-24T01:46:02.218Z",
+    "stability": 8,
+    "difficulty": 7,
+    "elapsed_days": 0,
+    "scheduled_days": 8,
+    "learning_steps": 0,
+    "reps": 9,
+    "lapses": 4,
+    "last_review": "2026-12-16T06:34:02.218Z",
+    "introduced_at": "2026-11-04T06:34:02.218Z",
+    "suspended": 0
+   },
+   "quick": true
+  },
+  {
+   "word": {
+    "id": "w037",
+    "lang": "de",
+    "lemma": "Kraftfahrzeughaftpflichtversicherung",
+    "pos": "noun",
+    "gender": "die",
+    "plural": "Kraftfahrzeughaftpflichtversicherungen",
+    "ipa": "",
+    "level": "B2",
+    "gloss_en": "motor vehicle liability insurance",
+    "gloss_ko": "자동차 책임 보험",
+    "example_de": "Die Kraftfahrzeughaftpflichtversicherung ist in Deutschland Pflicht.",
+    "example_ko": "독일에서는 자동차 책임 보험이 의무예요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 37,
+    "parts": [
+     {
+      "p": "Kraftfahrzeug",
+      "ko": "자동차"
+     },
+     {
+      "p": "haftpflicht",
+      "ko": "배상 책임"
+     },
+     {
+      "p": "versicherung",
+      "ko": "보험"
+     }
+    ],
+    "gram": null
+   },
+   "card": {
+    "word_id": "w037",
+    "state": 2,
+    "due": "2026-12-24T01:46:02.218Z",
+    "stability": 8,
+    "difficulty": 7,
+    "elapsed_days": 0,
+    "scheduled_days": 8,
+    "learning_steps": 0,
+    "reps": 9,
+    "lapses": 4,
+    "last_review": "2026-12-16T06:34:02.218Z",
+    "introduced_at": "2026-11-04T06:34:02.218Z",
+    "suspended": 0
+   }
+  }
+ ],
+ "fresh": [
+  {
+   "word": {
+    "id": "w015",
+    "lang": "de",
+    "lemma": "Auseinandersetzung",
+    "pos": "noun",
+    "gender": "die",
+    "plural": "Auseinandersetzungen",
+    "ipa": "[aʊ̯sʔaɪ̯ˈnandɐzɛt͡sʊŋ]",
+    "level": "B2",
+    "gloss_en": "dispute",
+    "gloss_ko": "논쟁, 대립",
+    "example_de": "Es kam zu einer heftigen Auseinandersetzung.",
+    "example_ko": "격렬한 논쟁이 벌어졌어요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 15,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w015",
+    "state": 0,
+    "due": "2026-12-24T06:34:02.218Z",
+    "stability": 0,
+    "difficulty": 0,
+    "elapsed_days": 0,
+    "scheduled_days": 0,
+    "learning_steps": 0,
+    "reps": 0,
+    "lapses": 0,
+    "last_review": null,
+    "introduced_at": null,
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w016",
+    "lang": "de",
+    "lemma": "nachvollziehen",
+    "pos": "verb",
+    "gender": null,
+    "plural": null,
+    "ipa": "[ˈnaːxfɔlt͡siːən]",
+    "level": "B2",
+    "gloss_en": "to comprehend",
+    "gloss_ko": "이해하다, 따라가다",
+    "example_de": "Ich kann deine Entscheidung nachvollziehen.",
+    "example_ko": "네 결정을 이해할 수 있어.",
+    "example_hit": null,
+    "image": false,
+    "seq": 16,
+    "gram": {
+     "k": "v",
+     "p3": "vollzieht nach",
+     "pret": "vollzog nach",
+     "pp": "nachvollzogen",
+     "aux": "h",
+     "pres": [
+      "vollziehe nach",
+      "vollziehst nach",
+      "vollzieht nach",
+      "vollziehen nach",
+      "vollzieht nach",
+      "vollziehen nach"
+     ],
+     "sep": "nach",
+     "strong": 1
+    }
+   },
+   "card": {
+    "word_id": "w016",
+    "state": 0,
+    "due": "2026-12-24T06:34:02.218Z",
+    "stability": 0,
+    "difficulty": 0,
+    "elapsed_days": 0,
+    "scheduled_days": 0,
+    "learning_steps": 0,
+    "reps": 0,
+    "lapses": 0,
+    "last_review": null,
+    "introduced_at": null,
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w017",
+    "lang": "de",
+    "lemma": "Nachhaltigkeit",
+    "pos": "noun",
+    "gender": "die",
+    "plural": null,
+    "ipa": "[ˈnaːxhaltɪçkaɪ̯t]",
+    "level": "B2",
+    "gloss_en": "sustainability",
+    "gloss_ko": "지속 가능성",
+    "example_de": "Nachhaltigkeit spielt eine große Rolle.",
+    "example_ko": "지속 가능성이 큰 역할을 해요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 17,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w017",
+    "state": 0,
+    "due": "2026-12-24T06:34:02.218Z",
+    "stability": 0,
+    "difficulty": 0,
+    "elapsed_days": 0,
+    "scheduled_days": 0,
+    "learning_steps": 0,
+    "reps": 0,
+    "lapses": 0,
+    "last_review": null,
+    "introduced_at": null,
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w018",
+    "lang": "de",
+    "lemma": "gelegentlich",
+    "pos": "adj",
+    "gender": null,
+    "plural": null,
+    "ipa": "[ɡəˈleːɡn̩tlɪç]",
+    "level": "B2",
+    "gloss_en": "occasional",
+    "gloss_ko": "가끔의",
+    "example_de": "Wir treffen uns gelegentlich.",
+    "example_ko": "우리는 가끔 만나요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 18,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w018",
+    "state": 0,
+    "due": "2026-12-24T06:34:02.218Z",
+    "stability": 0,
+    "difficulty": 0,
+    "elapsed_days": 0,
+    "scheduled_days": 0,
+    "learning_steps": 0,
+    "reps": 0,
+    "lapses": 0,
+    "last_review": null,
+    "introduced_at": null,
+    "suspended": 0
+   }
+  },
+  {
+   "word": {
+    "id": "w019",
+    "lang": "de",
+    "lemma": "Herausforderung",
+    "pos": "noun",
+    "gender": "die",
+    "plural": "Herausforderungen",
+    "ipa": "[hɛˈʁaʊ̯sfɔʁdəʁʊŋ]",
+    "level": "B2",
+    "gloss_en": "challenge",
+    "gloss_ko": "도전, 과제",
+    "example_de": "Das Projekt ist eine große Herausforderung.",
+    "example_ko": "그 프로젝트는 큰 도전이에요.",
+    "example_hit": null,
+    "image": false,
+    "seq": 19,
+    "gram": null
+   },
+   "card": {
+    "word_id": "w019",
+    "state": 0,
+    "due": "2026-12-24T06:34:02.218Z",
+    "stability": 0,
+    "difficulty": 0,
+    "elapsed_days": 0,
+    "scheduled_days": 0,
+    "learning_steps": 0,
+    "reps": 0,
+    "lapses": 0,
+    "last_review": null,
+    "introduced_at": null,
+    "suspended": 0
+   }
+  }
+ ],
+ "new_done_today": 0,
+ "reviewed_today": 0,
+ "plan": {
+  "total": 21,
+  "done": 0,
+  "fresh_total": 5,
+  "extra": 0,
+  "extra_max": 20
+ },
+ "ratings": {
+  "good": 0,
+  "again": 0
+ },
+ "settings": {
+  "new_per_day": 5,
+  "session_max": 30,
+  "level": "B1",
+  "vacation_until": "",
+  "swipe_mode": 4,
+  "onboarded": true,
+  "evening_mode": "none_today",
+  "evening_min": 1,
+  "review_only_day": "",
+  "discord_on": true
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "word": {
+  "id": "w001",
+  "lang": "de",
+  "lemma": "Bewerbung",
+  "pos": "noun",
+  "gender": "die",
+  "plural": "Bewerbungen",
+  "ipa": "[bəˈvɛʁbʊŋ]",
+  "level": "B1",
+  "gloss_en": "application",
+  "gloss_ko": "지원(서)",
+  "example_de": "Ich habe meine Bewerbung gestern abgeschickt.",
+  "example_ko": "어제 지원서를 보냈어요.",
+  "example_hit": null,
+  "image": false,
+  "seq": 1,
+  "gram": null
+ },
+ "card": {
+  "word_id": "w001",
+  "state": 2,
+  "due": "2026-12-24T01:46:02.218Z",
+  "stability": 6,
+  "difficulty": 5,
+  "elapsed_days": 0,
+  "scheduled_days": 6,
+  "learning_steps": 0,
+  "reps": 4,
+  "lapses": 0,
+  "last_review": "2026-12-18T06:34:02.218Z",
+  "introduced_at": "2026-11-14T06:34:02.218Z",
+  "suspended": 0
+ },
+ "reviews": [],
+ "ox": {
+  "o": 4,
+  "x": 0
+ }
+}
