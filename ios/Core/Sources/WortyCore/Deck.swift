@@ -64,7 +64,14 @@ public struct Deck: Sendable {
 /// 아직 서버에 닿지 않은 채점. 채점하자마자 기기에 적고 서버가 받으면 지운다. 앱이 꺼져도 남는다.
 /// 서버는 같은 판, 같은 단어, 같은 시각을 두 번 적지 않으므로 다시 보내도 안전하다.
 public final class Outbox: @unchecked Sendable {
-    public struct Entry: Codable, Hashable, Sendable { public var session: String; public var review: Review }
+    public struct Entry: Codable, Hashable, Sendable {
+        public var session: String
+        public var review: Review
+        public init(session: String, review: Review) {
+            self.session = session
+            self.review = review
+        }
+    }
     private let store: UserDefaults
     private let name = "worty.outbox"
     private let lock = NSLock()
