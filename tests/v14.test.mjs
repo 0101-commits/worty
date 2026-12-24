@@ -112,16 +112,19 @@ for (const [name, make] of [['d1', async () => fakeD1()], ['pg', pgDb]]) {
   test(`${name}: 알림 받는 기기 — 이름 · 등록 주소 · 끊기 · 받은편지함 칸`, async () => {
     clearKeyCache();
     const env = mkEnv(await make());
-    const sub = { endpoint: 'https://push.example/abc', keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } };
+    const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } };
     assert.equal((await call(env, 'POST', '/api/push/subscribe', { body: { ...sub, label: '아이폰 홈 화면 앱' }, host: 'worty.pages.dev' })).status, 200);
-    await call(env, 'POST', '/api/push/subscribe', { body: { ...sub, endpoint: 'https://push.example/old' }, host: 'wortling.e-hcg.workers.dev' });
+    await call(env, 'POST', '/api/push/subscribe', { body: { ...sub, endpoint: 'https://fcm.googleapis.com/fcm/send/old' }, host: 'wortling.e-hcg.workers.dev' });
+    // 푸시 서비스가 아닌 주소는 거절(Worker 가 남의 서버를 부르지 않게)
+    for (const endpoint of ['https://push.example/x', 'https://fcm.googleapis.com.evil.example/x', 'https://fcm.googleapis.com:8443/x'])
+      assert.equal((await call(env, 'POST', '/api/push/subscribe', { body: { ...sub, endpoint } })).status, 400);
     const list = (await call(env, 'GET', '/api/push/devices')).body.items;
     assert.equal(list.length, 2);
     assert.equal(list[0].label, '아이폰 홈 화면 앱');
     assert.equal(list[0].origin, 'worty.pages.dev');
     assert.equal(list[1].origin, 'wortling.e-hcg.workers.dev');
     assert.match(list[0].id, /^[0-9a-f]{16}$/);
-    assert.ok(!JSON.stringify(list).includes('push.example')); // 구독 주소는 안 돌려줌
+    assert.ok(!JSON.stringify(list).includes('fcm.googleapis.com')); // 구독 주소는 안 돌려줌
     // 다시 올려도(이름 없이) 이름 · 처음 등록일은 그대로
     await call(env, 'POST', '/api/push/subscribe', { body: sub, host: 'worty.pages.dev' });
     const again = (await call(env, 'GET', '/api/push/devices')).body.items.find((d) => d.id === list[0].id);
