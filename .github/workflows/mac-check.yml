@@ -1,0 +1,64 @@
+# 임시 — 맥에서도 돌게 고친 것을 진짜 맥과 진짜 Windows 에서 한 번 확인한다. 확인이 끝나면 이 파일은 지운다.
+# 이 파일을 고친 커밋에서만 돈다. 비밀값은 쓰지 않고, 저장소에 쓰는 권한도 없다.
+name: 맥 확인(임시)
+on:
+  push:
+    branches: [claude/determined-volta-80y7ah]
+    paths: ['.github/workflows/mac-check.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mac-check
+  cancel-in-progress: true
+env:
+  BASE: 'a223ed123f8ea8f896892241984274947821d41d'   # 고치기 전
+jobs:
+  suites:
+    name: 시험 묶음 (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 꾸러미
+        run: npm ci --no-audit --no-fund 2>&1 | tail -n 2
+      - name: 고친 뒤
+        run: |
+          npm test 2>&1 | grep -vE '^(✔|ℹ (cancelled|todo|suites))' | tail -n 60 || true
+          npm run -s typecheck:worker; echo "typecheck 종료 $?"
+      - name: 고치기 전
+        run: |
+          git fetch -q --depth 1 origin "$BASE" && git worktree add ../base FETCH_HEAD >/dev/null 2>&1; cd ../base
+          cp -R ../worty/node_modules . 2>/dev/null || npm ci --no-audit --no-fund 2>&1 | tail -n 2
+          npm test 2>&1 | grep -vE '^(✔|ℹ (cancelled|todo|suites))' | tail -n 60 || true
+  real:
+    name: 진짜 맥 기능
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 평일 백업 등록 — 진짜 launchctl
+        run: |
+          set +e -x
+          npm ci --no-audit --no-fund 2>&1 | tail -n 1
+          bash scripts/register-task.sh; echo "종료 $?"
+          plutil -lint ~/Library/LaunchAgents/com.worty.daily.plist
+          launchctl print "gui/$(id -u)/com.worty.daily" | grep -E 'state|program|working directory|Weekday|Hour|Minute|PATH' | head -n 30
+          bash scripts/register-task.sh --at 08:30; echo "다시 등록 종료 $?"
+          launchctl kickstart "gui/$(id -u)/com.worty.daily"; sleep 12
+          cat ~/Library/Logs/worty-daily.log | tail -n 20
+          bash scripts/register-task.sh --at 25:00; echo "틀린 시각 종료 $? (1 이어야 한다)"
+          bash scripts/register-task.sh --remove; echo "지우기 종료 $?"
+          launchctl print "gui/$(id -u)/com.worty.daily" 2>&1 | head -n 2; ls ~/Library/LaunchAgents
