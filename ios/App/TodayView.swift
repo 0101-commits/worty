@@ -72,7 +72,7 @@ struct TodayView: View {
     private func load() async {
         do {
             // 못 보낸 채점이 있으면 먼저 보낸다. 안 그러면 방금 채점한 카드가 또 나온다.
-            try await store.outbox.flush(store.api)
+            _ = try await store.flush()
             let t = try await store.api.today()
             today = t
             error = nil

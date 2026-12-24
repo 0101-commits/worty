@@ -44,6 +44,7 @@ final class Store {
     private(set) var signedIn: Bool
     let api: WortyAPI
     let outbox: Outbox
+    @ObservationIgnored private var lastFlush: Task<[Card], Error>?
 
     init() {
         if Launch.demo {
@@ -80,6 +81,18 @@ final class Store {
         Keychain.set("appkey", nil)
         api.key = nil
         signedIn = false
+    }
+
+    /// 못 보낸 채점을 보낸다. 한 번에 하나씩만 돌아 같은 채점이 겹쳐 가지 않는다.
+    func flush(only: [Outbox.Entry]? = nil) async throws -> [Card] {
+        let before = lastFlush
+        let task = Task { [api, outbox] in
+            _ = try? await before?.value
+            let left = Set(outbox.entries)
+            return try await outbox.flush(api, only: only?.filter(left.contains))
+        }
+        lastFlush = task
+        return try await task.value
     }
 
     /// 서버가 앱키를 거절하면 처음 화면으로 보낸다. 화면에 보일 문구를 돌려준다.

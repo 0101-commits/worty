@@ -164,7 +164,7 @@ struct SessionView: View {
         if only == nil { undo = nil; sending = true }
         defer { if only == nil { sending = false } }
         do {
-            for card in try await store.outbox.flush(store.api, only: entries) {
+            for card in try await store.flush(only: entries) {
                 deck.apply(card)
                 undo?.deck.apply(card)
             }

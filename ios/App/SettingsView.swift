@@ -13,7 +13,7 @@ struct SettingsView: View {
             Form {
                 Section("공부") {
                     if let n = perDay {
-                        Stepper("하루 새 단어 \(n)개", value: Binding(get: { n }, set: { perDay = $0 }), in: 0...30)
+                        Stepper("하루 새 단어 \(n)개", value: Binding(get: { n }, set: { perDay = $0 }), in: 1...50)
                     } else { ProgressView() }
                 }
                 Section {
