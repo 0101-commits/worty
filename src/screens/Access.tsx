@@ -4,12 +4,14 @@ import { Button, ContentBadge, TextField } from '../k/index.tsx'
 import type { AppKeyState, PushDevice } from '../../shared/api.ts'
 import { MOCK, api, errorText, getToken, hasAppKey, normalizeAppKey, setToken } from '../api.ts'
 import { currentDeviceId } from '../push.ts'
+import { fmtKstDay, fmtTime, kstToday } from '../format.ts'
 import { useToaster } from '../ui.tsx'
 import { PairQR } from './Setup.tsx'
 
-const md = (iso: string | null) => (iso ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}` : '')
-const hm = (iso: string) => new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })
-const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString()
+// 받은 시각은 한국 날짜 · 시계로(기기 시간대 · UTC 글자를 쓰면 한국 밖이나 새벽 시각에 날짜가 하루 어긋난다)
+const md = (iso: string | null) => (iso ? fmtKstDay(iso) : '')
+const hm = (iso: string) => fmtTime(iso)
+const isToday = (iso: string) => kstToday(iso)
 
 /** 앱키 줄: 가린 값 · 보기 · 복사 · 새로 만들기. 관리 열쇠로 들어온 기기는 앱키 만들기 · 넣기 */
 export function AppKeyBox() {

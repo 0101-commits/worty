@@ -1,4 +1,4 @@
-// 아침 요약 한 통(v13 G2 · summary.yml 매일 08:30 KST 예약 — 실제로는 몇 시간 늦을 수 있음).
+// 아침 요약 한 통(v13 G2 · 깨우기 시계가 매일 08:30 KST 에 시작, summary.yml cron 은 예비 — 결정 10: 예비 런은 그날 보낸 기록이 없을 때만 보냄).
 // 「조용함 = 정상」인지 「알림 빠짐」인지 구분하려고 문제 없는 날도 보낸다(결정 D8).
 // 1) 알림 시계 상태 확인 = 앱 밖에서 한 번 더 고치기(멈췄으면 Worker 가 다시 맞추고 healed 를 돌려줌)
 // 2) 단어·그림 수와 하루 전 기준값 3) 지난 24시간 깃허브 작업 성공/실패 4) 최근 공부 알림 행
@@ -77,6 +77,47 @@ async function githubRuns() {
   }
 }
 
+// ── 하루 한 통(결정 10) ──────────────────────────────────────────────────
+// 이 작업은 깨우기 시계(worker/dispatch.ts JOBS, 08:30 KST workflow_dispatch)가 시작하고, cron 은 그 시계가 멈췄을 때 되살리는 예비 런이다.
+// 예전엔 둘 다 요약을 보내 하루 두 통이 왔다(cron 은 4~12시간 늦어 저녁에 「아침 요약」). 예비 런은 감시(시계 다시 맞추기)는 늘 하고
+// 요약은 그날(KST) 보낸 기록이 없을 때만 보낸다. 시계를 되살렸으면(healed) 보낸다.
+/** 깨우기 시계의 요약 칸(worker/dispatch.ts JOBS 의 summary.yml 과 같아야 한다 — tests/summary-once.test.mjs) */
+export const SUMMARY_HM = '08:30';
+const KST_MS = 9 * 3_600_000;
+const kstDay = (t) => new Date(t + KST_MS).toISOString().slice(0, 10);
+/** 그 KST 날짜의 요약 칸 시각(ms) */
+const slotAt = (day) => {
+  const [h, m] = SUMMARY_HM.split(':').map(Number);
+  return Date.parse(`${day}T00:00:00Z`) + (h * 60 + m) * 60_000 - KST_MS;
+};
+const isSummaryRun = (r) => /(^|\/)summary\.ya?ml$/.test(String(r.path ?? '')) || r.name === 'summary';
+
+/**
+ * 예비(cron) 런이 디스코드 요약을 보낼지. {send, why, wait?}
+ * - 알림 시계를 되살림(healed) · 깨우기 시계를 못 씀(앱 응답 없음 · 열쇠 없음) → 보냄
+ * - 오늘(KST) workflow_dispatch 로 돈 요약 런이 성공 → 안 보냄 / 도는 중 → 기다림(wait)
+ * - 깃허브 기록을 못 읽으면 깨우기 칸 기록(오늘 요약 칸이 sent)으로 판단
+ * - 깨우기 시계가 오늘 요약 칸에 걸려 있고 아직 15분 안이면 곧 보내니 안 보냄(cron 이 정시에 먼저 돈 날)
+ * - 깨우기가 일시 오류로 그 칸을 다시 깨울 참이면(disp.retrying) 안 보냄 — 다 쓰고도 실패하면 Dispatcher 가 깨우기 실패 알림을 디스코드로 보낸다
+ */
+export function backupDecision({ now = Date.now(), sched, disp, runs }) {
+  if (sched?.healed) return { send: true, why: '알림 시계를 다시 맞춤' };
+  if (!disp || disp.error) return { send: true, why: '깨우기 시계 응답 없음' };
+  if (!disp.token) return { send: true, why: '깨우기 시계 열쇠 없음(예비 런이 맡음)' };
+  const day = kstDay(now);
+  const slot = slotAt(day);
+  const key = `${day} ${SUMMARY_HM} summary.yml`;
+  const mark = (disp.log ?? []).filter((m) => m.key === key).at(-1);
+  if (runs) {
+    const today = runs.filter((r) => isSummaryRun(r) && r.event === 'workflow_dispatch' && kstDay(Date.parse(r.created_at)) === day);
+    if (today.some((r) => r.status === 'completed' && r.conclusion === 'success')) return { send: false, why: '오늘 요약은 이미 보냄' };
+    if (today.some((r) => r.status !== 'completed')) return { send: false, wait: true, why: '오늘 요약 런이 도는 중' };
+  } else if (mark?.result === 'sent') return { send: false, why: '깨우기 칸 기록상 오늘 요약을 보냄(깃허브 기록 못 읽음)' };
+  if (!mark && Date.parse(disp.next) === slot && now - slot <= 15 * 60_000) return { send: false, why: '깨우기 시계가 곧 오늘 요약을 보냄' };
+  if ((disp.retrying ?? []).includes(key)) return { send: false, why: '깨우기 시계가 오늘 요약 칸을 몇 분 뒤 다시 깨움' };
+  return { send: true, why: '오늘 보낸 요약 없음' };
+}
+
 /** 공부 알림 한 줄: 알림 시계 상태 + 최근 행 */
 export function alarmLines(sched, rows) {
   const out = [];
@@ -96,12 +137,29 @@ async function main() {
   const sched = await app('/api/admin/schedule', 'POST');
   // v14 S1: 작업 깨우기 시계도 살핀다(멈췄으면 다시 맞춤). 이 작업의 cron 은 깨우기 시계가 멈춰도 하루 한 번은 도는 감시용으로 남긴다
   const disp = await app('/api/admin/dispatch', 'POST');
+  let runs = await githubRuns();
+  // 예비(cron) 런: 위 감시까지만 늘 하고, 요약은 그날 보낸 기록이 없을 때만(결정 10)
+  if (process.env.GITHUB_EVENT_NAME === 'schedule') {
+    let d = backupDecision({ sched, disp, runs });
+    // 깨우기 런이 도는 중이면 끝날 때까지 조금 기다린다(요약 작업은 1분 안쪽, 상한 5분). 그래도 안 끝나면 그쪽이 보낸다고 본다
+    for (let i = 0; d.wait && i < 6; i++) {
+      await new Promise((r) => setTimeout(r, 20_000));
+      runs = (await githubRuns()) ?? runs;
+      d = backupDecision({ sched, disp, runs });
+    }
+    if (!d.send) {
+      console.log(`디스코드 요약 건너뜀(예비 런 · 감시만): ${d.why}`);
+      return;
+    }
+    console.log(`예비 런이 요약을 보냄: ${d.why}`);
+  }
   const sum = await app('/api/admin/summary');
-  const runs = await githubRuns();
 
   const lines = [];
   if (disp && !disp.error) {
-    const fails = (disp.log ?? []).filter((m) => m.result !== 'sent' && m.result !== 'no_token').slice(-3);
+    // 칸마다 마지막 결과만 본다 — 깨우기는 일시 오류를 몇 분 뒤 다시 보내므로(worker/dispatch.ts) 앞 실패 뒤 성공한 칸은 실패가 아니다
+    const lastByKey = new Map((disp.log ?? []).map((m) => [m.key, m]));
+    const fails = [...lastByKey.values()].filter((m) => m.result !== 'sent' && m.result !== 'no_token').slice(-3);
     lines.push(`작업 깨우기: ${disp.token ? '켜짐' : '열쇠 없음(예약 cron 이 돎)'} · 다음 ${String(disp.next).slice(5, 16).replace('T', ' ')}Z${fails.length ? ` · 실패 ${fails.map((m) => m.key).join(', ')}` : ''}`);
   }
   if (sum.error) lines.push(`✗ 앱 응답 ${sum.error}`);

@@ -94,8 +94,12 @@ export class Scheduler extends DurableObject<Env> {
   }
 
   /** 점검용: n초 뒤 시험 통 한 번(알람이 실제로 울리는지 확인 — 폰으로 감) → 그 뒤 원래 칸으로 돌아간다 */
-  async testIn(sec: number): Promise<{ next: string }> {
-    const at = Date.now() + sec * 1000;
+  // 시험 통은 kind · slot_at 을 덮어쓴다 — 시험 시각 전에 실제 칸이 오면 그 칸이 빠지므로 그때는 맡지 않는다
+  async testIn(sec: number): Promise<{ next: string; refused?: 'slot_before_test' }> {
+    const now = Date.now();
+    const at = now + sec * 1000;
+    const real = nextSlot(new Date(now)).at.getTime();
+    if (real <= at) return { next: new Date(real).toISOString(), refused: 'slot_before_test' };
     await this.ctx.storage.put({ kind: 'test', slot_at: at });
     return { next: new Date(await this.arm(at)).toISOString() };
   }

@@ -149,7 +149,11 @@ const postReviews: Handler = async ({ req, env }) => {
     if (seen.has(key)) continue;
     seen.add(key);
     const prev = cards.get(r.word_id)!;
-    const { nextRow, log } = applyRating(prev, r.rating, new Date(r.reviewed_at));
+    // 다른 기기에서 늦게 온 묶음(하루 넘게 오프라인)은 마지막 채점보다 이르다 → ts-fsrs 가 「Invalid delta_t」로 던져 묶음 전체가 500 이었다(12-11 검수).
+    // 계산에 넘기는 시각만 마지막 채점으로 당긴다(worker/practice.ts 와 같은 규칙). 저장하는 reviewed_at 과 멱등 키(seen)는 원래 값 —
+    // 서버 상태에 따라 키가 바뀌면 다시 보낸 같은 채점을 두 번 적는다
+    const at = new Date(Math.max(Date.parse(r.reviewed_at), prev.last_review ? Date.parse(prev.last_review) : 0));
+    const { nextRow, log } = applyRating(prev, r.rating, at);
     // elapsed_days = 지난 채점 뒤 며칠, scheduled_days = 이번 채점이 정한 다음 간격
     stmts.push(
       env.DB.prepare(
