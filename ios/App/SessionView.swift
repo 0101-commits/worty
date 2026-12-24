@@ -16,10 +16,16 @@ struct SessionView: View {
     @State private var undo: (deck: Deck, entry: Outbox.Entry)?
     @State private var good = 0
     @State private var again = 0
-    private let session = UUID().uuidString
+    /// 부모 화면이 다시 그려져도 바뀌지 않게 State 로 둔다
+    @State private var session = UUID().uuidString
+    private let onClose: (Set<String>) -> Void
     private static let commit: CGFloat = 80
 
-    init(today: Today) { _deck = State(initialValue: Deck(today.left, dayEnd: today.day_end)) }
+    /// onClose: 닫을 때 아직 남은 낱말을 알려 준다
+    init(today: Today, onClose: @escaping (Set<String>) -> Void) {
+        _deck = State(initialValue: Deck(today.left, dayEnd: today.day_end))
+        self.onClose = onClose
+    }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -43,7 +49,7 @@ struct SessionView: View {
 
     private var head: some View {
         HStack(spacing: 8) {
-            Button { Task { await send(); dismiss() } } label: { Image(systemName: "xmark").frame(width: 48, height: 48) }
+            Button { Task { await send(); close() } } label: { Image(systemName: "xmark").frame(width: 48, height: 48) }
                 .accessibilityLabel("닫기")
             ProgressView(value: Double(deck.total - deck.left), total: Double(max(1, deck.total))).tint(Theme.progress)
             Text("남은 \(deck.left)").font(.subheadline.monospacedDigit()).foregroundStyle(Theme.ink2)
@@ -121,7 +127,7 @@ struct SessionView: View {
                 if let offline { Text(offline).font(.footnote).foregroundStyle(Theme.bad).multilineTextAlignment(.center) }
             }
             Spacer()
-            Button("닫기") { dismiss() }.buttonStyle(BigButton()).disabled(sending)
+            Button("닫기", action: close).buttonStyle(BigButton()).disabled(sending)
         }
         .foregroundStyle(Theme.ink)
     }
@@ -133,6 +139,11 @@ struct SessionView: View {
                 guard flipped, !deck.needsIntro, abs(v.translation.width) >= Self.commit else { return withAnimation(.easeOut(duration: 0.2)) { drag = 0 } }
                 grade(v.translation.width > 0 ? 3 : 1)
             }
+    }
+
+    private func close() {
+        onClose(deck.leftIDs)
+        dismiss()
     }
 
     private func grade(_ rating: Int) {
@@ -171,7 +182,12 @@ struct SessionView: View {
             offline = nil
         } catch {
             offline = "아직 저장하지 못했어요. 연결되면 자동으로 저장해요."
-            for e in entries where e.review.rating == 1 && e.session == session { deck.again(e.review.word_id) }
+            // 「다시」 한 뒤 「알아요」 한 카드는 돌려보내지 않는다
+            let last = store.outbox.entries.filter { $0.session == session }.latest
+            for e in entries where e.session == session && last[e.review.word_id]?.rating == 1 {
+                deck.again(e.review.word_id)
+                undo?.deck.again(e.review.word_id)
+            }
         }
     }
 }

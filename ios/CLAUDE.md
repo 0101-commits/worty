@@ -13,6 +13,7 @@
 - 서버 계약의 원본은 `../shared/api.ts`, 길은 `../worker/index.ts`. 한쪽을 고치면 `Core/Sources/WortyCore/Models.swift` 도 고치고 `node ios/tools/fixtures.mjs` 로 견본을 다시 뽑는다.
 - 복습 간격은 서버가 정한다. 앱에서 FSRS 를 다시 만들지 않고 답으로 온 `Card.due` 를 쓴다.
 - 채점은 누르자마자 `Outbox` 에 적고 다음 장에서 보낸다(그래서 한 장 되돌리기가 된다). 보내기는 `Store.flush` 한 길로만 한다. 두 길로 나누면 같은 채점이 두 번 적힐 수 있다.
+- 오늘 목록은 서버 답을 그대로 쓰지 않고 `Today.hiding`(못 보낸 「알아요」 카드 빼기)을 거친다. 판을 닫을 때는 `Today.keeping` 으로 끝낸 카드를 바로 뺀다. 빠뜨리면 전파가 끊겼을 때 같은 카드를 또 풀게 된다.
 - 앱키는 키체인에만 둔다. 화면이나 기록에 남기지 않는다.
 - 이 저장소의 main 은 자동 작업이 매일 커밋한다. 올리기 전에 `git pull --rebase` 를 한다.
 

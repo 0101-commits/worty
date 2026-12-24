@@ -3,6 +3,7 @@ import WortyCore
 
 struct TodayView: View {
     @Environment(Store.self) private var store
+    @Environment(\.scenePhase) private var phase
     @State private var today: Today?
     @State private var error: String?
     @State private var adding = false
@@ -28,8 +29,11 @@ struct TodayView: View {
             .refreshable { await load() }
             .navigationDestination(for: Word.self) { WordView(id: $0.id, word: $0) }
         }
-        .task { await load() }
-        .fullScreenCover(item: $playing, onDismiss: { Task { await load() } }) { SessionView(today: $0) }
+        // 열 때와 앱으로 돌아올 때 받는다. 새벽 4시를 넘겼거나 다른 기기에서 공부했을 수 있다
+        .task(id: phase) { if phase == .active, playing == nil { await load() } }
+        .fullScreenCover(item: $playing, onDismiss: { Task { await load() } }) { t in
+            SessionView(today: t) { left in today = today?.keeping(left) }
+        }
     }
 
     private func summary(_ t: Today) -> some View {
@@ -70,12 +74,15 @@ struct TodayView: View {
     }
 
     private func load() async {
+        today = today?.hiding(store.outbox.entries)
+        // 못 보낸 채점이 있으면 먼저 보낸다. 보내기만 안 되는 때(서버 쓰기 한도 등)에도 목록은 받는다.
+        var unsent: String?
+        do { _ = try await store.flush() } catch { unsent = store.explain(error) }
+        guard store.signedIn, !Task.isCancelled else { return }
         do {
-            // 못 보낸 채점이 있으면 먼저 보낸다. 안 그러면 방금 채점한 카드가 또 나온다.
-            _ = try await store.flush()
-            let t = try await store.api.today()
+            let t = try await store.api.today().hiding(store.outbox.entries)
             today = t
-            error = nil
+            error = unsent
             if Launch.screen == "session", playing == nil { playing = t }
         } catch { self.error = store.explain(error) ?? self.error }
     }
@@ -84,7 +91,7 @@ struct TodayView: View {
         adding = true
         Task {
             defer { adding = false }
-            do { today = try await store.api.todayMore(); error = nil } catch { self.error = store.explain(error) }
+            do { today = try await store.api.todayMore().hiding(store.outbox.entries); error = nil } catch { self.error = store.explain(error) }
         }
     }
 }

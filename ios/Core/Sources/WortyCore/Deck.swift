@@ -22,6 +22,8 @@ public struct Deck: Sendable {
     /// 남은 낱말 수(같은 낱말이 줄에 또 있어도 하나)
     public var left: Int { Set(queue[min(index, queue.count)...].map(\.id)).count }
     public var total: Int { Set(queue.map(\.id)).count }
+    /// 아직 남은 낱말. 판을 닫을 때 오늘 목록을 여기에 맞춘다
+    public var leftIDs: Set<String> { Set(queue[min(index, queue.count)...].map(\.id)) }
     /// 새 단어는 문제를 내기 전에 뜻부터 보여 준다
     public var needsIntro: Bool { current.map { $0.card.state == 0 && !introduced.contains($0.id) } ?? false }
 
@@ -98,8 +100,11 @@ public final class Outbox: @unchecked Sendable {
     @discardableResult
     public func flush(_ api: WortyAPI, only: [Entry]? = nil) async throws -> [Card] {
         var cards: [Card] = []
-        for (session, group) in Dictionary(grouping: only ?? entries, by: \.session) {
-            let sorted = group.sorted { $0.review.reviewed_at < $1.review.reviewed_at }
+        // 서버는 받은 차례대로 다음 복습일을 셈하므로 먼저 한 판부터 보낸다
+        let groups = Dictionary(grouping: only ?? entries, by: \.session)
+            .mapValues { $0.sorted { $0.review.reviewed_at < $1.review.reviewed_at } }
+            .sorted { ($0.value.first?.review.reviewed_at ?? "") < ($1.value.first?.review.reviewed_at ?? "") }
+        for (session, sorted) in groups {
             for start in stride(from: 0, to: sorted.count, by: 200) {
                 let part = Array(sorted[start..<min(start + 200, sorted.count)])
                 cards += try await api.sendReviews(session: session, part.map(\.review))
@@ -107,5 +112,35 @@ public final class Outbox: @unchecked Sendable {
             }
         }
         return cards
+    }
+}
+
+public extension Sequence where Element == Outbox.Entry {
+    /// 낱말마다 가장 늦은 채점
+    var latest: [String: Review] {
+        reduce(into: [:]) { out, e in
+            if let old = out[e.review.word_id], old.reviewed_at >= e.review.reviewed_at { return }
+            out[e.review.word_id] = e.review
+        }
+    }
+}
+
+public extension Today {
+    /// 남은 줄을 keep 이 참인 카드만으로 줄이고, 뺀 만큼 끝낸 수에 더한다
+    private func reduced(_ keep: (String) -> Bool) -> Today {
+        var t = self
+        t.due = due.filter { keep($0.id) }
+        t.fresh = fresh.filter { keep($0.id) }
+        let gone = left.count - t.left.count
+        t.plan.done = min(plan.total, plan.done + gone)
+        t.ratings.good += gone
+        return t
+    }
+    /// 판을 닫은 바로 뒤: 끝낸 카드를 빼서, 서버의 새 목록이 오기 전에 같은 카드를 또 풀지 않게 한다
+    func keeping(_ ids: Set<String>) -> Today { reduced(ids.contains) }
+    /// 아직 못 보낸 채점이 있을 때: 서버는 모르지만 이미 「알아요」 한 카드를 뺀다. 「다시」 한 카드는 오늘 또 본다
+    func hiding(_ unsent: [Outbox.Entry]) -> Today {
+        let last = unsent.latest
+        return reduced { id in last[id].map { $0.rating == 1 } ?? true }
     }
 }

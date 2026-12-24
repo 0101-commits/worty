@@ -61,6 +61,53 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(d.needsIntro)
     }
 
+    private func entry(_ word: String, _ rating: Int, _ time: String, _ session: String = "s") -> Outbox.Entry {
+        .init(session: session, review: Review(word_id: word, rating: rating, reviewed_at: "2026-12-24T\(time).000Z"))
+    }
+
+    func testUnsentGradesLeaveTodayList() throws {
+        let t = try today()
+        let known = t.left[0].id, again = t.left[1].id
+        let unsent = [entry(known, 1, "01:00:00"), entry(known, 3, "01:01:00"), entry(again, 3, "01:00:00"), entry(again, 1, "01:02:00")]
+        XCTAssertEqual(unsent.latest[known]?.rating, 3)
+        let h = t.hiding(unsent)
+        XCTAssertEqual(h.left.count, t.left.count - 1)
+        XCTAssertFalse(h.left.contains { $0.id == known })
+        XCTAssertTrue(h.left.contains { $0.id == again })
+        XCTAssertEqual(h.plan.done, t.plan.done + 1)
+        // 두 번 해도 더 줄지 않는다
+        XCTAssertEqual(h.hiding(unsent).plan.done, h.plan.done)
+    }
+
+    func testClosedDeckLeavesOnlyRemainingCards() throws {
+        let t = try today()
+        var d = Deck(t.left, dayEnd: t.day_end)
+        while d.needsIntro { d.introduce() }
+        let first = try XCTUnwrap(d.current?.id)
+        _ = d.grade(3)
+        XCTAssertFalse(d.leftIDs.contains(first))
+        XCTAssertEqual(t.keeping(d.leftIDs).left.count, t.left.count - 1)
+    }
+
+    func testOutboxSendsOldestSessionFirst() async throws {
+        let store = try XCTUnwrap(UserDefaults(suiteName: "worty.test.order"))
+        store.removePersistentDomain(forName: "worty.test.order")
+        let box = Outbox(store: store)
+        // 판 이름의 글자 순서와 시각 순서를 어긋나게 둔다
+        for (i, s) in ["d", "a", "c", "b"].enumerated() {
+            let e = entry("w", 3, "0\(i + 1):00:00", s)
+            box.add(e.review, session: e.session)
+        }
+        let api = WortyAPI(key: "x")
+        var left: [[String]] = []
+        api.http.demo = { _, _ in
+            left.append(box.entries.map(\.session))
+            return Data(#"{"applied":1,"cards":[]}"#.utf8)
+        }
+        try await box.flush(api)
+        XCTAssertEqual(left, [["d", "a", "c", "b"], ["a", "c", "b"], ["c", "b"], ["b"]])
+    }
+
     func testOutboxKeepsUnsentAndClearsSent() async throws {
         let store = try XCTUnwrap(UserDefaults(suiteName: "worty.test"))
         store.removePersistentDomain(forName: "worty.test")

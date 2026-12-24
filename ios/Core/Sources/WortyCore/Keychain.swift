@@ -16,11 +16,13 @@ public enum Keychain {
     }
     @discardableResult
     public static func set(_ key: String, _ value: String?) -> Bool {
-        SecItemDelete(base(key) as CFDictionary)
-        guard let value else { return true }
-        var q = base(key)
-        q[kSecValueData as String] = Data(value.utf8)
-        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
+        guard let value else { SecItemDelete(base(key) as CFDictionary); return true }
+        let fields: [String: Any] = [
+            kSecValueData as String: Data(value.utf8),
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+        // 지우고 다시 넣으면 넣기가 실패했을 때 옛 값까지 잃는다
+        if SecItemUpdate(base(key) as CFDictionary, fields as CFDictionary) == errSecSuccess { return true }
+        return SecItemAdd(base(key).merging(fields) { a, _ in a } as CFDictionary, nil) == errSecSuccess
     }
 }

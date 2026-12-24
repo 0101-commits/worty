@@ -20,7 +20,8 @@ public final class WortyAPI: @unchecked Sendable {
     private let keyLock = NSLock()
     private var _key: String?
 
-    public init(http: HTTP = HTTP(base: WortyAPI.site), key: String? = nil) {
+    /// 앱키가 담긴 요청이 기기의 웹 캐시 파일에 남지 않게 저장하지 않는 연결을 쓴다
+    public init(http: HTTP = HTTP(base: WortyAPI.site, session: URLSession(configuration: .ephemeral)), key: String? = nil) {
         self.http = http
         _key = key
         http.headers = { [weak self] in self?.key.map { ["Authorization": "Bearer \($0)"] } ?? [:] }

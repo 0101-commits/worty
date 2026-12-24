@@ -4,6 +4,8 @@ import WortyCore
 struct WordsView: View {
     @Environment(Store.self) private var store
     @State private var q = ""
+    /// 지금 보이는 목록의 검색어
+    @State private var shown = ""
     @State private var items: [DeckItem] = []
     @State private var total = 0
     @State private var page = 0
@@ -53,8 +55,14 @@ struct WordsView: View {
             items = (reset ? [] : items) + r.items.filter { !have.contains($0.id) }
             total = r.total
             page = next
+            shown = query
             error = nil
-        } catch { if let m = store.explain(error) { self.error = m } }
+        } catch {
+            guard let m = store.explain(error), query == q else { return }
+            self.error = m
+            // 앞 검색어의 결과를 새 검색 결과로 보이지 않게 비운다
+            if query != shown { items = []; total = 0 }
+        }
     }
 }
 

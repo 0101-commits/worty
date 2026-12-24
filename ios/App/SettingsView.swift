@@ -31,6 +31,8 @@ struct SettingsView: View {
             }
         }
         .task {
+            // 아직 저장하지 못한 숫자를 서버의 옛 값으로 덮지 않는다
+            guard perDay == saved else { return }
             do { let n = try await store.api.settings().new_per_day; saved = n; perDay = n } catch { self.error = store.explain(error) }
         }
         // 숫자를 다 고른 뒤 한 번만 저장한다
@@ -38,9 +40,15 @@ struct SettingsView: View {
             guard let n = perDay, n != saved else { return }
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled else { return }
-            do { try await store.api.setNewPerDay(n); saved = n; error = nil } catch {
-                if let m = store.explain(error) { self.error = m; perDay = saved }
-            }
+            await save(n)
+        }
+        // 숫자를 고르자마자 다른 탭으로 가면 기다리지 않고 저장한다
+        .onDisappear { if let n = perDay, n != saved { Task { await save(n) } } }
+    }
+
+    private func save(_ n: Int) async {
+        do { try await store.api.setNewPerDay(n); saved = n; error = nil } catch {
+            if let m = store.explain(error) { self.error = m; perDay = saved }
         }
     }
 }
