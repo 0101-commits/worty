@@ -135,7 +135,7 @@ function Calendar({ days }: { days: RecordsResponse['month']['days'] }) {
   const pad = (new Date(days[0].day + 'T00:00:00Z').getUTCDay() + 6) % 7
   const lv = (c: number) => (c === 0 ? '' : c <= max * 0.25 ? 'l1' : c <= max * 0.5 ? 'l2' : c <= max * 0.75 ? 'l3' : 'l4')
   return (
-    <div className="st-cal" role="img" aria-label="이번 달 채점 기록">
+    <div className="st-cal" role="img" aria-label="이번 달 학습 기록">
       {DOW.map((x) => <span key={x} className="st-dow">{x}</span>)}
       {Array.from({ length: pad }, (_, i) => <i key={'p' + i} className="st-pad" />)}
       {days.map((x) => (

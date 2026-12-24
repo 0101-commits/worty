@@ -15,7 +15,7 @@ import './settings.css'
 
 /** 시험 통 결과를 채널별로: 「디스코드 ○ · 기기 1대 ○」 */
 function channelsText({ discord, push }: Required<Pick<TestNotificationResponse, 'discord' | 'push'>>) {
-  const d = discord.ok ? '○' : discord.error === 'no_webhook' ? '없음' : discord.error === 'off' ? '꺼 둠' : '×'
+  const d = discord.ok ? '○' : discord.error === 'no_webhook' ? '없음' : discord.error === 'off' ? '꺼짐' : '×'
   const p = push.sent ? `${push.sent}대 ○` : push.error === 'no_subscription' ? '없음' : '×'
   return `디스코드 ${d}, 기기 ${p}`
 }
@@ -118,8 +118,8 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
       <Top title="" back="/today" />
       <main className="page st-page">
         <h1 className="k-ltitle">설정</h1>
-        {/* v14 U11: 접속과 알림을 맨 위로 — 알림 받기가 꺼져 있는 것을 바로 보게 */}
-        <h3 className="k-group-title">접속과 알림</h3>
+        {/* v14 U11: 계정과 알림을 맨 위로 — 알림 받기가 꺼져 있는 것을 바로 보게 */}
+        <h3 className="k-group-title">계정과 알림</h3>
         <ul className="k-list">
           {!MOCK && <PushRow discordOn={settings.discord_on} onDiscordOff={() => onChange({ discord_on: false })} onToggle={() => setDevTick((n) => n + 1)} />}
           <NavRow label="알림 받는 기기" value={devices.data !== undefined ? `${devices.data}대` : ''} onClick={() => setSheet('devices')} />
@@ -170,7 +170,7 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
           </li>
           <li>
             <button type="button" className="k-row st-row" disabled={test.busy} aria-busy={test.busy || undefined} onClick={test.run}>
-              <span className="k-row-main">시험 알림 보내기</span>
+              <span className="k-row-main">테스트 알림 보내기</span>
               <span className="k-row-end">
                 디스코드, 기기
                 {test.busy ? <span className="k-spin" aria-hidden /> : <IconSend size={20} aria-hidden />}
@@ -181,7 +181,7 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
 
         <h3 className="k-group-title">자료</h3>
         <ul className="k-list">
-          <NavRow label="자동 점검으로 고친 카드" href="/changes" />
+          <NavRow label="자동 점검으로 수정한 카드" href="/changes" />
           {waiting > 0 && <NavRow label="그림 확인" value={<span className="num">{waiting}</span>} href="/image-review" />}
           <ValueRow label="그림 있는 단어" value={<span className="num">{counts.data ? `${num(counts.data.images)} / ${num(counts.data.total_words)}` : '…'}</span>} />
         </ul>
@@ -289,7 +289,7 @@ function PushRow({ discordOn, onDiscordOff, onToggle }: { discordOn: boolean; on
       if (next && discordOn) onDiscordOff()
       toast(next ? (discordOn ? '이 기기로 알림이 와요. 디스코드 알림은 껐어요' : '이 기기로 알림이 와요') : '이 기기 알림을 껐어요', 'positive')
     } catch (e) {
-      toast(e instanceof Error && e.message === 'denied' ? '알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요' : errorText(e), 'negative')
+      toast(e instanceof Error && e.message === 'denied' ? '알림이 차단돼 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요' : errorText(e), 'negative')
     } finally {
       setBusy(false)
     }
@@ -299,7 +299,7 @@ function PushRow({ discordOn, onDiscordOff, onToggle }: { discordOn: boolean; on
       <span className="k-row-main">
         <span>이 기기로 받기</span>
         <span className="k-row-meta">
-          {denied ? '알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요.' : on ? '이 기기로 알림이 와요' : '켜면 이 기기로 알림이 오고 디스코드 알림은 꺼져요'}
+          {denied ? '알림이 차단돼 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요.' : on ? '이 기기로 알림이 와요' : '켜면 이 기기로 알림이 오고 디스코드 알림은 꺼져요'}
         </span>
       </span>
       <Switch aria-label="이 기기로 받기" checked={Boolean(on)} disabled={on === null || busy || (denied && !on)} onCheckedChange={toggle} />

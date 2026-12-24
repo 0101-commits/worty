@@ -1,5 +1,5 @@
 // 다르게 외우기: 세 번 이상 잊은 단어를 다시 틀렸을 때 소개 카드 대신 보여 준다.
-// 조각 풀이 · 관사 이유나 세 기본형 · 헷갈리는 단어와 비교 · 기사에서 만난 새 문장. 있는 재료만 그린다. 채점하지 않는다
+// 조각 풀이 · 관사 이유나 3기본형 · 헷갈리는 단어와 비교 · 기사에서 만난 새 문장. 있는 재료만 그린다. 채점하지 않는다
 import { useEffect, useState } from 'react'
 import type { DeckItem, PoolWord } from '../../shared/api.ts'
 import { imgSrc } from '../api.ts'
@@ -50,7 +50,7 @@ export function HardIntro({ item: { word: w, card }, pool, onDone }: { item: Dec
         )}
         {why && (
           <section>
-            <h3>{w.pos === 'noun' ? '관사 규칙' : '세 기본형'}</h3>
+            <h3>{w.pos === 'noun' ? '관사 규칙' : '3기본형'}</h3>
             <p lang={w.pos === 'noun' ? undefined : 'de'}>{why}</p>
           </section>
         )}

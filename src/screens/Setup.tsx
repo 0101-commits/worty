@@ -37,7 +37,7 @@ function PhoneCard() {
   )
 }
 
-/** QR 띄우기 → 남은 시간 → 지나면 다시 띄우기. 설정 「접속과 알림」 과 같이 쓴다 */
+/** QR 띄우기 → 남은 시간 → 지나면 다시 띄우기. 설정 「계정과 알림」 과 같이 쓴다 */
 export function PairQR() {
   const toast = useToaster()
   const [pair, setPair] = useState<{ code: string; expires_at: string } | null>(null)
@@ -54,7 +54,7 @@ export function PairQR() {
     const t = setInterval(tick, 1000)
     return () => clearInterval(t)
   }, [pair])
-  if (!MOCK && !hasAppKey()) return <p className="small sub">앱키로 들어온 기기에서만 QR 코드를 띄울 수 있어요. 설정 › 접속과 알림에서 앱키를 먼저 만들거나 넣어 주세요.</p>
+  if (!MOCK && !hasAppKey()) return <p className="small sub">앱키로 로그인한 기기에서만 QR 코드를 띄울 수 있어요. 설정 › 계정과 알림에서 앱키를 먼저 만들거나 넣어 주세요.</p>
   const show = async () => {
     setBusy(true)
     try {
@@ -75,7 +75,7 @@ export function PairQR() {
     <>
       <QR text={`${location.origin}/#/today?c=${pair.code}`} />
       <p className="small center">
-        다른 기기 카메라로 찍으면 바로 들어와요. {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} 안에 한 번만 쓸 수 있어요.
+        다른 기기 카메라로 찍으면 바로 로그인돼요. {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} 안에 한 번만 쓸 수 있어요.
       </p>
     </>
   )
@@ -155,7 +155,7 @@ function failText(r: WebhookSaveResponse): string {
   if (r.status === 'secret_in_use') return '서버에 저장된 주소가 이미 쓰이고 있어요.'
   if (/^(401|403|404)\b/.test(e)) return '디스코드가 이 웹후크를 몰라요. 새로 복사해 주세요.'
   if (/^429\b/.test(e)) return '디스코드가 잠시 막았어요. 조금 뒤에 다시 해 주세요.'
-  return `시험 알림이 안 갔어요, ${(e || r.status).slice(0, 60)}`
+  return `테스트 알림이 안 갔어요, ${(e || r.status).slice(0, 60)}`
 }
 
 function WebhookForm({ onSaved }: { onSaved: () => void }) {
@@ -173,7 +173,7 @@ function WebhookForm({ onSaved }: { onSaved: () => void }) {
     try {
       const r = await api.saveWebhook(url.trim())
       if (r.ok) {
-        toast('디스코드로 시험 알림을 보냈어요', 'positive', 'mail')
+        toast('디스코드로 테스트 알림을 보냈어요', 'positive', 'mail')
         setUrl('')
         onSaved()
       } else toast(failText(r), 'negative')
@@ -207,7 +207,7 @@ function WebhookForm({ onSaved }: { onSaved: () => void }) {
         onChange={(e) => setUrl(e.target.value)}
       />
       <Button type="submit" fullWidth loading={busy} disabled={!url.trim()} leadingContent={<IconSend />}>
-        저장하고 시험 알림 보내기
+        저장하고 테스트 알림 보내기
       </Button>
     </form>
   )

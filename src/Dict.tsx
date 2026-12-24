@@ -1,7 +1,7 @@
 // 프라임 독한/한독 사전(프라임 사전 기획 B1 · B2 · B5, 2026-12-07).
 // - DictPanel: 단어 상세 아래 「사전」 칸. 기본은 접힘, 펴면 읽어 온다. 짝이 없으면 후보 + 「이 표제어로 잇기」
 // - DictEntryView: 표제어 하나(머리 = 분철점 · 강세 표시 그대로, 묶음별 번호 뜻, 전문어 꼬리표, 쓰임 틀, 사전 예문, 하위 표제어)
-// - DictResults: 단어 화면 찾기 아래 사전 결과(독일어 = 표제어 · 다른 꼴, 한국어 = 한독)
+// - DictResults: 단어 화면 찾기 아래 사전 결과(독일어 = 표제어 · 다른 형태, 한국어 = 한독)
 // 카드 뜻은 바꾸지 않는다(E2). 사전 예문은 이 칸에만(E3).
 import { useState } from 'react'
 import { api, errorText } from './api.ts'
@@ -12,7 +12,7 @@ import type { DictEntry, DictHit, Pos } from '../shared/api.ts'
 import './dict.css'
 
 const STAR = ['', '기본', '중요 기본', '고교 기본']
-const VIA: Record<string, string> = { pl: '복수', vf: '과거형', alt: '다른 꼴', var: '다른 철자' }
+const VIA: Record<string, string> = { pl: '복수', vf: '과거형', alt: '다른 형태', var: '다른 철자' }
 
 /** 강세 표시(밑줄 = 긴 강세 모음, 아래 점 = 짧은 강세 모음)를 글자 꾸밈으로. 분철점은 그대로 */
 export function DictHead({ head }: { head: string }) {

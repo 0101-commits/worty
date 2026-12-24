@@ -7,7 +7,7 @@ import { useAsync } from '../hooks.ts'
 import { navigate } from '../router.ts'
 import { Emoji, ErrorBox, Top } from '../ui.tsx'
 
-const KIND: Record<InboxItem['kind'], string> = { morning: '아침', evening: '저녁', evening_later: '저녁, 1시간 뒤', test: '시험' }
+const KIND: Record<InboxItem['kind'], string> = { morning: '아침', evening: '저녁', evening_later: '저녁, 1시간 뒤', test: '테스트' }
 
 /** 앱 주소(#/…)면 앱 안에서, 아니면 새 창으로. 받은편지함에서 연 것은 알림 열림이 아니므로 n 을 뗀다 */
 function open(link: string) {
@@ -35,10 +35,10 @@ function Item({ it }: { it: InboxItem }) {
           {KIND[it.kind]}, {it.sent_at ? fmtDate(it.sent_at) : it.day}
           {devText(it)}
         </time>
-        {/* 「안 열림」은 기기로 실제 보낸 통에만(U9) — 기기가 없던 날은 열 수도 없었다 */}
+        {/* 「안 읽음」은 기기로 실제 보낸 통에만(U9) — 기기가 없던 날은 열 수도 없었다 */}
         {it.kind !== 'test' && it.status === 'sent' && (it.opened_at || (it.push_sent ?? 0) > 0) && (
           <ContentBadge size="xsmall" variant="outlined" color={it.opened_at ? 'accent' : 'neutral'} className="opened">
-            {it.opened_at ? `열어 봄 ${fmtDate(it.opened_at).split(' ')[1]}` : '안 열림'}
+            {it.opened_at ? `읽음 ${fmtDate(it.opened_at).split(' ')[1]}` : '안 읽음'}
           </ContentBadge>
         )}
       </div>

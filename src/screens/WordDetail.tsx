@@ -150,7 +150,7 @@ function Body({ d, reload, menu, onMenuClose }: { d: WordDetailResponse; reload:
         <ul className="k-list">
           <li>
             <button type="button" className="k-row wdt-menu-row" disabled={busy} onClick={toggleSuspend}>
-              <span className="k-row-main">{d.card.suspended ? '제외 풀기' : '제외'}</span>
+              <span className="k-row-main">{d.card.suspended ? '제외 해제' : '제외'}</span>
             </button>
           </li>
           <li>

@@ -331,7 +331,7 @@ try {
         await page.getByRole('button', { name: '단어 추가' }).click()
         await page.waitForSelector('.aw-page')
         const pg = await page.locator('.aw-page').boundingBox()
-        await page.getByLabel('넣을 단어').fill('nahm')
+        await page.getByLabel('추가할 단어').fill('nahm')
         const base = await page.locator('[data-aw-base]').filter({ hasText: 'zunehmen' }).waitFor({ timeout: 3000 }).then(() => true, () => false)
         const baseText = (await page.locator('[data-aw-base]').textContent().catch(() => '')) ?? ''
         await checkA11y(page, '단어 추가')
@@ -351,8 +351,8 @@ try {
         errors = []
         await page.goto(BASE + '#/setup', { waitUntil: 'networkidle' })
         await page.getByLabel('디스코드 웹후크 주소').fill('https://discord.com/api/webhooks/123/abc-DEF')
-        await page.getByRole('button', { name: '저장하고 시험 알림 보내기' }).click()
-        const toasted = await page.getByText('디스코드로 시험 알림을 보냈어요').waitFor({ timeout: 3000 }).then(() => true, () => false)
+        await page.getByRole('button', { name: '저장하고 테스트 알림 보내기' }).click()
+        const toasted = await page.getByText('디스코드로 테스트 알림을 보냈어요').waitFor({ timeout: 3000 }).then(() => true, () => false)
         await sleep(300)
         const linked = await page.getByText('연결됨', { exact: true }).count()
         await page.getByRole('button', { name: 'QR 띄우기' }).click().catch(() => undefined) // v14 E1: QR 은 누르면 뜬다

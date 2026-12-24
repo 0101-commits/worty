@@ -45,7 +45,7 @@ export function dueText(item: DeckItem, now = new Date()): string {
   const d = dayDiff(card.due, now)
   if (d <= 0) return '오늘'
   if (d === 1) return '내일'
-  if (card.state === 2 && card.stability >= 30) return `안정 ${Math.round(card.stability)}일`
+  if (card.state === 2 && card.stability >= 30) return `기억 유지 ${Math.round(card.stability)}일`
   return `${d}일 뒤`
 }
 
