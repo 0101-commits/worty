@@ -23,6 +23,8 @@ struct SettingsView: View {
                 Section { Button("이 기기에서 나가기", role: .destructive) { leaving = true } }
                 if let error { Text(error).foregroundStyle(Theme.bad) }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
             .navigationTitle("설정")
             .confirmationDialog("나가면 앱키를 다시 넣어야 해요", isPresented: $leaving, titleVisibility: .visible) {
                 Button("나가기", role: .destructive) { store.signOut() }
