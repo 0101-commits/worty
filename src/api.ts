@@ -95,15 +95,19 @@ export function normalizeAppKey(raw: string): string | null {
 /** 이 기기가 앱키로 들어와 있나(아니면 예전 32자 관리 열쇠) */
 export const hasAppKey = () => APPKEY_RE.test(getToken())
 
-/** 주소의 ?k=… 또는 #/today?k=… 를 저장하고 주소에서 지운다 */
-export function takeTokenFromUrl() {
+/** 주소의 ?k=… 또는 #/today?k=… 를 읽고 주소에서 지운다(바탕화면 바로가기 scripts/make-shortcut.mjs).
+ *  앱키 꼴만 받는다. 이 기기에 다른 앱키가 있으면 저장하지 않고 askKey 로 돌려줘 화면이 먼저 묻는다 */
+export function takeTokenFromUrl(): { joinCode: string | null; askKey: string | null } {
   const search = new URLSearchParams(location.search)
   const [hashPath, hashQuery = ''] = location.hash.replace(/^#/, '').split('?')
   const hq = new URLSearchParams(hashQuery)
   const k = search.get('k') ?? hq.get('k')
   const c = search.get('c') ?? hq.get('c')
-  if (!k && !c) return null
-  if (k) setToken(k)
+  if (!k && !c) return { joinCode: null, askKey: null }
+  const key = k ? normalizeAppKey(k) : null
+  const old = getToken()
+  const askKey = key && old && normalizeAppKey(old) !== key ? key : null
+  if (key && !askKey) setToken(key)
   search.delete('k')
   hq.delete('k')
   search.delete('c')
@@ -111,7 +115,7 @@ export function takeTokenFromUrl() {
   const s = search.toString()
   const h = hashPath ? '#' + hashPath + (hq.toString() ? '?' + hq.toString() : '') : ''
   history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + h)
-  return c
+  return { joinCode: c, askKey }
 }
 
 /** QR 한 번용 번호 → 앱키를 받아 저장(v14 E1). 번호가 지났으면 ApiError(404 code_expired) */

@@ -50,5 +50,10 @@ jobs:
         if: always()
         with:
           name: level-audit
-          path: out/level-audit/
+          # 공개 저장소라 누구나 받는다 — 내 학습 기록 칸은 스크립트(publicRow)가 빼고, 아는 파일만 올린다
+          path: |
+            out/level-audit/words.json
+            out/level-audit/summary.json
+            out/level-audit/ai-cache.jsonl
+          retention-days: 14
           if-no-files-found: warn

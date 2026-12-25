@@ -8,4 +8,5 @@
 # 외부 스크립트 차단(CSP) — 적지 않은 바깥 주소는 막힌다(2026-12-23부터). 새 주소를 쓰면 여기에도 더한다. 급히 풀려면 -Report-Only 를 붙인다.
 /*
   X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
   Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self'

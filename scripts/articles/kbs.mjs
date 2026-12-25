@@ -11,19 +11,29 @@ const unent = (s) =>
     .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
+/** KBS WORLD 기사 주소인가(피드에 다른 사이트 링크가 섞여도 받으러 가지 않게) */
+function isKbsUrl(s) {
+  try {
+    const u = new URL(s);
+    return u.protocol === 'https:' && u.host === 'world.kbs.co.kr';
+  } catch {
+    return false;
+  }
+}
+
 /** RSS → [{ ext_id, url, title, category, published_at(ISO), desc }] */
 export function parseKbsRss(xml) {
   const out = [];
   for (const m of String(xml ?? '').matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/g)) {
     const get = (tag) => unent((m[1].match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`)) ?? [])[1] ?? '').trim();
-    const url = get('link');
-    const id = url.match(/Seq_Code=(\d+)/)?.[1];
+    const link = get('link').replace(/^http:/, 'https:');
+    const id = link.match(/Seq_Code=(\d+)/)?.[1];
     const title = get('title');
-    if (!id || !title) continue;
+    if (!id || !title || !isKbsUrl(link)) continue;
     const raw = get('description').replace(/<br\s*\/?>/gi, ' ');
     const cat = raw.match(/^\s*\[([^\]]+)\]/)?.[1]?.trim() ?? null;
     const t = Date.parse(get('pubDate'));
-    out.push({ ext_id: id, url: url.replace(/^http:/, 'https:'), title, category: cat, published_at: Number.isFinite(t) ? new Date(t).toISOString() : null, desc: raw.replace(/^\s*\[[^\]]+\]\s*:?\s*/, '').trim() });
+    out.push({ ext_id: id, url: link, title, category: cat, published_at: Number.isFinite(t) ? new Date(t).toISOString() : null, desc: raw.replace(/^\s*\[[^\]]+\]\s*:?\s*/, '').trim() });
   }
   return out;
 }

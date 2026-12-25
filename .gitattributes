@@ -1,0 +1,2 @@
+# 윈도 서버(daily · kaggle-draw)가 줄바꿈을 CRLF 로 바꿔 받으면 셸 스크립트(특히 source 하는 git-auth.sh)가 깨진다
+*.sh text eol=lf

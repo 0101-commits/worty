@@ -4,10 +4,11 @@
 // 넣지는 않는다: 채운 값은 입력칸에 들어가고, 사용자가 고친 뒤 저장(/api/requests)한다. 열쇠는 헤더로(URL 에 넣으면 오류 문구에 찍힌다).
 // 시험: tests/v4-fill.test.mjs
 import type { Env } from './env.ts';
-import { HttpError, bad } from './http.ts';
+import { HttpError, bad, readJson } from './http.ts';
 import { REQ_TEXT } from '../shared/request.ts';
 import type { FillInfoResponse, FillResponse, Lang, Level } from '../shared/api.ts';
 import { langOf } from './stats.ts';
+import { studyDay } from './time.ts';
 
 interface Ctx {
   req: Request;
@@ -109,16 +110,32 @@ export async function askFill(text: string, lang: Lang, key: string | undefined)
   return out;
 }
 
+/** 하루(학습일) AI 채우기 상한. 앱에서 부르는 두 길(✦ 채우기, 영어 단어 바로 넣기)이 같이 쓴다 — 매일 작업의 AI 몫을 남긴다 */
+export const FILL_DAY_MAX = 100;
+const FILL_KEY = 'fill_day'; // settings 한 줄 'YYYY-MM-DD 횟수'(날이 바뀌면 1 부터)
+
+/** 오늘 횟수를 하나 올리고(한 문장이라 겹쳐 불러도 맞게 셈) 상한을 넘었으면 429 ai_busy, 아니면 Gemini 에 묻는다 */
+export async function askFillCounted(db: D1Database, text: string, lang: Lang, key: string | undefined): Promise<FillResponse> {
+  if (!key) throw new HttpError(503, 'no_key');
+  const day = studyDay();
+  const row = await db
+    .prepare(
+      `INSERT INTO settings(key, value) VALUES ('${FILL_KEY}', ?) ON CONFLICT(key) DO UPDATE SET value =
+         CASE WHEN substr(settings.value, 1, 10) = substr(excluded.value, 1, 10)
+           THEN substr(settings.value, 1, 11) || CAST(CAST(substr(settings.value, 12) AS INTEGER) + 1 AS TEXT) ELSE excluded.value END
+       RETURNING value`,
+    )
+    .bind(`${day} 1`)
+    .first<{ value: string }>();
+  if (!(Number(row?.value.slice(11)) <= FILL_DAY_MAX)) throw new HttpError(429, 'ai_busy');
+  return askFill(text, lang, key);
+}
+
 async function postFill({ req, env, url }: Ctx): Promise<Response> {
-  let body: { text?: unknown };
-  try {
-    body = (await req.json()) as { text?: unknown };
-  } catch {
-    throw bad('invalid_json');
-  }
+  const body = await readJson<{ text?: unknown }>(req);
   const text = typeof body?.text === 'string' ? body.text.trim().replace(/…/g, '...') : '';
   if (!REQ_TEXT.test(text)) throw bad('text must be one word or phrase');
-  return Response.json((await askFill(text, langOf(url), env.GEMINI_API_KEY)) satisfies FillResponse);
+  return Response.json((await askFillCounted(env.DB, text, langOf(url), env.GEMINI_API_KEY)) satisfies FillResponse);
 }
 
 export const FILL_ROUTES: Array<[string, RegExp, (c: Ctx) => Promise<Response>]> = [

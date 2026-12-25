@@ -18,6 +18,12 @@ test('parseKbsRss · prefilter', () => {
   assert.deepEqual(prefilter(items, [{ ext_id: '109823' }]), []);
 });
 
+test('parseKbsRss: KBS WORLD 가 아닌 주소는 기사로 받지 않는다', () => {
+  const item = (link) => `<item><title>T</title><link>${link}</link><description>[Politik] : x</description></item>`;
+  const links = ['https://other.example/?Seq_Code=1', 'https://world.kbs.co.kr.other.example/?Seq_Code=2', 'https://world.kbs.co.kr:8443/?Seq_Code=3', 'ftp://world.kbs.co.kr/?Seq_Code=4', 'Seq_Code=5', 'http://world.kbs.co.kr/x?lang=g&amp;Seq_Code=6'];
+  assert.deepEqual(parseKbsRss(links.map(item).join('')).map((x) => x.url), ['https://world.kbs.co.kr/x?lang=g&Seq_Code=6']);
+});
+
 test('extractBody · splitSentences · wordCount', () => {
   const html = `<div class="body_txt fr-view">
     Die Behörden haben eine Prüfung eingeleitet. <br />\n<br />\nDie Kommission lud am Montag (2. November) Vertreter ein. Besprochen wurden z.B. Maßnahmen. <br />\n<br />\n

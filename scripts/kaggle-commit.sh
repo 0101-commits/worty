@@ -4,6 +4,8 @@
 # push 가 밀리면(다른 쪽이 먼저 올림) 최신 main 을 받아 처음부터 다시 — 최대 5번.
 set -u
 export MSYS_NO_PATHCONV=1
+# 이 단계가 받은 GH_TOKEN 으로만 push 한다(checkout 은 자격을 남기지 않음)
+. "$(dirname "$0")/git-auth.sh"
 git config user.name 'github-actions[bot]'
 git config user.email '41898283+github-actions[bot]@users.noreply.github.com'
 [ -f .data/kaggle-ops.json ] || { echo '변경 목록 없음 — 할 일 없음'; exit 0; }

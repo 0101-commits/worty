@@ -13,7 +13,7 @@ const KIND: Record<InboxItem['kind'], string> = { morning: '아침', evening: '�
 function open(link: string) {
   const u = new URL(link, location.href)
   if (u.origin === location.origin && u.hash.startsWith('#/')) navigate(u.hash.slice(1).replace(/([?&])n=\d+&?/, '$1').replace(/[?&]$/, ''))
-  else window.open(u.href, '_blank', 'noopener')
+  else if (u.protocol === 'https:') window.open(u.href, '_blank', 'noopener')
 }
 
 /** v14 N1: 푸시 서비스가 받아 간 기기 수(0015 전 알림은 모름) */
