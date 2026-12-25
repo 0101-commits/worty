@@ -345,3 +345,15 @@ ALTER TABLE dict_form ENABLE ROW LEVEL SECURITY;
 
 -- 0020 단어 ↔ 사전 짝(프라임 사전 기획 A3). NULL = 짝 없음(품사 다름 · 못 찾음)
 ALTER TABLE words ADD COLUMN IF NOT EXISTS dict_id BIGINT;
+
+-- 공개 API 역할(anon · authenticated)의 worty 스키마 권한을 거둔다 — RLS 를 빠뜨린 표가 생겨도 REST 로 못 읽게 한 겹 더.
+-- 같은 프로젝트의 다른 앱(public)은 건드리지 않게 스키마 이름을 못 박는다. 역할이나 스키마가 없는 DB(시험용 PGlite)에서는 아무것도 안 한다.
+DO $$
+DECLARE r TEXT;
+BEGIN
+  IF to_regnamespace('worty') IS NULL THEN RETURN; END IF;
+  FOR r IN SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated') LOOP
+    EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA worty FROM %I', r);
+    EXECUTE format('REVOKE USAGE ON SCHEMA worty FROM %I', r);
+  END LOOP;
+END $$;

@@ -18,6 +18,18 @@ export function memo<T>(owner: object, key: string, ttlMs: number, fn: () => Pro
   return p;
 }
 
+/** memo 와 같되 끝난 값만 기억한다 — 부른 쪽이 도중에 끊으면 안 끝난 약속이 ttl 내내 남을 수 있는 공개 길용 */
+export async function memoDone<T>(owner: object, key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+  owner = ownerOf(owner);
+  const hit = stores.get(owner)?.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.v as T;
+  const v = await fn();
+  let m = stores.get(owner);
+  if (!m) stores.set(owner, (m = new Map()));
+  m.set(key, { at: Date.now(), v });
+  return v;
+}
+
 /** 쓰기(채점·단어 추가·고치기) 뒤에 세기 기억을 비운다(같은 아이솔레이트 안에서만 닿는다 — 나머지는 TTL) */
 export function clearMemo(owner: object): void {
   stores.delete(ownerOf(owner));

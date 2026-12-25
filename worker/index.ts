@@ -1,7 +1,7 @@
 // Worty Worker: 정적 자산(dist) 앞에서 /api/* 와 /img/* 만 받는다 + cron 두 개.
 import { ARTICLE_ROUTES } from './articles.ts';
 import { STUDY_ROUTES } from './study.ts';
-import { FILL_ROUTES, askFill } from './fill.ts';
+import { FILL_ROUTES, askFillCounted } from './fill.ts';
 import type { Env } from './env.ts';
 import type {
   AdminWordsRequest,
@@ -29,11 +29,11 @@ import { DAY_START_H, addDays, studyDay, studyDayStartUtc } from './time.ts';
 import { summarize } from './discord.ts';
 import type { Payload } from './discord.ts';
 import { LATER_MS, WEBHOOK_KEY, WEBHOOK_RE, laterAllowed, sendTest, webhookUrl } from './notify.ts';
-import { MAX_SUBS, readSubs, subId, writeSubs } from './push.ts';
-import { HttpError, bad } from './http.ts';
+import { MAX_SUBS, liveSubs, pushUrl, subId, writeSubs } from './push.ts';
+import { BULK_MAX, HttpError, PUBLIC_MAX, bad, readJson } from './http.ts';
 import { appKeyState, createPair, joinPair, roleOf, rotateKey } from './appkey.ts';
 import type { Role } from './appkey.ts';
-import { memo, clearMemo } from './memo.ts';
+import { memo, memoDone, clearMemo } from './memo.ts';
 import { dictClear, dictEntries, dictForWord, dictKo, dictLink, dictLinkWord, dictSearch, dictStatus, dictTable, dictUpsert } from './dict.ts';
 import { meterDb, isBulkPath, overBudget, recordReads } from './budget.ts';
 import { drawSteps } from './draw-steps.ts';
@@ -49,13 +49,6 @@ import {
 
 const json = (data: unknown, status = 200) => Response.json(data, { status });
 
-async function readJson<T>(req: Request): Promise<T> {
-  try {
-    return (await req.json()) as T;
-  } catch {
-    throw bad('invalid_json');
-  }
-}
 const intParam = (v: string | null, def: number) => {
   const n = Number.parseInt(v ?? '', 10);
   return Number.isFinite(n) ? n : def;
@@ -464,7 +457,7 @@ const openedNotification: Handler = async ({ env, params: [id] }) => {
  * 그날(학습일) 저녁 통이고, 미룬 통이 아직 없고, 1시간 뒤가 23:30 KST 이전일 때만 받는다.
  */
 const notifyLater: Handler = async ({ req, env }) => {
-  const b = await readJson<{ id?: unknown; key?: unknown }>(req);
+  const b = await readJson<{ id?: unknown; key?: unknown }>(req, PUBLIC_MAX);
   if (!Number.isInteger(b?.id) || typeof b?.key !== 'string') throw bad('bad_request');
   const row = await env.DB.prepare('SELECT kind, day, status, action_key FROM notifications WHERE id = ?')
     .bind(b.id)
@@ -580,16 +573,6 @@ const putWebhook: Handler = async ({ req, env }) => {
 // 구독 열쇠 길이: p256dh = P-256 공개점 65바이트 → 87자, auth = 16바이트 → 22자(base64url)
 const P256DH = /^[\w-]{87}=?$/;
 const AUTH = /^[\w-]{22}(==)?$/;
-/** 브라우저가 실제로 쓰는 푸시 서비스만 받는다 — 아무 주소나 받으면 Worker 가 남의 서버로 요청을 보내게 된다 */
-const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
-const pushUrl = (s: string) => {
-  try {
-    const u = new URL(s);
-    return u.protocol === 'https:' && !u.port && !u.username && !u.password && PUSH_HOSTS.test(u.hostname);
-  } catch {
-    return false;
-  }
-};
 
 const pushKey: Handler = async ({ env }) => json({ publicKey: env.VAPID_PUBLIC_KEY });
 
@@ -600,7 +583,7 @@ const pushSubscribe: Handler = async ({ req, env, url }) => {
   const { p256dh, auth } = b?.keys ?? {};
   if (typeof endpoint !== 'string' || endpoint.length > 1000 || !pushUrl(endpoint)) throw bad('bad_endpoint');
   if (typeof p256dh !== 'string' || typeof auth !== 'string' || !P256DH.test(p256dh) || !AUTH.test(auth)) throw bad('bad_keys');
-  const all = await readSubs(env);
+  const all = await liveSubs(env);
   const prev = all.find((s) => s.endpoint === endpoint);
   const subs = all.filter((s) => s.endpoint !== endpoint);
   // v14 N1: 기기 이름(화면이 보냄) · 등록한 주소 · 마지막으로 받아 간 때(같은 기기를 다시 올려도 이어 둠)
@@ -613,11 +596,11 @@ const pushSubscribe: Handler = async ({ req, env, url }) => {
 
 /** v14 N1: 알림 받는 기기 목록(주소 자체는 안 돌려줌 — id = 주소 해시 앞 16자, 화면이 제 주소로 같은 값을 만들어 「이 기기」를 찾는다) */
 const pushDevices: Handler = async ({ env }) => {
-  const subs = await readSubs(env);
+  const subs = await liveSubs(env);
   return json({ items: await Promise.all(subs.map(async (s) => ({ id: await subId(s.endpoint), label: s.label ?? null, origin: s.origin ?? null, added: s.added, seen: s.seen ?? null, last_ok: s.last_ok ?? null, last_err: s.last_err ?? null }))) });
 };
 const deletePushDevice: Handler = async ({ env, params }) => {
-  const subs = await readSubs(env);
+  const subs = await liveSubs(env);
   const ids = await Promise.all(subs.map((s) => subId(s.endpoint)));
   const kept = subs.filter((_, i) => ids[i] !== params[0]);
   if (kept.length === subs.length) throw new HttpError(404, 'not_found');
@@ -649,24 +632,38 @@ const knownWord: Handler = async ({ env, params: [id] }) => {
 /** 열쇠 없이 보는 카드 한 장: 그림 있는 쉬운 낱말 300개 중 날마다 하나. 단어장 내용(배운 것 · 기록)은 안 실린다 */
 const preview: Handler = async ({ env }) => {
   const off = Math.floor(Date.now() / 86_400_000) % 300;
-  const w = await env.DB.prepare(
-    "SELECT id, lemma, gender, pos, gloss_ko FROM words WHERE lang = 'de' AND image_status = 'ok' AND gloss_ko IS NOT NULL AND gloss_ko <> '' ORDER BY seq LIMIT 1 OFFSET ?",
-  )
-    .bind(off)
-    .first<{ id: string; lemma: string; gender: string | null; pos: string; gloss_ko: string }>();
+  // 누구나 부르는 길이라 한 시간에 한 번만 DB 를 읽는다(결과는 하루에 한 번 바뀐다)
+  const w = await memoDone(env.DB, `preview|${off}`, 3_600_000, () =>
+    env.DB.prepare(
+      "SELECT id, lemma, gender, pos, gloss_ko FROM words WHERE lang = 'de' AND image_status = 'ok' AND gloss_ko IS NOT NULL AND gloss_ko <> '' ORDER BY seq LIMIT 1 OFFSET ?",
+    )
+      .bind(off)
+      .first<{ id: string; lemma: string; gender: string | null; pos: string; gloss_ko: string }>(),
+  );
   return Response.json(w ? { ...w, image: `/img/${w.id}.webp` } : null, { headers: { 'cache-control': 'public, max-age=3600' } });
 };
 
 // ---------- 앱키(worker/appkey.ts, v14 E1) ----------
 const getAppKey: Handler = async ({ env, role }) => json(await appKeyState(env, role ?? null));
-const postAppKey: Handler = async ({ env, role }) => json(await rotateKey(env, role ?? null));
+/** 새 앱키 = 옛 앱키로 이어 둔 것도 끊는다: 알림 받는 기기는 liveSubs 가 시각으로 거르고, 앱에서 넣은 디스코드 주소는 여기서 지운다 */
+const postAppKey: Handler = async ({ env, role }) => {
+  const made = await rotateKey(env, role ?? null);
+  // 새 앱키는 이 응답에만 실리므로 지우기가 실패해도 응답은 준다(같은 KV 키 쓰기는 1초에 한 번이라 한 번 더 해 본다)
+  await env.IMG.delete(WEBHOOK_KEY)
+    .catch(async () => {
+      await new Promise((ok) => setTimeout(ok, 1100));
+      await env.IMG.delete(WEBHOOK_KEY);
+    })
+    .catch((e) => console.error('webhook clear', String(e)));
+  return json(made);
+};
 const postPair: Handler = async ({ req, env, role }) => json(await createPair(req, env, role ?? null));
-const postJoin: Handler = async ({ req, env }) => json(await joinPair(env, (await readJson<{ code?: unknown }>(req))?.code));
+const postJoin: Handler = async ({ req, env }) => json(await joinPair(env, (await readJson<{ code?: unknown }>(req, PUBLIC_MAX))?.code));
 
 const pushUnsubscribe: Handler = async ({ req, env }) => {
   const b = await readJson<{ endpoint?: unknown }>(req);
   if (typeof b?.endpoint !== 'string') throw bad('bad_endpoint');
-  const subs = await readSubs(env);
+  const subs = await liveSubs(env);
   const kept = subs.filter((s) => s.endpoint !== b.endpoint);
   if (kept.length !== subs.length) await writeSubs(env, kept);
   return json({ ok: true, count: kept.length });
@@ -680,13 +677,13 @@ const adminImages: Handler = async ({ env }) => json(await imageWords(env.DB));
 const adminWordsExport: Handler = async ({ env }) => json(await wordsExport(env.DB));
 const adminExamples: Handler = async ({ env, url }) => json(await exampleWords(env.DB, langOf(url)));
 const adminInsert: Handler = async ({ req, env }) => {
-  const out = await insertWords(env.DB, (await readJson<{ items?: Array<Record<string, unknown>> }>(req))?.items);
+  const out = await insertWords(env.DB, (await readJson<{ items?: Array<Record<string, unknown>> }>(req, BULK_MAX))?.items);
   clearMemo(env.DB);
   return json(out);
 };
 /** 단어 칸 고치기 + 고침 기록(scripts/words/review.mjs) · 글 채우기(daily.mjs) */
 const adminWords: Handler = async ({ req, env }) => {
-  const out = await patchWords(env.DB, (await readJson<AdminWordsRequest>(req))?.items);
+  const out = await patchWords(env.DB, (await readJson<AdminWordsRequest>(req, BULK_MAX))?.items);
   clearMemo(env.DB);
   return json(out);
 };
@@ -707,7 +704,7 @@ const dictLinkOne: Handler = async ({ req, env, params: [id] }) =>
   json(await dictLinkWord(env.DB, id, (await readJson<{ dict_id?: unknown }>(req))?.dict_id ?? null));
 // ---------- 사전 표 싣기(worker/dict.ts · scripts/dict/load.mjs) — 응답은 수만 ----------
 const adminDictPut: Handler = async ({ req, env, params: [t] }) =>
-  json(await dictUpsert(env.DB, dictTable(t), (await readJson<{ rows?: unknown }>(req))?.rows));
+  json(await dictUpsert(env.DB, dictTable(t), (await readJson<{ rows?: unknown }>(req, BULK_MAX))?.rows));
 const adminDictClear: Handler = async ({ env, params: [t] }) => json(await dictClear(env.DB, dictTable(t)));
 const adminDictStatus: Handler = async ({ env }) => json(await dictStatus(env.DB));
 const adminDictLink: Handler = async ({ req, env }) => {
@@ -739,7 +736,7 @@ const postRequest: Handler = async ({ req, env, url }) => {
   const body = await readJson<Record<string, unknown>>(req);
   if (langOf(url) !== 'en') return json(await addRequest(env.DB, body));
   const key = env.GEMINI_API_KEY;
-  const out = await addEnglish(env.DB, body, key ? (t) => askFill(t, 'en', key) : null);
+  const out = await addEnglish(env.DB, body, key ? (t) => askFillCounted(env.DB, t, 'en', key) : null);
   clearMemo(env.DB);
   return json(out);
 };
@@ -1064,16 +1061,24 @@ const app = {
   },
 };
 
+/** Worker 가 직접 내는 응답의 머리글: 내용 종류 짐작 금지, 저장 규칙을 따로 안 적은 API 응답은 저장 금지(공개 미리 보기 · 그림은 제 규칙) */
+function sealed(req: Request, res: Response): Response {
+  const h = new Headers(res.headers);
+  h.set('x-content-type-options', 'nosniff');
+  if (!h.has('cache-control') && new URL(req.url).pathname.startsWith('/api/')) h.set('cache-control', 'no-store');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
 export default {
   // DB_BACKEND=pg 이면 요청마다 env.DB 를 Postgres 어댑터로 바꿔 끼운다(worker/db.ts). d1 이면 그대로
   // DB 연결이 안 되면(Hyperdrive 연결 실패 등) 예외가 밖으로 새어 클라우드플레어 HTML 500 이 나갔다(v14 W1 · 간헐 500 추정 원인).
   // JSON 503 db_connect 로 돌려 화면 · 작업 스크립트가 다시 시도하게 한다
   fetch: async (req, env, ctx) => {
     try {
-      return await withDb(env, ctx, (e, c) => app.fetch(req, e, c));
+      return sealed(req, await withDb(env, ctx, (e, c) => app.fetch(req, e, c)));
     } catch (e) {
       console.error('db_connect', e);
-      return Response.json({ error: 'db_connect' }, { status: 503, headers: { 'retry-after': '2' } });
+      return sealed(req, Response.json({ error: 'db_connect' }, { status: 503, headers: { 'retry-after': '2' } }));
     }
   },
 } satisfies ExportedHandler<Env>;

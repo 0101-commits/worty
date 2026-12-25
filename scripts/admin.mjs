@@ -61,7 +61,7 @@ async function sendNotify(type, title, desc) {
   const url = process.env.DISCORD_WEBHOOK_URL;
   if (!url) return false;
   try {
-    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: `**${title}**\n${desc}`.slice(0, 1900) }) });
+    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: `**${title}**\n${desc}`.slice(0, 1900), allowed_mentions: { parse: [] } }) });
     return res.ok;
   } catch {
     return false;

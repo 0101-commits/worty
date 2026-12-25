@@ -5,6 +5,10 @@
 set -u
 export MSYS_NO_PATHCONV=1
 state="${1:-complete}"
+# 저장소 쓰기 토큰은 되올릴 때만 넘긴다
+gh="${GH_TOKEN:-}"
+unset GH_TOKEN
+commit() { GH_TOKEN="$gh" bash scripts/kaggle-commit.sh "$1"; }
 mkdir -p kaggle/result
 kaggle kernels output "${KAGGLE_USERNAME}/worty-draw" -p kaggle/result || true
 ls -R kaggle/result | head -80
@@ -12,9 +16,9 @@ echo "---- 커널 로그 끝 ----"
 for f in kaggle/result/*.log; do [ -f "$f" ] && tail -c 7000 "$f"; done
 drop() {
   echo "::error::$1 — 맡김 목록 비움"
-  node scripts/kaggle.mjs drop && bash scripts/kaggle-commit.sh '맡김 목록 비움(거두기 실패)'
+  node scripts/kaggle.mjs drop && commit '맡김 목록 비움(거두기 실패)'
   exit 1
 }
 [ "$state" = complete ] || drop '커널 실패'
 node scripts/kaggle.mjs collect kaggle/result || drop '거두기 실패'
-bash scripts/kaggle-commit.sh '장부 갱신'
+commit '장부 갱신'

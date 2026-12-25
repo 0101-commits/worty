@@ -15,6 +15,7 @@ export async function resolve(spec, ctx, next) {
 crypto.subtle.timingSafeEqual ??= (a, b) => Buffer.from(a).equals(Buffer.from(b));
 const { default: worker } = await import('../worker/index.ts');
 const { normalizeKey, KEY_RE, clearKeyCache } = await import('../worker/appkey.ts');
+const { pushAll } = await import('../worker/push.ts');
 
 const SCHEMA = readFileSync(new URL('../scripts/db/schema.pg.sql', import.meta.url), 'utf8');
 async function pgDb() {
@@ -137,6 +138,70 @@ for (const [name, make] of [['d1', async () => fakeD1()], ['pg', pgDb]]) {
     assert.equal(inbox.status, 200);
   });
 
+  test(`${name}: 앱키를 새로 만들면 전에 이어 둔 알림 기기 · 디스코드 주소도 끊긴다`, async () => {
+    clearKeyCache();
+    const env = mkEnv(await make());
+    const sub = (id) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${id}`, keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) }, label: id });
+    const old = (await call(env, 'POST', '/api/appkey')).body.key;
+    await new Promise((ok) => setTimeout(ok, 5));
+    assert.equal((await call(env, 'POST', '/api/push/subscribe', { token: old, body: sub('old') })).status, 200);
+    await env.IMG.put('_webhook', 'https://discord.com/api/webhooks/1/abc');
+    const labels = async (token) => (await call(env, 'GET', '/api/push/devices', { token })).body.items.map((d) => d.label);
+    assert.deepEqual(await labels(old), ['old'], '앱키를 만든 뒤 올린 기기는 그대로');
+    const before = env.IMG.m.get('_push');
+    await new Promise((ok) => setTimeout(ok, 5));
+    const key = (await call(env, 'POST', '/api/appkey', { token: old })).body.key;
+    assert.match(key, KEY_RE);
+    assert.deepEqual(await labels(key), []);
+    assert.deepEqual((await call(env, 'GET', '/api/webhook', { token: key })).body, { set: false, source: null });
+    // 보내기도 안 한다
+    const real = globalThis.fetch;
+    const sent = [];
+    globalThis.fetch = async (u) => (sent.push(String(u)), new Response('', { status: 201 }));
+    try {
+      const vapid = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+      const raw = new Uint8Array(await crypto.subtle.exportKey('raw', vapid.publicKey));
+      const r = await pushAll({ ...env, VAPID_SUBJECT: 'mailto:a@b.c', VAPID_PUBLIC_KEY: Buffer.from(raw).toString('base64url'), VAPID_PRIVATE_KEY: (await crypto.subtle.exportKey('jwk', vapid.privateKey)).d }, { title: 't', body: 'b', image: null, url: 'u', tag: 'test' });
+      assert.equal(r.error, 'no_subscription');
+      assert.deepEqual(sent, []);
+    } finally {
+      globalThis.fetch = real;
+    }
+    // KV 가 잠깐 옛 목록을 돌려줘도 새 기기를 올릴 때 옛 기기가 되살아나지 않는다
+    env.IMG.m.set('_push', before);
+    assert.equal((await call(env, 'POST', '/api/push/subscribe', { token: key, body: sub('new') })).body.count, 1);
+    assert.deepEqual(await labels(key), ['new']);
+  });
+
+  test(`${name}: 공개 길의 큰 본문은 다 읽지 않고 413`, async () => {
+    const env = mkEnv(await make());
+    for (const path of ['/api/join', '/api/notify/later']) {
+      assert.equal((await call(env, 'POST', path, { token: '', body: { code: 'x'.repeat(3000) } })).status, 413, path);
+      // 길이 표시가 없는 요청도 상한에서 멈춘다
+      let pulled = 0;
+      const body = new ReadableStream({ pull: (c) => (++pulled > 1000 ? c.close() : c.enqueue(new Uint8Array(1024))) });
+      const res = await worker.fetch(new Request(`https://x.test${path}`, { method: 'POST', body, duplex: 'half' }), env, { waitUntil() {} });
+      assert.equal(res.status, 413, path);
+      assert.ok(pulled < 10, `${path} ${pulled}`);
+    }
+    assert.equal((await call(env, 'POST', '/api/join', { token: '', body: { code: 'short' } })).status, 400);
+    const res = await worker.fetch(new Request('https://x.test/api/join', { method: 'POST' }), env, { waitUntil() {} });
+    assert.equal(res.status, 400, '빈 본문');
+  });
+
+  test(`${name}: 공개 미리 보기는 한 시간에 한 번만 DB 를 읽는다`, async () => {
+    const db = await make();
+    await db.prepare("INSERT INTO words(id, lemma, pos, gender, level, level_src, gloss_ko, gloss_status, seq, image_status) SELECT 'w' || n, 'Haus' || n, 'noun', 'das', 'B1', 'goethe', '집', 'generated', n, 'ok' FROM (WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 300) SELECT n FROM c) t").run();
+    let n = 0;
+    const counted = new Proxy(db, { get: (t, p) => (p === 'prepare' ? (sql) => (/FROM words/.test(sql) && n++, t.prepare(sql)) : typeof t[p] === 'function' ? t[p].bind(t) : t[p]) });
+    const env = mkEnv(counted);
+    const a = await call(env, 'GET', '/api/preview', { token: '' });
+    const b = await call(env, 'GET', '/api/preview', { token: '' });
+    assert.match(a.body.lemma, /^Haus/);
+    assert.deepEqual(b.body, a.body);
+    assert.equal(n, 1);
+  });
+
   test(`${name}: 공개 미리 보기는 열쇠 없이 · 단어 없으면 null`, async () => {
     const env = mkEnv(await make());
     const r = await call(env, 'GET', '/api/preview', { token: '' });
@@ -144,6 +209,21 @@ for (const [name, make] of [['d1', async () => fakeD1()], ['pg', pgDb]]) {
     assert.equal(r.body, null);
   });
 }
+
+test('응답 머리글: API 는 저장 금지 · 내용 종류 짐작 금지, 공개 미리 보기와 그림은 제 저장 규칙', async () => {
+  const env = mkEnv(fakeD1());
+  await env.IMG.put('w0001.webp', 'x');
+  const head = async (path, token) => {
+    const res = await worker.fetch(new Request('https://x.test' + path, { headers: token ? { authorization: `Bearer ${token}` } : {} }), env, { waitUntil() {} });
+    return [res.status, res.headers.get('cache-control'), res.headers.get('x-content-type-options')];
+  };
+  const T = env.API_TOKEN;
+  // 다른 파일의 처리기(trip · stats · fill)까지 모두
+  for (const p of ['/api/settings', '/api/today', '/api/trip', '/api/words/counts', '/api/fill', '/api/stats']) assert.deepEqual(await head(p, T), [200, 'no-store', 'nosniff'], p);
+  assert.deepEqual(await head('/api/settings'), [401, 'no-store', 'nosniff']);
+  assert.deepEqual(await head('/api/preview'), [200, 'public, max-age=3600', 'nosniff']);
+  assert.deepEqual(await head('/img/w0001.webp'), [200, 'public, max-age=86400', 'nosniff']);
+});
 
 test('DB 연결이 안 되면 HTML 500 대신 JSON 503 db_connect', async () => {
   const env = { ...mkEnv(fakeD1()), DB_BACKEND: 'pg', HYPERDRIVE: undefined };

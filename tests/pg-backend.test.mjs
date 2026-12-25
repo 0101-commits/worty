@@ -230,3 +230,24 @@ test('d1-to-pg: 덤프 → PGlite 행 수 · 시퀀스(지운 번호 다시 안 
   const { rows: w } = await pg.query('SELECT seq FROM words', [], { parsers: PARSERS });
   assert.equal(w[0].seq, 7999999999);
 });
+
+test('스키마: 모든 표에 RLS 가 켜져 있고, 공개 API 역할의 권한은 worty 스키마에서만 거둔다', async () => {
+  const names = (re) => [...SCHEMA.matchAll(re)].map((m) => m[1]).sort();
+  const made = names(/^CREATE TABLE IF NOT EXISTS (\w+)/gm);
+  assert.ok(made.length >= 21);
+  assert.equal(made.length, [...SCHEMA.matchAll(/^\s*CREATE TABLE/gim)].length, '표 만들기는 모두 같은 꼴로 적는다');
+  assert.deepEqual(names(/^ALTER TABLE (\w+) ENABLE ROW LEVEL SECURITY;/gm), made);
+  // Supabase 처럼 역할이 있는 DB: worty 권한은 거두고 다른 앱의 public 은 그대로
+  const pg = new PGlite();
+  await pg.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA worty; GRANT USAGE ON SCHEMA worty TO anon, authenticated;
+    CREATE TABLE public.other(id INT); GRANT SELECT ON public.other TO anon; SET search_path TO worty;`);
+  await pg.exec(SCHEMA);
+  await pg.exec('GRANT ALL ON ALL TABLES IN SCHEMA worty TO anon, authenticated');
+  await pg.exec(SCHEMA); // 몇 번 돌려도 안전
+  const can = async (sql) => (await pg.query(`SELECT ${sql} AS x`)).rows[0].x;
+  for (const r of ['anon', 'authenticated']) {
+    assert.equal(await can(`has_schema_privilege('${r}', 'worty', 'USAGE')`), false, r);
+    for (const t of made) assert.equal(await can(`has_table_privilege('${r}', 'worty.${t}', 'SELECT, INSERT, UPDATE, DELETE')`), false, `${r} ${t}`);
+  }
+  assert.equal(await can("has_table_privilege('anon', 'public.other', 'SELECT')"), true);
+});
