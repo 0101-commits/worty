@@ -19,9 +19,9 @@
   .td-hero .pics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
   /* 그림책 */
-  .page.st-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(12, max-content) 1fr; column-gap: 64px; }
-  .page.st-page > * { grid-column: 2; }
-  .page.st-page > .st-book { grid-column: 1; grid-row: 1 / -1; align-self: start; }
+  .page.st-page:has(> .st-book) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(12, max-content) 1fr; column-gap: 64px; }
+  .page.st-page:has(> .st-book) > * { grid-column: 2; }
+  .page.st-page:has(> .st-book) > .st-book { grid-column: 1; grid-row: 1 / -1; align-self: start; }
 
   /* 공부: 가운데 큰 카드, 오른쪽에 오늘 그림 */
   .ss-side { display: block; position: fixed; top: 132px; right: max(24px, calc(50vw - 540px)); width: 240px; max-height: calc(100dvh - 160px); overflow: auto; }
@@ -32,6 +32,6 @@
   .split > :last-child { position: sticky; top: 64px; max-height: calc(100dvh - 64px); overflow: auto; }
 
   /* 한 쪽짜리 화면은 읽기 좋은 폭 */
-  .app > :not(.tabbar):not(.split):has(> .page:not(.td):not(.st-page):not(.ss-page)) { max-width: 640px; margin-inline: auto; }
+  .app > :not(.tabbar):not(.split):has(> .page:not(.td):not(:has(> .st-book)):not(.ss-page)) { max-width: 640px; margin-inline: auto; }
   .ss-page.page { max-width: 560px; margin-inline: auto; }
 }
