@@ -8,7 +8,7 @@ import { useToaster } from './ui.tsx'
 const KINDS: Array<[ReportKind, string]> = [
   ['meaning', '뜻'],
   ['example', '예문'],
-  ['gender', '관사·복수'],
+  ['gender', '관사, 복수'],
   ['level', '레벨'],
   ['image', '그림'],
   ['other', '기타'],

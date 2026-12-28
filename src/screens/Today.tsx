@@ -50,7 +50,7 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
           <div className="empty">
             <h2>영어 단어가 아직 없어요</h2>
             <p>직접 추가한 단어만 공부해요</p>
-            <Button size="large" onClick={() => navigate('/words?add=1')}>
+            <Button size="large" onClick={() => navigate('/words?open=1')}>
               단어 넣기
             </Button>
           </div>
@@ -305,7 +305,7 @@ const ENTRIES: Entry[] = [
   { key: 'meaning', desc: '독일어 → 뜻, 뜻 → 독일어', mode: 'meaning' }, // 보일 때 tl()
   { key: 'write', desc: MODES.write.desc, mode: 'write' },
   { key: 'listen', desc: MODES.listen.desc, mode: 'listen' },
-  { key: 'artikel', desc: 'der · die · das 1분' },
+  { key: 'artikel', desc: 'der, die, das 1분' },
   { key: 'swipe', desc: '배운 카드를 넘기며 뜻 확인' },
 ]
 const SCOPES: Array<[string, string]> = [

@@ -87,7 +87,7 @@ function Play({ g, d, onAgain }: { g: Key; d: Round; onAgain: () => void }) {
       <section className="ss-end">
         <Emoji name={wrong.length <= 1 ? 'party' : 'study'} size={104} />
         <h1>
-          {d.items.length}개 가운데 {right}개 맞힘
+          {d.items.length}개 가운데 {right}개 맞혔어요
         </h1>
         {wrong.length > 0 && (
           <div className="pgloss">

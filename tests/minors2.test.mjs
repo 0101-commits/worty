@@ -27,7 +27,7 @@ test('단어 넣기: 붙여 쓴 줄임말(z.B.·d.h.·u.a.)은 되고 주소 꼴
 });
 
 test('모르는 오류 코드는 상태 번호와 같이 보인다(원인 짚기)', () => {
-  assert.equal(serverErrorText(400, 'bad_review'), '서버 오류 400 · bad_review');
+  assert.equal(serverErrorText(400, 'bad_review'), '서버 오류 400, bad_review');
   assert.equal(serverErrorText(409, 'changed_since'), '그 뒤에 카드가 또 바뀌어서 되돌릴 수 없어요.');
   assert.equal(serverErrorText(502), '서버 오류 502');
 });

@@ -53,7 +53,7 @@ export function DictEntryView({ e }: { e: DictEntry }) {
       .filter(Boolean)
       .join(', '),
     e.decl,
-    e.aux ? `완료 ${e.aux.split(',').map((a) => (a === 's' ? 'sein' : 'haben')).join(' · ')}` : '',
+    e.aux ? `완료 ${e.aux.split(',').map((a) => (a === 's' ? 'sein' : 'haben')).join(', ')}` : '',
     e.strong ? '강변화' : '',
   ].filter(Boolean)
   let lastGrp = -1
@@ -133,7 +133,7 @@ function HitRow({ h, onLink, busy }: { h: DictHit; onLink?: (h: DictHit) => void
         </span>
         <small>
           {[posName(h.pos), h.via ? `${VIA[h.via] ?? h.via}로 찾음` : '', h.sub ? '하위' : ''].filter(Boolean).join(', ')}
-          {h.gloss ? ` · ${h.gloss}` : ''}
+          {h.gloss ? `, ${h.gloss}` : ''}
         </small>
       </a>
       {onLink && (
@@ -210,7 +210,7 @@ export function DictResults({ q }: { q: string }) {
             {k.head}
             {k.hanja ? ` ${k.hanja}` : ''}
           </span>
-          <small lang="de">{k.lines.join(' · ')}</small>
+          <small lang="de">{k.lines.join(', ')}</small>
         </a>
       ))}
     </section>

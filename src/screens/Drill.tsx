@@ -40,7 +40,7 @@ export default function Drill() {
   const r = useAsync(() => load(route.query), [key, round])
   return (
     <>
-      <Top title={r.data ? `${MODE_NAME.swipe} · ${r.data.title}` : MODE_NAME.swipe} back="/today" extra={<StudySettings where="card" />} />
+      <Top title={r.data ? `${MODE_NAME.swipe}, ${r.data.title}` : MODE_NAME.swipe} back="/today" extra={<StudySettings where="card" />} />
       <main className="page ss-page ss-flip">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
@@ -114,7 +114,7 @@ function Run({ items, onAgain }: { items: DeckItem[]; onAgain: () => void }) {
       <section className="ss-end">
         <Emoji name="party" size={104} />
         <h1>{T.sessionMore}</h1>
-        <p className="ss-ox" aria-label={`${cards}장 · ${T.srX} ${again}`}>
+        <p className="ss-ox" aria-label={`${cards}장, ${T.srX} ${again}`}>
           <span className="o">
             <b className="num">{cards}</b>장
           </span>

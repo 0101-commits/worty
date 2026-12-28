@@ -169,8 +169,9 @@ export function Postcards({ t }: { t: TripResponse }) {
   // 독일 여덟 도시를 먼저 보이고, 하이델베르크에 닿으면 다음 노선 네 도시도. 두 바퀴째부터는 새 줄로 이어진다
   const lap = Math.floor(t.stop / 12) * 12
   const show = Math.max(8, t.stop % 12 >= 7 ? 12 : 8)
-  const slots = Array.from({ length: lap + show }, (_, i) => i)
   const at = new Map(t.arrivals.map((a) => [a.stop, a.day]))
+  // 다 칠한 쪽만 보인다(빈 칸을 늘어놓지 않는다)
+  const slots = Array.from({ length: lap + show }, (_, i) => i).filter((i) => at.has(i))
   return (
     <>
       <ul className="tr-cards">

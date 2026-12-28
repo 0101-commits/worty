@@ -61,8 +61,8 @@ export const T = {
   check: '확인',
   o: '알아요',
   x: '다시',
-  srO: '맞힘',
-  srX: '틀림',
+  srO: '알아요',
+  srX: '다시',
   sessionMore: '연습 끝',
   sessionLeft: (n: number) => `넘긴 ${n}장은 오늘 카드에 남아 있어요`,
   record: '여행',
@@ -97,8 +97,8 @@ export const T = {
   reportFail: (why: string) => `보내지 못했어요, ${why}`,
 
   // 퀴즈
-  verdictO: 'O',
-  verdictX: 'X 정답',
+  verdictO: '맞아요',
+  verdictX: '정답은',
   pickedTag: '고른 답',
   wrongTag: 'X',
   exampleForm: '예문 속 활용형',

@@ -225,7 +225,7 @@ function WordSheet({ a, pick, toast, onDeck, say }: { a: Art; pick: Pick; toast:
         {done ?? '오늘 공부에 넣기'}
       </Button>
       <Button fullWidth size="large" variant="outlined" color="primary" onClick={() => navigate(`/word/${id}`)}>
-        단어장에 있음 · {learned ? '배운 단어' : '아직 안 배움'} — <span lang="de">{hyphenate(lemma)}</span> 보기
+        단어장에 있음, {learned ? '배운 단어' : '아직 안 배움'} — <span lang="de">{hyphenate(lemma)}</span> 보기
       </Button>
     </>
   )
@@ -235,7 +235,7 @@ function WordSheet({ a, pick, toast, onDeck, say }: { a: Art; pick: Pick; toast:
       {g ? (
         <>
           <p className="art-mean">{g.gloss_ko}</p>
-          <p className="rd-sub">본문 속 활용형 <b lang="de">{g.form}</b> · {g.level}</p>
+          <p className="rd-sub">본문 속 활용형 <b lang="de">{g.form}</b>, {g.level}</p>
         </>
       ) : found.loading ? (
         <Skeleton height={28} width="60%" />
@@ -243,7 +243,7 @@ function WordSheet({ a, pick, toast, onDeck, say }: { a: Art; pick: Pick; toast:
         <>
           <p className="art-mean">{hit.gloss_ko ?? '뜻 준비 중'}</p>
           <p className="rd-sub">
-            본문 속 활용형 <b lang="de">{pick.form}</b> → 기본형 <b lang="de">{hit.gender ? `${hit.gender} ` : ''}{hyphenate(hit.lemma)}</b> · {hit.level}
+            본문 속 활용형 <b lang="de">{pick.form}</b> → 기본형 <b lang="de">{hit.gender ? `${hit.gender} ` : ''}{hyphenate(hit.lemma)}</b>, {hit.level}
           </p>
         </>
       ) : (
@@ -263,11 +263,11 @@ function WordSheet({ a, pick, toast, onDeck, say }: { a: Art; pick: Pick; toast:
               run(async () => {
                 const r = await articleApi.addWord(a.id, g.lemma)
                 onDeck(g.lemma, { id: r.id, level: g.level, learned: false })
-                return r.created ? '단어장에 추가했어요 · 오늘 새 단어 맨 앞' : STUDY_MSG[r.mode]
+                return r.created ? '단어장에 추가했어요, 오늘 새 단어 맨 앞' : STUDY_MSG[r.mode]
               })
             }
           >
-            {done ?? '+ 단어장 · 오늘 공부'}
+            {done ?? '+ 단어장과 오늘 공부'}
           </Button>
         )
       ) : hit ? (
@@ -281,7 +281,7 @@ function WordSheet({ a, pick, toast, onDeck, say }: { a: Art; pick: Pick; toast:
           onClick={() =>
             run(async () => {
               const r = await api.addRequest(pick.form, a.url)
-              return r.duplicate ? '이미 추가를 요청했어요' : '추가를 요청했어요 · 내일 아침 들어와요'
+              return r.duplicate ? '이미 추가를 요청했어요' : '추가를 요청했어요, 내일 아침 들어와요'
             })
           }
         >
@@ -313,7 +313,7 @@ function Expressions({ a, toast, onSaved, onNext }: { a: Art; toast: ReturnType<
     try {
       await articleApi.saveExprs(a.id, items)
       onSaved([...new Set([...a.saved, ...items.map((x) => x.base)])])
-      toast(`표현 ${items.length}개 저장 · 내일부터 복습`, 'positive')
+      toast(`표현 ${items.length}개 저장, 내일부터 복습`, 'positive')
       onNext()
     } catch (e) {
       toast(errorText(e), 'negative')
@@ -332,7 +332,7 @@ function Expressions({ a, toast, onSaved, onNext }: { a: Art; toast: ReturnType<
             <li key={e.base}>
               <button type="button" className={on ? 'on' : ''} disabled={saved} aria-pressed={on} onClick={() => toggle(e.base)}>
                 <b lang="de">{e.base}</b>
-                <span>{e.meaning_ko}{saved ? ' · 저장됨' : ''}</span>
+                <span>{e.meaning_ko}{saved ? ', 저장됨' : ''}</span>
                 <small lang="de">{l.sentences[e.s]?.de}</small>
               </button>
             </li>
@@ -357,7 +357,7 @@ function QuizStep({ a, onDone }: { a: Art; onDone: (score: number) => void }) {
     return (
       <section className="art-step art-end">
         <h2>오늘의 기사 끝</h2>
-        <p className="art-ox"><b>O {score}</b> · X {q.length - score}</p>
+        <p className="art-ox"><b>{score}개 맞혔어요</b>, 다시 볼 문제 {q.length - score}개</p>
         <Button fullWidth size="large" onClick={() => navigate('/read')}>읽기로</Button>
         <Button fullWidth size="large" variant="outlined" color="primary" onClick={() => navigate('/expressions')}>저장한 표현</Button>
       </section>
@@ -406,7 +406,7 @@ function QuizStep({ a, onDone }: { a: Art; onDone: (score: number) => void }) {
       </div>
       {picked !== null ? (
         <>
-          <p className={picked === answer ? 'art-fb ok' : 'art-fb bad'}>{picked === answer ? 'O' : `X 정답 ${options[answer]}`}</p>
+          <p className={picked === answer ? 'art-fb ok' : 'art-fb bad'}>{picked === answer ? '맞아요' : `정답은 ${options[answer]}`}</p>
           <Button fullWidth size="large" onClick={next}>{k === q.length - 1 ? '끝' : '다음'}</Button>
         </>
       ) : null}

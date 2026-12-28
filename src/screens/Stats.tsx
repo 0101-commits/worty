@@ -174,7 +174,7 @@ function Calendar({ days }: { days: RecordsResponse['month']['days'] }) {
       {DOW.map((x) => <span key={x} className="st-dow">{x}</span>)}
       {Array.from({ length: pad }, (_, i) => <i key={'p' + i} className="st-pad" />)}
       {days.map((x) => (
-        <i key={x.day} className={lv(x.count)} title={`${fmtDay(x.day)} · ${x.count}장`}>{Number(x.day.slice(8))}</i>
+        <i key={x.day} className={lv(x.count)} title={`${fmtDay(x.day)}, ${x.count}장`}>{Number(x.day.slice(8))}</i>
       ))}
     </div>
   )

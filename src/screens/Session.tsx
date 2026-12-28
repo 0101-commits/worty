@@ -17,7 +17,7 @@ import { CardFace, SwipeDeck } from '../SwipeDeck.tsx'
 import { T } from '../text.ts'
 import { ErrorBox, Lemma, useToaster } from '../ui.tsx'
 import { ArtikelView, ChoiceView, MatchView, WriteView, type AnswerMeta } from './Quiz.tsx'
-import { Scene, TripEnd, lastSeen } from '../trip.tsx'
+import { TripEnd } from '../trip.tsx'
 import { HardIntro } from './HardIntro.tsx'
 import './session.css'
 
@@ -96,10 +96,8 @@ export default function Session() {
 }
 
 function SessionHead({ value, count, pos, onUndo, onMenu, settings }: { value: number; count: string; pos?: number; onUndo?: () => void; onMenu?: () => void; settings?: 'card' | 'quiz' }) {
-  const [at] = useState(lastSeen)
   return (
     <header className="ss-head">
-      <Scene stop={at.stop + 1} near={at.near} band />
       <IconButton aria-label={T.sessionClose} onClick={() => navigate('/today')}>
         <IconClose />
       </IconButton>

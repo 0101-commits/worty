@@ -234,7 +234,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word' 
                       <Lemma word={it.word} />
                       {!prefs.hideMeaning && <span className="wd-weak-m">{it.word.gloss_ko}</span>}
                     </span>
-                    <b className="wd-weak-x num">X {it.card.lapses}</b>
+                    <b className="wd-weak-x num">다시 {it.card.lapses}</b>
                   </a>
                 </li>
               ))}
