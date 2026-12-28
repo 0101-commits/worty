@@ -161,6 +161,8 @@ function Plan({ d, trip, onSettings, onChanged }: { d: TodayResponse; trip: Trip
   const [busy, setBusy] = useState(false)
   const [all, setAll] = useState(false)
   const left = d.due.length + d.fresh.length
+  // 그림 있는 단어가 하나도 없으면(지금의 영어처럼) 「그림」 대신 「단어」
+  const hasPics = [...d.due, ...d.fresh].some((x) => x.word.image)
   const { total, done, extra, extra_max } = d.plan
   const reviewOnly = d.settings.review_only_day === d.date
   const away = d.settings.vacation_until && d.settings.vacation_until >= d.date ? d.settings.vacation_until : ''
@@ -210,13 +212,15 @@ function Plan({ d, trip, onSettings, onChanged }: { d: TodayResponse; trip: Trip
     return (
       <>
         <section className="td-hero" aria-label={T.plan}>
-          <h2 className="td-hero-t">{d.due.length > 0 ? `그림 ${d.due.length}장이 바랬어요` : `새 그림 ${d.fresh.length}장이 기다려요`}</h2>
+          <h2 className="td-hero-t">{d.due.length > 0
+              ? hasPics ? `그림 ${d.due.length}장이 바랬어요` : `단어 ${d.due.length}개가 바랬어요`
+              : hasPics ? `새 그림 ${d.fresh.length}장이 기다려요` : `새 단어 ${d.fresh.length}개가 기다려요`}</h2>
           <p className="td-sub">
-            {d.due.length > 0 ? '다시 보면 색이 돌아와요. ' : ''}약 {minutesFor(left, d.sec_per_card)}분
+            {d.due.length > 0 ? (hasPics ? '다시 보면 색이 돌아와요. ' : '다시 보면 기억이 돌아와요. ') : ''}약 {minutesFor(left, d.sec_per_card)}분
           </p>
           <p className="td-sub">{[done > 0 && `${done}장 마침`, ...steps].filter(Boolean).join(', ')}</p>
           {awayNote}
-          <Pics items={[...d.due, ...d.fresh]} label="오늘 그림" due={new Set(d.due.map((x) => x.word.id))} />
+          <Pics items={[...d.due, ...d.fresh]} label={hasPics ? '오늘 그림' : '오늘 단어'} due={new Set(d.due.map((x) => x.word.id))} />
         </section>
         <div className="td-acts">
           <Button fullWidth size="large" onClick={() => navigate('/session')}>
