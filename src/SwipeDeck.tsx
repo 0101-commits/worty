@@ -1,6 +1,7 @@
 // 카드 화면(기획 v11 5절): 그림(4:3, 잘리지 않게) · 단어 · 예문 · 큰 버튼 X / O(뒤집은 뒤).
 // 밀어서 채점: ← X(다시) · → O(좋음). 세션의 「카드 뒤집기」 단계와 넘겨 보기(Drill)가 같이 쓴다.
 // 구조는 21st.dev swipe-deck(ddoemonn, MIT)를 참고해 다시 썼다(Tailwind 없음).
+import { boardFade } from './fade.ts'
 import { speak } from './tts.ts'
 import type { Lang } from '../shared/api.ts'
 import { IconSpeaker } from './k/icons.tsx'
@@ -15,7 +16,7 @@ import { T } from './text.ts'
 import { imgSrc } from './api.ts'
 import { article } from './format.ts'
 import { modalOpen } from './screens/Quiz.tsx'
-import { Emoji, Example, posText } from './ui.tsx'
+import { Lemma, Example, posText } from './ui.tsx'
 import './screens/session.css'
 import { GramLine } from './Gram.tsx'
 import { usePrefs } from './studyPrefs.ts'
@@ -147,10 +148,11 @@ export function PartsLine({ parts, className = 'fc-parts' }: { parts: WordPart[]
 }
 
 /** 그림 칸(4:3, object-fit contain — 두 칸 그림도 잘리지 않게). 못 받으면 onBroken 으로 알려 글 카드로 바꾼다 */
-export function CardPicture({ word, onBroken }: { word: Word; onBroken: () => void }) {
+export function CardPicture({ word, onBroken, fade }: { word: Word; onBroken: () => void; fade?: 'front' | 'paint' }) {
   return (
     <div className="fc-pic">
-      <img src={imgSrc(word.id)} alt="" loading="lazy" draggable={false} onError={onBroken} />
+      <img className={fade === 'front' ? 'front-fade' : undefined} src={imgSrc(word.id)} alt="" loading="lazy" draggable={false} onError={onBroken} />
+      {fade === 'paint' && <img className="paint-off" src={imgSrc(word.id)} alt="" aria-hidden draggable={false} />}
     </div>
   )
 }
@@ -204,11 +206,10 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
   return (
     <>
       {pic ? (
-        <CardPicture word={word} onBroken={() => setBroken(true)} />
+        <CardPicture word={word} onBroken={() => setBroken(true)} fade={back ? 'paint' : boardFade(card, { due: Date.parse(card.due) <= Date.now() }) ? 'front' : undefined} />
       ) : (
-        <div className="fc-pic fc-pic-none" aria-hidden="true">
-          {/* 그림 없는 낱말은 보르티가 그림 자리에 */}
-          <Emoji name={back ? 'happy' : 'think'} size={132} />
+        <div className="fc-pic fc-pic-none">
+          <Lemma word={word} className={'fc-bigword g-' + (word.gender ?? '')} />
         </div>
       )}
       <div className={'fc-body' + (tight >= 1 ? ' t1' : '') + (tight >= 2 ? ' t2' : '') + (tight >= 3 ? ' t3' : '')}>
@@ -359,10 +360,9 @@ function TopCard(props: {
         if (r) return commit(r === 1 ? OX_RATING.x : OX_RATING.o)
         animate(x, 0, { duration: SWIPE.SNAP_MS / 1000, ease: 'easeOut' })
       }}
-      role="button"
-      tabIndex={0}
-      aria-label={`${article(item.word) ? article(item.word) + ' ' : ''}${item.word.lemma}, ${back ? '앞면 보기' : T.showBack}`}
     >
+      {/* 카드 안에 「듣기」 버튼이 있어 카드 자체는 버튼으로 두지 않는다. 누름은 카드가 받고, 이 버튼은 키보드와 화면 읽기용 */}
+      <button type="button" className="fc-hit" aria-label={`${article(item.word) ? article(item.word) + ' ' : ''}${item.word.lemma}, ${back ? '앞면 보기' : T.showBack}`} onClick={(e) => e.detail === 0 && onFlip()} />
       <Stamps x={x} />
       <CardFace item={item} back={back} />
     </motion.div>

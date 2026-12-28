@@ -1,0 +1,31 @@
+.pics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pics a { display: block; border-radius: 12px; min-height: 44px; }
+.pic { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; mix-blend-mode: multiply; }
+.pic.new { filter: var(--fade-new); }
+.pic.f2 { filter: var(--fade-2); }
+.pic.f1 { filter: var(--fade-1); }
+/* 글자 칸은 바래지 않는다(대비 유지) */
+.pic-word { display: grid; place-content: center; text-align: center; padding: 4px; font-size: 15px; font-weight: 800; line-height: 1.3; overflow: hidden; }
+.g-der .art { color: var(--der); } .g-die .art { color: var(--die); } .g-das .art { color: var(--das); }
+/* 카드 뒷면: 회색 층이 걷히며 색이 번진다(opacity 만) */
+.fc-pic { position: relative; }
+.fc-pic img.paint-off { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: grayscale(1) contrast(.4) brightness(1.5); background: var(--bg); animation: paint .4s ease-out forwards; }
+@keyframes paint { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+.fc-pic img.front-fade { filter: var(--fade-new); }
+.fc-bigword { font-size: 34px; font-weight: 800; text-align: center; padding: 0 16px; line-height: 1.25; }
+.fc-pic-none { display: grid; place-items: center; }
+.ss-end .pics { width: 100%; }
+.tr-end:not(.tr-arr) .tr-end-pic { display: none; }
+.ss-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+.pics a { color: var(--ink); text-decoration: none; }
+/* 그림 없는 단어: 그림 칸과 같은 높이. 음절 자리에서만 끊고 세 줄을 넘으면 줄임표(온 글은 aria-label) */
+.pic-word { box-sizing: border-box; padding: 4px 2px; font-size: 13px; }
+.pic-word .lemma { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; max-width: 100%; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.pic-word .lemma[lang="en"] { overflow-wrap: break-word; }
+.pic-word .lemma > .art::after { content: '\A'; white-space: pre; }
+.pics li { min-width: 0; }
+
+.fc-pic-none ~ .fc-body .fc-word { display: none; }
+/* 오늘 칠한 것과 남은 것이 섞인 판: 남은 단어는 옅은 글자(--ink2, 대비 4.5 이상) */
+.pics.mixed .pic-word.dim, .pics.mixed .pic-word.dim * { color: var(--ink2); font-weight: 500; }
+.pics-blank { aspect-ratio: 1; border-radius: 12px; background: var(--g5); }

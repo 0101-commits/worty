@@ -1,4 +1,4 @@
-// 서버 오류 코드({error}) → 화면 문구. 모르는 코드는 상태 번호만(영어 코드를 그대로 보이지 않게)
+// 서버 오류 코드({error}) → 화면 문구. 모르는 코드는 우리말 문장을 먼저 쓰고 번호와 코드는 괄호로 뒤에
 const TEXT: Record<string, string> = {
   changed_since: '그 뒤에 카드가 또 바뀌어서 되돌릴 수 없어요.',
   not_revertible: '되돌릴 수 없는 항목이에요.',
@@ -11,6 +11,6 @@ const TEXT: Record<string, string> = {
 }
 
 export function serverErrorText(status: number, code?: string): string {
-  // 모르는 코드는 상태 번호와 같이 — 폰에서 원인을 짚을 수 있게
-  return (code && TEXT[code]) || (code ? `서버 오류 ${status} · ${code}` : `서버 오류 ${status}`)
+  // 번호와 코드는 폰에서 원인을 짚으려고 남긴다. 덩어리 자리(ErrorText)는 괄호를 아랫줄로 내리고 토스트는 그대로 한 줄
+  return (code && TEXT[code]) || `서버에 문제가 생겼어요. 잠시 뒤에 다시 해 주세요. (오류 ${status}${code ? `, ${code}` : ''})`
 }

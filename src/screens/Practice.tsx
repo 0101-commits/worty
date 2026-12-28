@@ -143,7 +143,7 @@ function Round(props: { mode: PracticeMode; items: DeckItem[]; pool: PoolWord[];
     return (
       <section className="ss-end practice-done">
         <Emoji name={wrong.length ? 'study' : 'happy'} size={104} />
-        <p className="ss-ox" data-testid="practice-result" aria-label={`${T.srO} ${right} · ${T.srX} ${results.length - right}`}>
+        <p className="ss-ox" data-testid="practice-result" aria-label={`${T.srO} ${right}, ${T.srX} ${results.length - right}`}>
           <span className="o">
             {T.o} <b className="num">{right}</b>
           </span>

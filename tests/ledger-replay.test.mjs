@@ -159,7 +159,7 @@ test('daily.mjs 는 장부를 ledger.mjs 함수로만 고친다(직접 쓰면 �
   const src = readFileSync('scripts/daily.mjs', 'utf8')
   assert.match(src, /startJournal\(loadLedger\(LEDGER_FILE\)\)/)
   // recovered 는 이번 실행 표시일 뿐 저장하지 않는 칸(saveLedger 가 뺀다)
-  const code = src.split('\n').map((line) => line.replace(/\/\/.*$|\/\*.*?\*\//g, '')).filter((line) => !/ledger\.recovered/.test(line))
+  const code = src.split(/\r?\n/).map((line) => line.replace(/\/\/.*$|\/\*.*?\*\//g, '')).filter((line) => !/ledger\.recovered/.test(line))
   const direct = code.filter((line) => /(delete\s+ledger\.|ledger\.\w+(\[[^\]]*\]|\.\w+)\s*(=[^=]|\+\+|--|\+=|-=)|ledger\.\w+\s*\?\?=)/.test(line))
   assert.deepEqual(direct, [])
 })

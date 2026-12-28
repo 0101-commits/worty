@@ -1,5 +1,5 @@
 // 화면 게이트: 목업 자료(VITE_MOCK=1)로 빌드 → vite preview → 모든 경로를 390·1280, light·dark 로 연다.
-// 검사: 가로 넘침 0 · 화면보다 넓은 요소 0 · 콘솔 오류 0 · body 바탕 연회색 #F3F6F6(다크 선호에서도) · 세션 카드 오른쪽 밀기 1번에 진행 수 증가 · 세션 끝까지.
+// 검사: 가로 넘침 0 · 화면보다 넓은 요소 0 · 콘솔 오류 0 · body 바탕 흰색 #FFFFFF(다크 선호에서도) · 세션 카드 오른쪽 밀기 1번에 진행 수 증가 · 세션 끝까지.
 // 사용: npm run gate   (Playwright 는 economic-site 에 설치된 것을 빌려 쓴다)
 // 여러 작업 폴더(worktree)에서 같이 돌리면 GATE_PORT=4174 처럼 포트를 나눈다(같은 포트면 남의 미리보기를 검사하게 된다)
 import { spawn, spawnSync } from 'node:child_process'
@@ -254,7 +254,7 @@ try {
         const problems = []
         if (m.sw > m.cw) problems.push(`가로 넘침 ${m.sw}>${m.cw}`)
         if (m.wide.length) problems.push('넓은 요소 ' + m.wide.join(' | '))
-        if (m.bg !== 'rgb(243, 246, 246)') problems.push('body 바탕 ' + m.bg) // M1: 연회색 바탕(#F3F6F6), 다크 선호에서도 같은 밝은 바탕
+        if (m.bg !== 'rgb(255, 255, 255)') problems.push('body 바탕 ' + m.bg) // M1: 연회색 바탕(#FFFFFF), 다크 선호에서도 같은 밝은 바탕
         if (errors.length) problems.push('콘솔 오류 ' + errors.join(' | '))
         if (m.smallInputs.length) problems.push('16px 미만 입력칸 ' + m.smallInputs.join(' | '))
         if (m.brokenEmoji.length) problems.push('안 그려진 이모티콘 ' + m.brokenEmoji.join(' | '))
@@ -489,9 +489,9 @@ try {
         checkFrames(frames, '세션 카드 틀 390x844', table)
         await sleep(300)
         const done = await page.getByText('오늘 카드 끝').count()
-        const oxLine = await page.locator('.ss-cards').count() // 판 4 과제 19: 맞힘, 틀림, 본 단어 수 카드
-        const more = await page.getByRole('button', { name: '+10개' }).count()
-        const rec = await page.getByRole('link', { name: /여행/ }).count()
+        const oxLine = await page.locator('.ss-result').count() // 새 디자인: 「알아요 n, 다시 n, 본 단어 n개」 한 줄(큰 숫자 상자 없음)
+        const more = await page.getByRole('button', { name: '배운 단어 10개 더' }).count()
+        const rec = await page.getByRole('link', { name: /그림책/ }).count()
         const dsw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         await page.screenshot({ path: join(SHOTS, 'session-done-390.png'), fullPage: true })
         const need = ['flip', 'meaning', 'cloze', 'artikel']
@@ -501,7 +501,7 @@ try {
 
         // +10개: 배운 단어로 퀴즈만(뒤집기 · 관사 없음) → 「연습 끝」
         errors = []
-        await page.getByRole('button', { name: '+10개' }).click()
+        await page.getByRole('button', { name: '배운 단어 10개 더' }).click()
         await page.waitForSelector('main[data-step]')
         const moreSeen = new Set()
         for (let i = 0; i < 80 && !(await page.getByText('연습 끝').count()); i++) {
@@ -517,7 +517,7 @@ try {
         // 오늘 → 연습 › 바텀시트 → 빈칸 → 시작 → 퀴즈 … → 결과
         errors = []
         await page.goto(BASE + '#/today', { waitUntil: 'networkidle' })
-        await page.getByRole('button', { name: /^연습/ }).click()
+        await page.getByRole('button', { name: /^골라서 연습/ }).click()
         await sleep(300)
         const pSheet = await page.locator('[aria-modal="true"]').count()
         const modes = await page.locator('[aria-modal="true"] .td-mode b').allTextContents()
@@ -618,6 +618,50 @@ try {
     await page.screenshot({ path: join(SHOTS, 'session-frame-664.png') })
     checkFrames(frames, '세션 카드 틀 그림, 큰 글씨 390x664', table)
     if (errors.length) fail('세션 카드 틀 390x664: 콘솔 오류 ' + errors.join(' | '))
+    await ctx.close()
+  }
+
+  // 12-28 중간에 돌아온 오늘 판: 카드 5장 칠하고 X → 마친 수만큼 색칠한 그림이 앞에, 겹침 없음, 새로고침해도 같음
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' })
+    await ctx.addInitScript(() => localStorage.setItem('worty.mock.keep', '1'))
+    const page = await ctx.newPage()
+    const errors = []
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+    page.on('pageerror', (e) => errors.push(String(e)))
+    await page.goto(BASE + '#/session', { waitUntil: 'networkidle' })
+    for (let i = 0, cards = 0; i < 60 && cards < 5; i++) {
+      const next = page.getByRole('button', { name: '다음', exact: true })
+      const flip = page.getByRole('button', { name: '뜻 보기', exact: true })
+      if (await next.count()) await next.click()
+      else if (await flip.count()) {
+        await flip.click()
+        await page.locator('.ss-bar').getByRole('button', { name: '알아요', exact: true }).click()
+        cards++
+      } else {
+        const c = page.locator('main button:not(.q-hint):not(.listen-btn):not([disabled])')
+        const k = await c.count()
+        if (k) await c.nth(i % k).click()
+      }
+      await sleep(600)
+    }
+    await page.getByRole('button', { name: '오늘 화면으로' }).click()
+    const board = async (when) => {
+      await page.waitForSelector('.td-hero .pics a[aria-label$="오늘 색칠함"]', { timeout: 8000 }).catch(() => undefined)
+      const r = await page.evaluate(() => {
+        const a = [...document.querySelectorAll('.td-hero .pics a')]
+        const painted = a.map((x) => x.getAttribute('aria-label').endsWith('오늘 색칠함'))
+        const k = painted.filter(Boolean).length
+        const done = Number(/(\d+)장 마침/.exec(document.querySelector('.td-hero').textContent)?.[1])
+        return { n: k, done, front: painted.slice(0, k).every(Boolean), dup: a.length - new Set(a.map((x) => x.getAttribute('href'))).size, blank: document.querySelectorAll('.pics-blank').length }
+      })
+      if (r.n < 3 || r.n !== r.done || !r.front || r.dup || r.blank) fail(`중간에 돌아온 오늘 판(${when}): ` + JSON.stringify(r))
+    }
+    await board('X 뒤')
+    await page.screenshot({ path: join(SHOTS, 'today-midway.png') })
+    await page.reload({ waitUntil: 'networkidle' })
+    await board('새로고침 뒤')
+    if (errors.length) fail('중간에 돌아온 오늘 판: 콘솔 오류 ' + errors.join(' | '))
     await ctx.close()
   }
 

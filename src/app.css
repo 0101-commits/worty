@@ -342,6 +342,11 @@ code {
   padding: 32px 8px;
   color: var(--ink2);
 }
+.err-code {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink2);
+}
 .empty img:not(.emoji) {
   width: 200px;
   height: 150px;
@@ -585,6 +590,7 @@ code {
   display: grid;
   gap: 4px;
 }
+.inbox .opened { justify-self: start; }
 .inbox .tt {
   display: flex;
   align-items: center;
@@ -1124,3 +1130,5 @@ summary {
 /* 글자 크게(카드, 문제) */
 .big-text .fc-mean, .big-text .pde, .big-text .pline, .big-text .fc-ex { font-size: 1.15em; }
 .big-text .wd-w, .big-text .wd-m { font-size: 1.1em; }
+
+.textbtn { min-height: 44px; min-width: 44px; }

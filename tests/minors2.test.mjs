@@ -27,9 +27,9 @@ test('단어 넣기: 붙여 쓴 줄임말(z.B.·d.h.·u.a.)은 되고 주소 꼴
 });
 
 test('모르는 오류 코드는 상태 번호와 같이 보인다(원인 짚기)', () => {
-  assert.equal(serverErrorText(400, 'bad_review'), '서버 오류 400 · bad_review');
+  assert.equal(serverErrorText(400, 'bad_review'), '서버에 문제가 생겼어요. 잠시 뒤에 다시 해 주세요. (오류 400, bad_review)');
   assert.equal(serverErrorText(409, 'changed_since'), '그 뒤에 카드가 또 바뀌어서 되돌릴 수 없어요.');
-  assert.equal(serverErrorText(502), '서버 오류 502');
+  assert.equal(serverErrorText(502), '서버에 문제가 생겼어요. 잠시 뒤에 다시 해 주세요. (오류 502)');
 });
 
 test('setOutput: GitHub Actions 단계 출력(GITHUB_OUTPUT)에 한 줄, 없으면 아무것도 안 함', () => {

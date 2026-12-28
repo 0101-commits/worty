@@ -106,11 +106,11 @@ export function partBreaks(word: string, parts: Array<{ p: string; link?: boolea
  * 띄어쓰기로 나뉜 덩어리마다 끊김 표시. mode = parts(합성어 경계만, 풀이가 없으면 음절) · syllables(합성어 + 음절)
  * MIN_SPLIT 보다 짧은 덩어리는 그대로.
  */
-export function hyphenate(text: string, parts?: Array<{ p: string; link?: boolean }> | null, mode: 'parts' | 'syllables' = 'parts'): string {
+export function hyphenate(text: string, parts?: Array<{ p: string; link?: boolean }> | null, mode: 'parts' | 'syllables' = 'parts', min = MIN_SPLIT): string {
   return text
     .split(/(\s+)/)
     .map((tok) => {
-      if (/^\s+$/.test(tok) || tok.length < MIN_SPLIT) return tok
+      if (/^\s+$/.test(tok) || tok.length < min) return tok
       const pb = partBreaks(tok, parts)
       if (pb.length && mode === 'parts') return insertAt(tok, pb)
       return insertAt(tok, [...pb, ...syllableBreaks(tok)])

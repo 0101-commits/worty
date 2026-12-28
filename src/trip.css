@@ -13,18 +13,18 @@
 
 .tr-week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .tr-week li { display: grid; place-items: center; height: 36px; border-radius: 18px; background: var(--g5); color: var(--g60); font-size: var(--fs-sm); }
-.tr-week li.on { background: var(--q-prog); color: #fff; font-weight: 700; }
+.tr-week li.on { background: var(--q-prog); color: var(--ink); font-weight: 700; }
 .tr-week li.now:not(.on) { box-shadow: inset 0 0 0 2px var(--p40); }
 
 .tr-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
-.tr-card { width: 100%; display: grid; justify-items: center; gap: 2px; padding: 12px 6px 8px; border: 0; border-radius: 10px; color: #24414D; cursor: pointer; }
+.tr-card { width: 100%; display: grid; justify-items: center; gap: 2px; padding: 12px 6px 8px; border: 0; border-radius: 10px; color: var(--ink); cursor: pointer; }
 .tr-card .tr-city { height: 48px; margin-bottom: 4px; }
 .tr-card span { font-size: var(--fs-sm); font-weight: 700; letter-spacing: -.03em; white-space: nowrap; }
 .tr-card small { font-size: var(--fs-xs); }
 .tr-card.no { background: var(--g5); color: var(--g60); cursor: default; }
 .tr-card.no .tr-city { color: var(--g30); }
 .tr-sheet { display: grid; gap: var(--sp-3); }
-.tr-post { border-radius: 10px; padding: 18px 60px 0; color: #24414D; }
+.tr-post { border-radius: 10px; padding: 18px 60px 0; color: var(--ink); }
 .tr-post .tr-city { height: 110px; }
 
 .tr-six { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -39,5 +39,4 @@
 .tr-end-t { margin: 0; font-weight: 700; }
 
 /* 공부와 놀이 화면의 위 막대는 바탕 하늘과 이어지게 */
-.app:has(main.q-page) > .top, .app:has(main.practice-page) > .top { background: #DDEEF3; }
 .ss-end .pgloss .kv { color: inherit; text-decoration: none; }

@@ -6,7 +6,7 @@ import type { PendingReviewItem } from '../../shared/api.ts'
 import { ApiError, api, errorText, pendingImageUrl } from '../api.ts'
 import { useAsync } from '../hooks.ts'
 import { navigate } from '../router.ts'
-import { Emoji, ErrorBox, Top, useToaster } from '../ui.tsx'
+import { Emoji, ErrorBox, ErrorText, Top, useToaster } from '../ui.tsx'
 
 export default function ImageReview() {
   const r = useAsync(() => api.pendingReview(), [])
@@ -105,7 +105,7 @@ function Reviewer({ first }: { first: PendingReviewItem[] }) {
         <i style={{ width: `${(done / total) * 100}%` }} />
       </div>
       <div className="rv-pic">
-        {shown?.src ? <img src={shown.src} alt={`${cur.lemma} 그림`} draggable={false} /> : shown?.error ? <p className="small muted">{shown.error}</p> : <Skeleton variant="rectangle" width="100%" height="100%" radius={20} />}
+        {shown?.src ? <img src={shown.src} alt={`${cur.lemma} 그림`} draggable={false} /> : shown?.error ? <ErrorText error={shown.error} className="small muted" /> : <Skeleton variant="rectangle" width="100%" height="100%" radius={20} />}
       </div>
       <div className="rv-word" lang="de">
         {cur.gender ? cur.gender + ' ' : ''}

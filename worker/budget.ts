@@ -81,7 +81,7 @@ export async function recordReads(env: Env, rows: number, now = new Date()): Pro
     // 이번 요청이 선을 넘긴 한 번만(겹친 요청은 서로 다른 n 구간을 받는다)
     if (n - rows < ALERT_AT && n >= ALERT_AT) {
       const hook = await webhookUrl(env).catch(() => null);
-      if (hook) await send(hook, { flags: 32768, components: [{ type: 10, content: `D1 읽기 오늘 50% 넘음 (${n.toLocaleString('en-US')} / 5,000,000행 · UTC ${day})` }] } as Payload).catch(() => undefined);
+      if (hook) await send(hook, { flags: 32768, components: [{ type: 10, content: `D1 읽기 오늘 50% 넘음 (${n.toLocaleString('en-US')} / 5,000,000행, UTC ${day})` }] } as Payload).catch(() => undefined);
     }
   } catch (e) {
     if (missing(e)) s.off = now.getTime();

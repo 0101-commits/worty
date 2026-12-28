@@ -1,7 +1,7 @@
 // 앱 틀: 접속 키 → 설정 불러오기 → 해시 경로별 화면 + 하단 메뉴
 import { Fragment, useEffect, useState } from 'react'
 import { BottomNavigation, BottomNavigationItem, Button, Skeleton, TextField } from './k/index.tsx'
-import { IconBook, IconBookFill, IconTrain, IconTrainFill, IconHome, IconHomeFill, IconRead, IconReadFill } from './k/icons.tsx'
+import { IconList, IconListFill, IconPicture, IconPictureFill, IconPencil, IconPencilFill, IconRead, IconReadFill } from './k/icons.tsx'
 import type { Settings } from '../shared/api.ts'
 import { ApiError, MOCK, api, errorText, getToken, joinWithCode, normalizeAppKey, prefetchToday, retryUnsent, setToken, setUnauthorizedHandler } from './api.ts'
 import { navigate, useRoute } from './router.ts'
@@ -26,17 +26,21 @@ import DictScreen from './screens/DictScreen.tsx'
 import Words from './screens/Words.tsx'
 import { Emoji, ErrorBox, Top, useToaster } from './ui.tsx'
 import { useLang } from './lang.ts'
+import { useWide } from './hooks.ts'
 
 const TABS = [
-  { value: 'today', label: '오늘', icon: IconHome, on: IconHomeFill },
+  { value: 'today', label: '오늘', icon: IconPencil, on: IconPencilFill },
   { value: 'read', label: '읽기', icon: IconRead, on: IconReadFill },
-  { value: 'words', label: '단어', icon: IconBook, on: IconBookFill },
-  { value: 'stats', label: '여행', icon: IconTrain, on: IconTrainFill },
+  { value: 'words', label: '단어', icon: IconList, on: IconListFill },
+  { value: 'stats', label: '그림책', icon: IconPicture, on: IconPictureFill },
 ]
 
 export default function App({ joinCode, askKey }: { joinCode?: string | null; askKey?: string | null }) {
   const route = useRoute()
   const lang = useLang()
+  const wide = useWide()
+  // PC 단어 화면: 고르기 전에는 목록 첫 단어를 오른쪽에 펼친다(주소는 그대로)
+  const [firstWord, setFirstWord] = useState('')
   const toast = useToaster()
   const [joining, setJoining] = useState(() => !MOCK && Boolean(joinCode))
   const [joinError, setJoinError] = useState<string>()
@@ -192,9 +196,21 @@ export default function App({ joinCode, askKey }: { joinCode?: string | null; as
         />
       )
       break
-    case 'words':
-      screen = <Words key="word" add={route.query.get('add') ?? ''} url={route.query.get('url') ?? ''} open={route.query.get('open') === '1'} />
+    case 'words': {
+      const list = <Words key="word" add={route.query.get('add') ?? ''} url={route.query.get('url') ?? ''} open={route.query.get('open') === '1'} onFirst={setFirstWord} />
+      // PC 는 두 주소 모두 같은 틀이라 단어를 눌러도 목록(검색, 스크롤)이 남는다
+      screen = wide ? (
+        <div className="split">
+          <div>{list}</div>
+          <div className="split-first" key={firstWord}>
+            {firstWord && <WordDetail id={firstWord} />}
+          </div>
+        </div>
+      ) : (
+        list
+      )
       break
+    }
     case 'changes':
       screen = <Changes />
       break
@@ -202,7 +218,16 @@ export default function App({ joinCode, askKey }: { joinCode?: string | null; as
       screen = <ImageReview />
       break
     case 'word':
-      screen = <WordDetail id={route.parts[1] ?? ''} />
+      screen = wide ? (
+        <div className="split">
+          <div><Words key="word" add="" url="" open={false} /></div>
+          <div key={route.parts[1]}>
+            <WordDetail id={route.parts[1] ?? ''} />
+          </div>
+        </div>
+      ) : (
+        <WordDetail id={route.parts[1] ?? ''} />
+      )
       break
     case 'dict':
       screen = <DictScreen ko={route.parts[1] === 'ko'} id={Number(route.parts[route.parts[1] === 'ko' ? 2 : 1]) || 0} />

@@ -94,7 +94,7 @@ function Game({ items, onAgain }: { items: DeckItem[]; onAgain: () => void }) {
     return (
       <section className="ss-end">
         <Emoji name={right >= asked * 0.8 ? 'party' : 'study'} size={104} />
-        <p className="ss-ox" aria-label={`${T.srO} ${right} · ${T.srX} ${asked - right}`}>
+        <p className="ss-ox" aria-label={`${T.srO} ${right}, ${T.srX} ${asked - right}`}>
           <span className="o">
             {T.o} <b className="num">{right}</b>
           </span>

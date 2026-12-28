@@ -2,6 +2,8 @@
 // 채점은 쌓았다가 판 끝(또는 앱을 내릴 때) 한 번에 보낸다(sendReviews — 못 보내면 기기에 적어 두고 다음에 열 때 다시).
 // 「섞어서」(#/session?more=1&scope=week&n=10 — 끝 화면 「+10개」 · 오늘 › 연습 맨 위)는 배운 단어로 같은 세션을 돌리고
 // 결과는 연습 기록(/api/practice)에 적는다 — 틀린 단어는 서버가 「다시」로. 끝 화면에 「틀린 단어만 다시」.
+import { useWide } from '../hooks.ts'
+import { Pics } from '../pics.tsx'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { BottomSheet, Button, IconButton, ProgressBar, Skeleton, TextField } from '../k/index.tsx'
 import { IconClose, IconFlipBackward, IconMore } from '../k/icons.tsx'
@@ -14,9 +16,9 @@ import { linkTo, navigate, useRoute } from '../router.ts'
 import { MORE_N, autoGrade, limitFor, mergePool, SHORT_N, orderToday, oxCount, planStep, practiceMode, isHard, type Kind, type Step } from '../session.ts'
 import { CardFace, SwipeDeck } from '../SwipeDeck.tsx'
 import { T } from '../text.ts'
-import { Emoji, ErrorBox, Lemma, useToaster } from '../ui.tsx'
+import { ErrorBox, Lemma, useToaster } from '../ui.tsx'
 import { ArtikelView, ChoiceView, MatchView, WriteView, type AnswerMeta } from './Quiz.tsx'
-import { Scene, TripEnd, lastSeen } from '../trip.tsx'
+import { TripEnd } from '../trip.tsx'
 import { HardIntro } from './HardIntro.tsx'
 import './session.css'
 
@@ -95,10 +97,8 @@ export default function Session() {
 }
 
 function SessionHead({ value, count, pos, onUndo, onMenu, settings }: { value: number; count: string; pos?: number; onUndo?: () => void; onMenu?: () => void; settings?: 'card' | 'quiz' }) {
-  const [at] = useState(lastSeen)
   return (
     <header className="ss-head">
-      <Scene stop={at.stop + 1} near={at.near} band />
       <IconButton aria-label={T.sessionClose} onClick={() => navigate('/today')}>
         <IconClose />
       </IconButton>
@@ -144,6 +144,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
   const closeMenu = useCallback(() => setMenu(false), [])
   const [skipped, setSkipped] = useState(0)
   const total = s.queue.length
+  const wide = useWide()
   // 진행 표시 = 남은 낱말(소개 뒤 퀴즈·다시 보기로 줄이 늘어도 늘지 않음, v13 U2)
   const left0 = remaining(s)
   const answered = useRef<Answered | null>(null)
@@ -283,24 +284,16 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
         <SessionHead value={1} count="" />
         <main className="page ss-page">
           <section className="ss-end">
-            {today && s.pending.length > 0 ? <TripEnd fallback={<Emoji name="happy" size={104} />} /> : <Emoji name={ox.x <= ox.o / 4 ? 'happy' : 'study'} size={104} />}
+            {today && s.pending.length > 0 ? <TripEnd fallback={null} /> : null}
             <h1>{total === 0 ? (today ? T.planEmpty : T.moreEmpty) : d.short ? T.shortDone(seen) : today ? T.planDone : T.sessionMore}</h1>
             {/* 판 4 과제 19(산타 참고): 수를 카드로 나눈다 — 맞힘, 틀림, 본 단어 */}
             {s.pending.length > 0 && (
-              <ul className="ss-cards" aria-label={`${T.srO} ${ox.o}, ${T.srX} ${ox.x}, 본 단어 ${seen}`}>
-                <li className="o">
-                  <b className="num">{ox.o}</b>
-                  <span>맞힘</span>
-                </li>
-                <li className="x">
-                  <b className="num">{ox.x}</b>
-                  <span>틀림</span>
-                </li>
-                <li>
-                  <b className="num">{seen}</b>
-                  <span>본 단어</span>
-                </li>
-              </ul>
+              <>
+                <p className="small muted center ss-result">
+                  {T.oxCount(ox.o, ox.x)}, 본 단어 {seen}개
+                </p>
+                {today && <Pics items={s.queue.filter((it, i) => s.pending.some((p) => p.word_id === it.word.id && p.rating > 1) && s.queue.findIndex((q) => q.word.id === it.word.id) === i)} label="오늘 색칠한 그림" painted />}
+              </>
             )}
             {skipped > 0 && today && <p className="small muted center">{T.sessionLeft(skipped)}</p>}
             {wrong.length > 0 && (
@@ -362,12 +355,18 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
       />
       {/* 뒤집기 카드와 소개 카드는 같은 틀(ss-flip = 머리 막대와 아래 막대 사이를 꽉 채운 카드 한 장) */}
       <main className={'page ss-page' + (step.kind === 'flip' || step.intro ? ' ss-flip' : '')} data-step={step.kind}>
+        <h1 className="sr-only">공부</h1>
         {step.kind === 'flip' ? (
           <SwipeDeck key={stepKey} cards={[{ key: stepKey, item }]} onGrade={gradeFlip} onUndo={undoable ? undo : undefined} />
         ) : (
           <StepView key={stepKey} step={step} pool={d.pool} onAnswer={onAnswer(step.kind)} onNext={advance} onIntro={introduce} onKnown={known} />
         )}
       </main>
+        {wide && today && (
+          <aside className="ss-side" aria-label="오늘 그림 목록">
+            <Pics items={s.queue} label="오늘 그림" done={new Set(s.pending.filter((p) => p.rating > 1).map((p) => p.word_id))} />
+          </aside>
+        )}
       <MoreMenu open={menu} item={item} onClose={closeMenu} onSkip={skip} />
     </div>
   )

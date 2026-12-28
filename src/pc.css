@@ -1,0 +1,42 @@
+/* PC(1100px 이상): 그림책을 펼친 두 쪽. 메뉴는 위 한 줄. 1920 에서는 여백만 넓어진다 */
+.ss-side { display: none; }
+@media (min-width: 1100px) {
+  :root { --nav-h: 0px; }
+  .app { max-width: 1120px; padding-top: 64px; }
+  .tabbar { top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line); }
+  .tabbar > * { max-width: 560px; }
+  .tabbar .k-tabbar { height: 63px; border-top: 0; padding: 0; }
+  .tabbar .k-tab { flex-direction: row; gap: 8px; font-size: var(--fs-body); }
+  .top { top: 64px; }
+  .page { padding-bottom: 40px; }
+  .k-toasts { bottom: 24px; }
+
+  /* 오늘: 왼쪽 쪽 = 그림, 오른쪽 쪽 = 오늘 몫과 버튼, 기사, 놀이 */
+  .page.td { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(8, max-content) 1fr; column-gap: 64px; }
+  .page.td > * { grid-column: 2; }
+  .page.td > .td-hero { grid-column: 1; grid-row: 1 / -1; align-self: start; }
+  .page.td > .td-acts { position: static; }
+  .td-hero .pics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+  /* 그림책 */
+  .page.st-page:has(> .st-book) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(12, max-content) 1fr; column-gap: 64px; }
+  .page.st-page:has(> .st-book) > * { grid-column: 2; }
+  .page.st-page:has(> .st-book) > .st-book { grid-column: 1; grid-row: 1 / -1; align-self: start; }
+
+  /* 공부: 가운데 큰 카드, 오른쪽에 오늘 그림 */
+  .st-book .pics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .split-first .top button[aria-label="뒤로"] { visibility: hidden; }
+  .ss-side { display: block; position: fixed; top: 132px; right: max(24px, calc(50vw - 540px)); width: 240px; max-height: calc(100dvh - 160px); overflow: auto; }
+  .ss-side .pics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* 단어: 왼쪽 목록, 오른쪽 상세 */
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; align-items: start; }
+  .split > :last-child { position: sticky; top: 64px; max-height: calc(100dvh - 64px); overflow: auto; }
+
+  /* 오른쪽 칸은 따로 구르므로 머리글은 칸 맨 위에 */
+  .split > :last-child .top { top: 0; }
+
+  /* 한 쪽짜리 화면은 읽기 좋은 폭 */
+  .app > :not(.tabbar):not(.split):has(> .page:not(.td):not(:has(> .st-book)):not(.ss-page)) { max-width: 640px; margin-inline: auto; }
+  .ss-page.page { max-width: 560px; margin-inline: auto; }
+}
