@@ -118,6 +118,13 @@ export function backupDecision({ now = Date.now(), sched, disp, runs }) {
   return { send: true, why: '오늘 보낸 요약 없음' };
 }
 
+/** 백업 한 줄. 평일 12:00 에만 도므로 금요일 백업은 화요일 아침까지 나흘 가까이 묵는다 → 4일 넘으면 알림 */
+export function backupLine(at, now = Date.now()) {
+  if (!at) return '? DB 백업: 아직 기록 없음';
+  const days = (now - Date.parse(at)) / 86_400_000;
+  return days > 4 ? `✗ DB 백업이 ${Math.floor(days)}일째 없음(마지막 ${kst(at)}) → 백업 PC 확인` : `✓ DB 백업 ${kst(at)}`;
+}
+
 /** 공부 알림 한 줄: 알림 시계 상태 + 최근 행 */
 export function alarmLines(sched, rows) {
   const out = [];
@@ -170,6 +177,7 @@ async function main() {
   }
   lines.push('', '**작업(24시간)**', ...(runs ? jobLines(runs) : ['? 깃허브 기록을 못 읽음']));
   lines.push('', '**공부 알림**', ...alarmLines(sched, sum.notifications));
+  if (!sum.error) lines.push('', backupLine(sum.backup_at));
   const bad = lines.some((l) => l.startsWith('✗'));
   const title = `${bad ? '⚠️ ' : ''}Worty 아침 요약 ${sum.day ?? ''}`;
   const content = `**${title}**\n${lines.join('\n')}`.slice(0, 1900);

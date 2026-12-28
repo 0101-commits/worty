@@ -645,6 +645,8 @@ try {
       for (const f of old) unlinkSync(path.join(dir, f));
       log.backup = `${log.day}.sql.gz`;
       console.log(`백업 backup/${log.backup}`);
+      // 못 알려도 백업은 된 것이다 — 다음 백업이 다시 알린다
+      await api('/api/admin/backup-done', { method: 'POST' }).catch((e) => console.error(`백업 시각 알리기 실패: ${e.message}`));
     } catch (e) {
       log.backup_error = String(e.message || e).slice(0, 300);
       await notify('error', 'Worty 백업 실패', `${log.backup_error}\n→ PC 에서 ~/.secrets/worty-supabase.env(pg) 또는 npx wrangler login(d1) 확인`);

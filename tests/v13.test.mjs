@@ -12,7 +12,7 @@ test('L1 알림 시계: 15분 넘게 지난 알람만 멈춤으로 본다', () =
   assert.equal(alarmStuck(Date.parse('2026-11-02T22:30:00Z'), now), true); // 11-03~11-20 실제 멈춤
 });
 
-import { alarmLines, jobLines } from '../scripts/summary.mjs';
+import { alarmLines, backupLine, jobLines } from '../scripts/summary.mjs';
 
 test('G2 아침 요약: 작업 줄은 실패를 앞에 ✗ 로, 취소·자기 자신은 뺀다', () => {
   const runs = [
@@ -171,4 +171,11 @@ test('하루 상한: 오늘 틀린 카드는 미룬 카드에 밀려나지 않�
   for (let i = 21; i <= 25; i++) assert.ok(ids.includes(`r${i}`), `틀린 r${i} 가 남아야 함`);
   assert.equal(t.plan.done + t.due.length, DAY_CAP); // 20 끝냄 + 5 틀림 + 5 새로 = 30
   assert.equal(t.plan.deferred, 30);
+});
+
+test('아침 요약: 백업이 나흘 넘게 없으면 알린다', () => {
+  const fri = '2026-12-25T03:00:00Z';
+  assert.match(backupLine(fri, Date.parse('2026-12-28T23:30:00Z')), /^✓/);
+  assert.match(backupLine(fri, Date.parse('2026-12-29T23:30:00Z')), /^✗ .*4일째/);
+  assert.match(backupLine(null), /^\?/);
 });
