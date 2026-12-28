@@ -342,6 +342,11 @@ code {
   padding: 32px 8px;
   color: var(--ink2);
 }
+.err-code {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink2);
+}
 .empty img:not(.emoji) {
   width: 200px;
   height: 150px;

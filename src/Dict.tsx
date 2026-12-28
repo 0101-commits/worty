@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { api, errorText } from './api.ts'
 import { linkTo } from './router.ts'
 import { useAsync } from './hooks.ts'
-import { posText, useToaster } from './ui.tsx'
+import { ErrorText, posText, useToaster } from './ui.tsx'
 import type { DictEntry, DictHit, Pos } from '../shared/api.ts'
 import './dict.css'
 
@@ -166,7 +166,7 @@ function DictPanelBody({ wordId }: { wordId: string }) {
   const r = useAsync(() => api.dictWord(wordId), [wordId])
   const toast = useToaster()
   const [busy, setBusy] = useState(false)
-  if (r.error) return <p className="dict-empty">{errorText(r.error)}</p>
+  if (r.error) return <ErrorText error={errorText(r.error)} className="dict-empty" />
   if (!r.data) return <p className="dict-empty">사전 찾는 중…</p>
   const d = r.data
   const link = async (h: DictHit) => {

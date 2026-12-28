@@ -168,6 +168,14 @@ const langOf = (q: URLSearchParams): Lang => (q.get('lang') === 'en' ? 'en' : 'd
 const visible = (lang: Lang) => words.filter((w) => (w.lang ?? 'de') === lang && !(lang === 'en' && noEnglish()))
 
 // 상태 섞기: 앞 8개 복습(오늘 만기), 다음 4개 학습 중, 나머지 새 단어
+// 새 계정(모두 안 배운 카드)은 localStorage 'worty.mock.fresh' = 1
+const fresh = (() => {
+  try {
+    return localStorage.getItem('worty.mock.fresh') === '1'
+  } catch {
+    return false
+  }
+})()
 const cards: Card[] = words.map((w, i) => {
   const base: Card = {
     word_id: w.id,
@@ -184,8 +192,10 @@ const cards: Card[] = words.map((w, i) => {
     introduced_at: null,
     suspended: 0,
   }
+  if (fresh) return base
   if (w.lang === 'en') return w.id <= 'e002' ? { ...base, state: 2, due: ago(0.2), stability: 9, difficulty: 5, scheduled_days: 9, reps: 3, last_review: ago(9), introduced_at: ago(12) } : base
   if (i < 8) return { ...base, state: 2, due: ago(0.2), stability: 6 + i * 5, difficulty: 5, scheduled_days: 6 + i * 5, reps: 4 + i, lapses: i % 4, last_review: ago(6 + i * 5), introduced_at: ago(40) }
+  if (i === 11) return { ...base, state: 1, due: later(10 / 1440), stability: 2.3, difficulty: 5, learning_steps: 1, reps: 1, last_review: ago(0.001), introduced_at: ago(0.001) }
   if (i < 12) return { ...base, state: 1, due: ago(0.1), stability: 1.2, difficulty: 6, learning_steps: 1, reps: 1, last_review: ago(0.5), introduced_at: ago(1) }
   // 판 4 견본: 긴 낱말과 동사 견본은 오늘 복습에 들어오게(학습 카드, 오늘 목록, 문제에서 넘침을 본다)
   if (w.lemma === 'Leistungsbilanzüberschuss' || w.lemma === 'zunehmen') return { ...base, state: 2, due: ago(0.2), stability: 12, difficulty: 5, scheduled_days: 12, reps: 5, last_review: ago(12), introduced_at: ago(30) }
@@ -196,7 +206,7 @@ const cards: Card[] = words.map((w, i) => {
 })
 
 let settings: Settings = {
-  new_per_day: 5,
+  new_per_day: fresh ? 10 : 5,
   session_max: 30,
   level: 'B1',
   vacation_until: '',
@@ -367,7 +377,10 @@ function applyReviews(body: ReviewsRequest) {
     gradedToday.add(c.word_id)
     if (r.rating >= 2) rated.good++
     else rated.again++
-    Object.assign(c, { state: r.rating === 1 ? 3 : 2, due: later(days || 0.01), reps: c.reps + 1, lapses: c.lapses + (r.rating === 1 ? 1 : 0), last_review: r.reviewed_at, scheduled_days: days })
+    // 서버(FSRS)처럼: 새 카드는 「아주 쉬움」이 아니면 학습 중(state 1, 10분 뒤), 처음 채점한 때가 배운 날
+    const first = c.state === 0 && r.rating < 4
+    c.introduced_at ??= r.reviewed_at
+    Object.assign(c, { state: first ? 1 : r.rating === 1 ? 3 : 2, due: later(first ? 10 / 1440 : days || 0.01), reps: c.reps + 1, lapses: c.lapses + (r.rating === 1 ? 1 : 0), last_review: r.reviewed_at, scheduled_days: days })
     if (!touched.includes(c)) touched.push(c)
   }
   return { applied: body.reviews.length, cards: touched }

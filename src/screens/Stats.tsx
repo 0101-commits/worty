@@ -5,7 +5,7 @@ import type { DeckItem, RecordsResponse } from '../../shared/api.ts'
 import { api, errorText } from '../api.ts'
 import { fmtDay, num } from '../format.ts'
 import { useAsync } from '../hooks.ts'
-import { ErrorBox, LEVELS, LevelBadge, Top } from '../ui.tsx'
+import { ErrorBox, ErrorText, LEVELS, LevelBadge, Top } from '../ui.tsx'
 import { LANG_NAME, useLang } from '../lang.ts'
 import { Postcards, Week, left, useTrip } from '../trip.tsx'
 import type { TripResponse } from '../../shared/trip.ts'
@@ -121,7 +121,7 @@ function BookPage({ trip }: { trip: TripResponse | undefined }) {
       {done && shown.length === 0 && <p className="muted">아직 칠한 그림이 없어요</p>}
       {error ? (
         <div className="st-more" role="alert">
-          <p className="muted">{error}</p>
+          <ErrorText error={error} className="muted" />
           <Button variant="outlined" color="assistive" onClick={retry}>
             다시 받기
           </Button>
@@ -138,7 +138,7 @@ function BookPage({ trip }: { trip: TripResponse | undefined }) {
 
 const BOOK_SIZE = 60
 
-/** 배운 단어 그림을 한 쪽씩 이어 받는다. 아래 끝이 화면에 닿기 600px 전에 다음 쪽(서버 읽기 한도: 한꺼번에 받지 않는다) */
+/** 배운 단어(처음 「알아요」 한 학습 중 카드까지) 그림을 최근에 배운 순으로 한 쪽씩 이어 받는다. 아래 끝이 화면에 닿기 600px 전에 다음 쪽(서버 읽기 한도: 한꺼번에 받지 않는다) */
 function useBookPictures(lang: string) {
   const [got, setGot] = useState<{ items: DeckItem[]; total: number; page: number; done: boolean }>({ items: [], total: 0, page: 0, done: false })
   const [error, setError] = useState<string>()
@@ -148,7 +148,7 @@ function useBookPictures(lang: string) {
   useEffect(() => {
     if (wanted <= got.page || error) return
     let live = true
-    api.words({ state: 'review', page: wanted, size: BOOK_SIZE }).then(
+    api.words({ sort: 'learned', page: wanted, size: BOOK_SIZE }).then(
       (r) => {
         if (!live) return
         setGot((prev) => {

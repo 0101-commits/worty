@@ -209,11 +209,22 @@ export function CountUp({ value }: { value: number }) {
   return <span ref={ref} className="num">0</span>
 }
 
+/** 오류 글. 끝의 「(오류 500, internal)」은 작은 아랫줄로 */
+export function ErrorText({ error, className }: { error: string; className?: string }) {
+  const [, text, code] = /^(.*) \((오류 \d{3}[^)]*)\)$/.exec(error) ?? [undefined, error, undefined]
+  return (
+    <>
+      <p className={className}>{text}</p>
+      {code && <p className="err-code">{code}</p>}
+    </>
+  )
+}
+
 export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => void }) {
   return (
     <div className="empty" role="alert">
       <Emoji name="oops" size={120} />
-      <p>{error}</p>
+      <ErrorText error={error} />
       {onRetry && (
         <Button variant="outlined" color="assistive" size="small" onClick={onRetry}>
           다시 시도

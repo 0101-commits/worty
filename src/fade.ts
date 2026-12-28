@@ -3,9 +3,11 @@ import type { Card } from '../shared/api.ts'
 
 export type Fade = 'new' | 'f2' | ''
 
-/** 새 단어는 안 칠한 선, 복습 때가 된(FSRS 가 정한 날, 반나절 안) 단어는 바램, 그 밖은 색 */
+/** 새 단어는 안 칠한 선, 본 지 12시간이 안 지났으면 색(방금 칠한 그림이 10분 뒤 복습이라고 바래지 않게),
+ *  그 뒤로는 복습 때가 된(FSRS 가 정한 날, 반나절 안) 단어만 바램 */
 export function fadeOf(card: Card, now = Date.now()): Fade {
   if (card.state === 0 || !card.last_review) return 'new'
+  if (now - new Date(card.last_review).getTime() < 12 * 3600_000) return ''
   return new Date(card.due).getTime() <= now + 12 * 3600_000 ? 'f2' : ''
 }
 
