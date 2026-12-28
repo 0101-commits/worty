@@ -1,11 +1,11 @@
 // 단어 하나(v11 · D2 2026-12-03 모카 단어 상세): 가운데 정렬 — 큰 그림 · 단어 · 회색 한 줄(발음, 품사, 레벨, 복수) · 뜻 · 가는 줄 · 예문 · 번역 ·
 // 회색 기록 한 줄(다음 복습, 맞음, 틀림). 아래 도구 줄 = 듣기 · 오늘 공부에 넣기(+). 제외 · 수정 요청은 위 ⋯ 바텀시트
 import { useCallback, useState } from 'react'
-import { BottomSheet, Button, Skeleton, TopNavigationButton } from '../k/index.tsx'
+import { BottomSheet, Skeleton, TopNavigationButton } from '../k/index.tsx'
 import { IconMore, IconPlus, IconSpeaker } from '../k/icons.tsx'
 import { api, errorText, imgSrc } from '../api.ts'
 import { articleApi } from '../articles.ts'
-import { linkTo, navigate } from '../router.ts'
+import { linkTo } from '../router.ts'
 import { article, fmtDay } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { ReportButton } from '../Report.tsx'
@@ -23,7 +23,7 @@ import { DictPanel } from '../Dict.tsx'
 /** 「다음 복습 12/3, 맞음 6, 틀림 1」 — 내부 용어(안정도 · 난이도) 없이 날짜와 맞음 · 틀림 수만 */
 function myRecord(d: WordDetailResponse): string {
   const next = d.card.suspended ? '제외함' : d.card.state === 0 ? '아직 안 봄' : `다음 복습 ${fmtDay(d.card.due)}`
-  return `${next}, 알아요 ${d.ox.o}, 다시 ${d.ox.x}`
+  return `${next}, 맞힘 ${d.ox.o}, 틀림 ${d.ox.x}`
 }
 
 export default function WordDetail({ id }: { id: string }) {
@@ -46,10 +46,7 @@ export default function WordDetail({ id }: { id: string }) {
       />
       <main className="page wdt-page">
         {r.error ? (
-          <>
-            <ErrorBox error={r.error} onRetry={r.reload} />
-            <Button fullWidth size="large" onClick={() => navigate('/words')}>단어 목록으로</Button>
-          </>
+          <ErrorBox error={r.error} onRetry={r.reload} />
         ) : !d ? (
           <>
             <Skeleton variant="rectangle" width="100%" height={220} radius={16} />

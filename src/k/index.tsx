@@ -263,15 +263,15 @@ export function BottomSheet({ open, onClose, title, children }: { open: boolean;
   )
 }
 
-/** X · O 채점 버튼 묶음(v11 R2 결정). 낭독 이름은 「다시, 알아요」 */
+/** X · O 채점 버튼 묶음(v11 R2 결정). 낭독 이름은 「틀림 · 맞힘」 */
 /** X, O 두 단추. words = 글자 단추(판 4 과제 20, 해커스 1차: 카드 아래 「다시」 검정, 「알아요」 보라) */
 export function OxBar({ onX, onO, disabled, words }: { onX: () => void; onO: () => void; disabled?: boolean; words?: boolean }) {
   return (
     <div className={'k-ox' + (words ? ' k-ox-words' : '')}>
-      <button type="button" className="k-ox-x" aria-label={words ? undefined : '다시'} disabled={disabled} onClick={onX}>
+      <button type="button" className="k-ox-x" aria-label={words ? undefined : '틀림'} disabled={disabled} onClick={onX}>
         {words ? '다시' : 'X'}
       </button>
-      <button type="button" className="k-ox-o" aria-label={words ? undefined : '알아요'} disabled={disabled} onClick={onO}>
+      <button type="button" className="k-ox-o" aria-label={words ? undefined : '맞힘'} disabled={disabled} onClick={onO}>
         {words ? '알아요' : 'O'}
       </button>
     </div>

@@ -168,14 +168,6 @@ const langOf = (q: URLSearchParams): Lang => (q.get('lang') === 'en' ? 'en' : 'd
 const visible = (lang: Lang) => words.filter((w) => (w.lang ?? 'de') === lang && !(lang === 'en' && noEnglish()))
 
 // 상태 섞기: 앞 8개 복습(오늘 만기), 다음 4개 학습 중, 나머지 새 단어
-// 새 계정(모두 안 배운 카드)은 localStorage 'worty.mock.fresh' = 1
-const fresh = (() => {
-  try {
-    return localStorage.getItem('worty.mock.fresh') === '1'
-  } catch {
-    return false
-  }
-})()
 const cards: Card[] = words.map((w, i) => {
   const base: Card = {
     word_id: w.id,
@@ -192,10 +184,8 @@ const cards: Card[] = words.map((w, i) => {
     introduced_at: null,
     suspended: 0,
   }
-  if (fresh) return base
   if (w.lang === 'en') return w.id <= 'e002' ? { ...base, state: 2, due: ago(0.2), stability: 9, difficulty: 5, scheduled_days: 9, reps: 3, last_review: ago(9), introduced_at: ago(12) } : base
   if (i < 8) return { ...base, state: 2, due: ago(0.2), stability: 6 + i * 5, difficulty: 5, scheduled_days: 6 + i * 5, reps: 4 + i, lapses: i % 4, last_review: ago(6 + i * 5), introduced_at: ago(40) }
-  if (i === 11) return { ...base, state: 1, due: later(10 / 1440), stability: 2.3, difficulty: 5, learning_steps: 1, reps: 1, last_review: ago(0.001), introduced_at: ago(0.001) }
   if (i < 12) return { ...base, state: 1, due: ago(0.1), stability: 1.2, difficulty: 6, learning_steps: 1, reps: 1, last_review: ago(0.5), introduced_at: ago(1) }
   // 판 4 견본: 긴 낱말과 동사 견본은 오늘 복습에 들어오게(학습 카드, 오늘 목록, 문제에서 넘침을 본다)
   if (w.lemma === 'Leistungsbilanzüberschuss' || w.lemma === 'zunehmen') return { ...base, state: 2, due: ago(0.2), stability: 12, difficulty: 5, scheduled_days: 12, reps: 5, last_review: ago(12), introduced_at: ago(30) }
@@ -206,7 +196,7 @@ const cards: Card[] = words.map((w, i) => {
 })
 
 let settings: Settings = {
-  new_per_day: fresh ? 10 : 5,
+  new_per_day: 5,
   session_max: 30,
   level: 'B1',
   vacation_until: '',
@@ -221,9 +211,9 @@ let settings: Settings = {
 let webhook: { set: boolean; source: 'secret' | 'app' | null } = { set: false, source: null }
 
 const inbox: InboxItem[] = [
-  { id: 3, kind: 'morning', day: ago(0).slice(0, 10), sent_at: ago(0.3), opened_at: ago(0.29), status: 'sent', title: '오늘 카드 5, 10/13', body: 'Der ＿＿＿ nach Hamburg war anstrengend. (이사)\n답은 첫 카드에서, 나머지 4장', image: '/mascot/umzug.webp', link: '#/today?first=w002&n=3' },
+  { id: 3, kind: 'morning', day: ago(0).slice(0, 10), sent_at: ago(0.3), opened_at: ago(0.29), status: 'sent', title: '오늘 카드 5 · 10/13', body: 'Der ＿＿＿ nach Hamburg war anstrengend. (이사)\n답은 첫 카드에서 · 나머지 4장', image: '/mascot/umzug.webp', link: '#/today?first=w002&n=3' },
   { id: 2, kind: 'evening', day: ago(1).slice(0, 10), sent_at: ago(0.6), opened_at: null, status: 'failed', title: '카드 4장 남았어요', body: '약 2분이면 끝나요.', image: null, link: '#/today?n=2' },
-  { id: 1, kind: 'morning', day: ago(1).slice(0, 10), sent_at: ago(1.3), opened_at: null, status: 'sent', title: '오늘 카드 5, 10/12', body: 'die Umwelt, die Gewohnheit, das Gebäude\ndie Erfahrung, verschieben', image: null, link: '#/today?n=1' },
+  { id: 1, kind: 'morning', day: ago(1).slice(0, 10), sent_at: ago(1.3), opened_at: null, status: 'sent', title: '오늘 카드 5 · 10/12', body: 'die Umwelt · die Gewohnheit · das Gebäude\ndie Erfahrung · verschieben', image: null, link: '#/today?n=1' },
 ]
 
 const reviewsLog: Record<string, Array<{ id: number; rating: Rating; reviewed_at: string; scheduled_days: number }>> = {
@@ -367,17 +357,7 @@ function mockTrip(): TripResponse {
 const newGraded = new Set<string>()
 const gradedNew = () => newGraded.size
 
-// 새로고침 점검(게이트 전용): localStorage 'worty.mock.keep' = 1 이면 채점을 남겨 두고 다음에 열 때 다시 반영
-const keeping = (() => {
-  try {
-    return localStorage.getItem('worty.mock.keep') === '1'
-  } catch {
-    return false
-  }
-})()
-
-function applyReviews(body: ReviewsRequest, replay = false) {
-  if (keeping && !replay) localStorage.setItem('worty.mock.kept', JSON.stringify([...JSON.parse(localStorage.getItem('worty.mock.kept') ?? '[]'), ...body.reviews]))
+function applyReviews(body: ReviewsRequest) {
   const touched: Card[] = []
   for (const r of body.reviews) {
     const c = cards.find((x) => x.word_id === r.word_id)
@@ -387,16 +367,11 @@ function applyReviews(body: ReviewsRequest, replay = false) {
     gradedToday.add(c.word_id)
     if (r.rating >= 2) rated.good++
     else rated.again++
-    // 서버(FSRS)처럼: 새 카드는 「아주 쉬움」이 아니면 학습 중(state 1, 10분 뒤), 처음 채점한 때가 배운 날
-    const first = c.state === 0 && r.rating < 4
-    c.introduced_at ??= r.reviewed_at
-    Object.assign(c, { state: first ? 1 : r.rating === 1 ? 3 : 2, due: later(first ? 10 / 1440 : days || 0.01), reps: c.reps + 1, lapses: c.lapses + (r.rating === 1 ? 1 : 0), last_review: r.reviewed_at, scheduled_days: days })
+    Object.assign(c, { state: r.rating === 1 ? 3 : 2, due: later(days || 0.01), reps: c.reps + 1, lapses: c.lapses + (r.rating === 1 ? 1 : 0), last_review: r.reviewed_at, scheduled_days: days })
     if (!touched.includes(c)) touched.push(c)
   }
   return { applied: body.reviews.length, cards: touched }
 }
-
-if (keeping) applyReviews({ session_id: 'kept', reviews: JSON.parse(localStorage.getItem('worty.mock.kept') ?? '[]') }, true)
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -433,24 +408,6 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
   await wait(120)
   const url = new URL(path, 'http://mock')
   const p = url.pathname
-  // 화면 점검용 상태: localStorage 'worty.mock.state' = done(오늘 몫 끝) · fail(서버 500) · offline(인터넷 끊김) · words-fail(단어 둘째 쪽부터 끊김)
-  const state = (() => {
-    try {
-      return localStorage.getItem('worty.mock.state')
-    } catch {
-      return null
-    }
-  })()
-  if (state === 'offline' || (state === 'words-fail' && p === '/api/words' && Number(url.searchParams.get('page')) > 1)) throw new TypeError('Failed to fetch')
-  if (state === 'fail') {
-    const { ApiError } = await import('./api.ts')
-    const { serverErrorText } = await import('./errors.ts')
-    throw new ApiError(500, serverErrorText(500, 'internal'), 'internal')
-  }
-  if (p === '/api/today' && state === 'done') {
-    const t = today(langOf(url.searchParams))
-    return { ...t, due: [], fresh: [], reviewed_today: 21, plan: { ...t.plan, total: 21, done: 21 }, ratings: { good: 18, again: 3 } }
-  }
   if (p === '/api/today') return today(langOf(url.searchParams))
   if (p === '/api/today/more' && method === 'POST') {
     extra = Math.min(20, extra + 5)
@@ -527,9 +484,7 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
   if (p === '/api/stats') return stats()
   if (p === '/api/drill') {
     const n = Number(url.searchParams.get('n') ?? 10)
-    // 오늘 범위는 서버처럼 오늘 채점한 단어. 채점이 없으면(화면 점검) 배운 단어 전부
-    const graded = url.searchParams.get('scope') === 'today' && gradedToday.size > 0
-    return { items: visible(langOf(url.searchParams)).map(item).filter((it) => (graded ? gradedToday.has(it.word.id) : it.card.state !== 0)).slice(0, n) }
+    return { items: visible(langOf(url.searchParams)).map(item).filter((it) => it.card.state !== 0).slice(0, n) }
   }
   if (p === '/api/artikel') {
     const nouns = words.map(item).filter((it) => it.word.pos === 'noun' && it.word.gender)

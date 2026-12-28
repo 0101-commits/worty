@@ -61,8 +61,8 @@ export function Verdict({ ok, word, why, note }: { ok: boolean; word: Pick<PoolW
   return (
     <div className={'q-verdict ' + (ok ? 'ok' : 'ng')} role="status">
       <p>
-        <span className="sr-only">{ok ? T.srO : T.srX}, </span>
-        <b aria-hidden>{ok ? T.verdictO : T.verdictX}</b> 
+        <span className="sr-only">{ok ? T.srO : T.srX} · </span>
+        <b aria-hidden>{ok ? T.verdictO : T.verdictX}</b> {ok && <span aria-hidden>· </span>}
         <Lemma word={word} /> {word.gloss_ko && <span className="q-verdict-gl">= {word.gloss_ko}</span>}
       </p>
       {/* 판 4 과제 14, 15: 왜 그런지 한 줄(예문 꼴, 관사 규칙, 세 기본형)과 활용형으로 쓴 안내 */}
@@ -132,7 +132,7 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
   }, [listen, w.id])
   // 답한 뒤 보기마다 아래에 작게: 뜻 고르기 = 그 뜻의 독일어, 나머지 = 그 단어의 뜻
   // 예문 꼴 보기(zugenommen)는 고른 뒤 기본형을 같이 보여 준다
-  const sub = (c: Choice) => (q.form ? `${withArticle(c.word)}, ${c.word.gloss_ko ?? ''}` : toKo ? withArticle(c.word) : c.word.gloss_ko)
+  const sub = (c: Choice) => (q.form ? `${withArticle(c.word)} · ${c.word.gloss_ko ?? ''}` : toKo ? withArticle(c.word) : c.word.gloss_ko)
   const wrongPick = picked && picked !== w.id ? q.choices.find((c) => c.id === picked) : undefined
   // 판 4 과제 20: 학습 설정 「소리」가 켜져 있으면 답한 뒤 정답 단어를 읽는다(듣기 문제는 이미 읽음)
   const prefs = usePrefs()
@@ -158,7 +158,7 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
           </>
         ) : listen ? (
           <>
-            <button type="button" className="listen-btn" onClick={say} aria-label={`다시 듣기${picked ? `, ${withArticle(w)}` : ''}`}>
+            <button type="button" className="listen-btn" onClick={say} aria-label={`다시 듣기${picked ? ` · ${withArticle(w)}` : ''}`}>
               <IconPlay size={20} aria-hidden /> 다시 듣기
             </button>
             {picked || voice === false ? (
@@ -196,8 +196,8 @@ export function ChoiceView({ q, onAnswer, onNext }: ViewProps<ChoiceQ>) {
             onClick={() => pick(c.id)}
           >
             {c.text}
-            {picked && c.id === w.id && <span className="sr-only">, 정답</span>}
-            {picked && c.id === picked && c.id !== w.id && <span className="sr-only">, 고른 답, 오답</span>}
+            {picked && c.id === w.id && <span className="sr-only"> · 정답</span>}
+            {picked && c.id === picked && c.id !== w.id && <span className="sr-only"> · 고른 답, 오답</span>}
             {picked && sub(c) && (
               <small className="popt-sub" lang={toKo ? 'de' : 'ko'}>
                 {sub(c)}
@@ -268,7 +268,7 @@ export function WriteView({ q, onAnswer, onNext }: ViewProps<WriteQ>) {
           {posText(w)} <LevelBadge level={w.level} />
           {hint && (
             <>
-              {', '}
+              {' · '}
               <span lang="de" className="q-hint-text">
                 {head}…
               </span>

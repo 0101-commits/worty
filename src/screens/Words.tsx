@@ -57,7 +57,7 @@ function metaLine({ word, card }: DeckItem, kind: WordsKind): string {
   return [kind === 'expr' ? '' : posText(word), word.level, status].filter(Boolean).join(', ')
 }
 
-export default function Words({ add = '', url = '', open = false, kind = 'word', onFirst }: { add?: string; url?: string; open?: boolean; kind?: WordsKind; onFirst?: (id: string) => void }) {
+export default function Words({ add = '', url = '', open = false, kind = 'word' }: { add?: string; url?: string; open?: boolean; kind?: WordsKind }) {
   const lang = useLang()
   const expr = kind === 'expr'
   // 판 4 과제 20(해커스 1차): 뜻 가리기 — 뜻 자리를 회색 막대로, 누르면 그 줄만 보인다
@@ -138,10 +138,6 @@ export default function Words({ add = '', url = '', open = false, kind = 'word',
   }, [key, page, tick])
 
   const fresh = list?.key === key ? list : null // 거르기를 바꾼 직후엔 옛 목록을 감춘다
-  const firstId = fresh ? (fresh.items[0]?.word.id ?? '') : null
-  useEffect(() => {
-    if (firstId !== null) onFirst?.(firstId)
-  }, [firstId, onFirst])
   const filtered = JSON.stringify(toQuery(q)) !== '{}'
   const n = fresh ? Math.min(fresh.total, PRACTICE_MAX) : 0
   // v14 U7: 연습 단추는 목록 머리 줄 안에(묶음이 있으면 첫 묶음 머리, 거르는 중이면 「N개」 줄). D2: 채운 단추 대신 글자 단추
@@ -238,7 +234,7 @@ export default function Words({ add = '', url = '', open = false, kind = 'word',
                       <Lemma word={it.word} />
                       {!prefs.hideMeaning && <span className="wd-weak-m">{it.word.gloss_ko}</span>}
                     </span>
-                    <b className="wd-weak-x num">다시 {it.card.lapses}</b>
+                    <b className="wd-weak-x num">X {it.card.lapses}</b>
                   </a>
                 </li>
               ))}

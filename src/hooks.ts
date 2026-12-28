@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react'
 // 작은 공용 훅
 import { useEffect, useState } from 'react'
 import { errorText } from './api.ts'
@@ -36,16 +35,4 @@ export function useDebounced<T>(value: T, ms = 250): T {
     return () => clearTimeout(t)
   }, [value, ms])
   return v
-}
-
-/** PC(1100px 이상, 그림책을 펼친 두 쪽) */
-export function useWide(): boolean {
-  const q = window.matchMedia('(min-width: 1100px)')
-  return useSyncExternalStore(
-    (f) => {
-      q.addEventListener('change', f)
-      return () => q.removeEventListener('change', f)
-    },
-    () => q.matches,
-  )
 }
