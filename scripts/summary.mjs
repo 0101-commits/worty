@@ -120,7 +120,7 @@ export function backupDecision({ now = Date.now(), sched, disp, runs }) {
 
 /** 백업 한 줄. 평일 12:00 에만 도므로 금요일 백업은 화요일 아침까지 나흘 가까이 묵는다 → 4일 넘으면 알림 */
 export function backupLine(at, now = Date.now()) {
-  if (!at) return '? DB 백업: 아직 기록 없음';
+  if (!at) return '✗ DB 백업 기록이 한 번도 없음 → 백업 PC 의 저장소를 새로 받고 백업이 도는지 확인';
   const days = (now - Date.parse(at)) / 86_400_000;
   return days > 4 ? `✗ DB 백업이 ${Math.floor(days)}일째 없음(마지막 ${kst(at)}) → 백업 PC 확인` : `✓ DB 백업 ${kst(at)}`;
 }

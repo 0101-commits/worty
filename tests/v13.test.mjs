@@ -177,5 +177,5 @@ test('아침 요약: 백업이 나흘 넘게 없으면 알린다', () => {
   const fri = '2026-12-25T03:00:00Z';
   assert.match(backupLine(fri, Date.parse('2026-12-28T23:30:00Z')), /^✓/);
   assert.match(backupLine(fri, Date.parse('2026-12-29T23:30:00Z')), /^✗ .*4일째/);
-  assert.match(backupLine(null), /^\?/);
+  assert.match(backupLine(null), /^✗/);
 });
