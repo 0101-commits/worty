@@ -1125,3 +1125,5 @@ summary {
 /* 글자 크게(카드, 문제) */
 .big-text .fc-mean, .big-text .pde, .big-text .pline, .big-text .fc-ex { font-size: 1.15em; }
 .big-text .wd-w, .big-text .wd-m { font-size: 1.1em; }
+
+.textbtn { min-height: 44px; min-width: 44px; }

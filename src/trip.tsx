@@ -276,7 +276,7 @@ function Arrived({ stop }: { stop: number }) {
         </p>
       )}
       <Button fullWidth size="large" variant="outlined" onClick={() => navigate('/stats')}>
-        엽서 보기
+        이 쪽 보기
       </Button>
     </section>
   )

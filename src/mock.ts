@@ -211,9 +211,9 @@ let settings: Settings = {
 let webhook: { set: boolean; source: 'secret' | 'app' | null } = { set: false, source: null }
 
 const inbox: InboxItem[] = [
-  { id: 3, kind: 'morning', day: ago(0).slice(0, 10), sent_at: ago(0.3), opened_at: ago(0.29), status: 'sent', title: '오늘 카드 5 · 10/13', body: 'Der ＿＿＿ nach Hamburg war anstrengend. (이사)\n답은 첫 카드에서 · 나머지 4장', image: '/mascot/umzug.webp', link: '#/today?first=w002&n=3' },
+  { id: 3, kind: 'morning', day: ago(0).slice(0, 10), sent_at: ago(0.3), opened_at: ago(0.29), status: 'sent', title: '오늘 카드 5, 10/13', body: 'Der ＿＿＿ nach Hamburg war anstrengend. (이사)\n답은 첫 카드에서, 나머지 4장', image: '/mascot/umzug.webp', link: '#/today?first=w002&n=3' },
   { id: 2, kind: 'evening', day: ago(1).slice(0, 10), sent_at: ago(0.6), opened_at: null, status: 'failed', title: '카드 4장 남았어요', body: '약 2분이면 끝나요.', image: null, link: '#/today?n=2' },
-  { id: 1, kind: 'morning', day: ago(1).slice(0, 10), sent_at: ago(1.3), opened_at: null, status: 'sent', title: '오늘 카드 5 · 10/12', body: 'die Umwelt · die Gewohnheit · das Gebäude\ndie Erfahrung · verschieben', image: null, link: '#/today?n=1' },
+  { id: 1, kind: 'morning', day: ago(1).slice(0, 10), sent_at: ago(1.3), opened_at: null, status: 'sent', title: '오늘 카드 5, 10/12', body: 'die Umwelt, die Gewohnheit, das Gebäude\ndie Erfahrung, verschieben', image: null, link: '#/today?n=1' },
 ]
 
 const reviewsLog: Record<string, Array<{ id: number; rating: Rating; reviewed_at: string; scheduled_days: number }>> = {
@@ -408,6 +408,24 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
   await wait(120)
   const url = new URL(path, 'http://mock')
   const p = url.pathname
+  // 화면 점검용 상태: localStorage 'worty.mock.state' = done(오늘 몫 끝) · fail(서버 500) · offline(인터넷 끊김) · words-fail(단어 둘째 쪽부터 끊김)
+  const state = (() => {
+    try {
+      return localStorage.getItem('worty.mock.state')
+    } catch {
+      return null
+    }
+  })()
+  if (state === 'offline' || (state === 'words-fail' && p === '/api/words' && Number(url.searchParams.get('page')) > 1)) throw new TypeError('Failed to fetch')
+  if (state === 'fail') {
+    const { ApiError } = await import('./api.ts')
+    const { serverErrorText } = await import('./errors.ts')
+    throw new ApiError(500, serverErrorText(500, 'internal'), 'internal')
+  }
+  if (p === '/api/today' && state === 'done') {
+    const t = today(langOf(url.searchParams))
+    return { ...t, due: [], fresh: [], reviewed_today: 21, plan: { ...t.plan, total: 21, done: 21 }, ratings: { good: 18, again: 3 } }
+  }
   if (p === '/api/today') return today(langOf(url.searchParams))
   if (p === '/api/today/more' && method === 'POST') {
     extra = Math.min(20, extra + 5)
