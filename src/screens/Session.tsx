@@ -2,7 +2,8 @@
 // 채점은 쌓았다가 판 끝(또는 앱을 내릴 때) 한 번에 보낸다(sendReviews — 못 보내면 기기에 적어 두고 다음에 열 때 다시).
 // 「섞어서」(#/session?more=1&scope=week&n=10 — 끝 화면 「+10개」 · 오늘 › 연습 맨 위)는 배운 단어로 같은 세션을 돌리고
 // 결과는 연습 기록(/api/practice)에 적는다 — 틀린 단어는 서버가 「다시」로. 끝 화면에 「틀린 단어만 다시」.
-import { DonePics } from '../pics.tsx'
+import { useWide } from '../hooks.ts'
+import { DonePics, Pics } from '../pics.tsx'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { BottomSheet, Button, IconButton, ProgressBar, Skeleton, TextField } from '../k/index.tsx'
 import { IconClose, IconFlipBackward, IconMore } from '../k/icons.tsx'
@@ -143,6 +144,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
   const closeMenu = useCallback(() => setMenu(false), [])
   const [skipped, setSkipped] = useState(0)
   const total = s.queue.length
+  const wide = useWide()
   // 진행 표시 = 남은 낱말(소개 뒤 퀴즈·다시 보기로 줄이 늘어도 늘지 않음, v13 U2)
   const left0 = remaining(s)
   const answered = useRef<Answered | null>(null)
@@ -353,6 +355,11 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
       />
       {/* 뒤집기 카드와 소개 카드는 같은 틀(ss-flip = 머리 막대와 아래 막대 사이를 꽉 채운 카드 한 장) */}
       <main className={'page ss-page' + (step.kind === 'flip' || step.intro ? ' ss-flip' : '')} data-step={step.kind}>
+        {wide && today && (
+          <aside className="ss-side" aria-label="오늘 그림 목록">
+            <Pics items={s.queue} label="오늘 그림" done={new Set(s.pending.filter((p) => p.rating > 1).map((p) => p.word_id))} />
+          </aside>
+        )}
         {step.kind === 'flip' ? (
           <SwipeDeck key={stepKey} cards={[{ key: stepKey, item }]} onGrade={gradeFlip} onUndo={undoable ? undo : undefined} />
         ) : (

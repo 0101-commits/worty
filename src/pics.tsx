@@ -36,12 +36,12 @@ export function Pic({ word, fade = '' }: { word: Word; fade?: Fade }) {
 }
 
 /** 칸막이 선 없이 이어 붙는 그림들. 누르면 단어 상세 */
-export function Pics({ items, label, painted = false }: { items: Array<{ word: Word; card: Card }>; label: string; painted?: boolean }) {
+export function Pics({ items, label, painted = false, done }: { items: Array<{ word: Word; card: Card }>; label: string; painted?: boolean; done?: Set<string> }) {
   if (!items.length) return null
   return (
     <ul className="pics" aria-label={label}>
       {items.map(({ word, card }) => {
-        const fade = painted ? '' : fadeOf(card)
+        const fade = painted || done?.has(word.id) ? '' : fadeOf(card)
         const state = fade === 'new' ? ', 새 단어' : fade ? ', 바랜 그림' : ''
         return (
           <li key={word.id}>

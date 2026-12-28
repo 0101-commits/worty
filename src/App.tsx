@@ -26,6 +26,7 @@ import DictScreen from './screens/DictScreen.tsx'
 import Words from './screens/Words.tsx'
 import { Emoji, ErrorBox, Top, useToaster } from './ui.tsx'
 import { useLang } from './lang.ts'
+import { useWide } from './hooks.ts'
 
 const TABS = [
   { value: 'today', label: '오늘', icon: IconPencil, on: IconPencilFill },
@@ -37,6 +38,7 @@ const TABS = [
 export default function App({ joinCode, askKey }: { joinCode?: string | null; askKey?: string | null }) {
   const route = useRoute()
   const lang = useLang()
+  const wide = useWide()
   const toast = useToaster()
   const [joining, setJoining] = useState(() => !MOCK && Boolean(joinCode))
   const [joinError, setJoinError] = useState<string>()
@@ -202,7 +204,18 @@ export default function App({ joinCode, askKey }: { joinCode?: string | null; as
       screen = <ImageReview />
       break
     case 'word':
-      screen = <WordDetail id={route.parts[1] ?? ''} />
+      screen = wide ? (
+        <div className="split">
+          <div>
+            <Words key="word" />
+          </div>
+          <div>
+            <WordDetail id={route.parts[1] ?? ''} />
+          </div>
+        </div>
+      ) : (
+        <WordDetail id={route.parts[1] ?? ''} />
+      )
       break
     case 'dict':
       screen = <DictScreen ko={route.parts[1] === 'ko'} id={Number(route.parts[route.parts[1] === 'ko' ? 2 : 1]) || 0} />

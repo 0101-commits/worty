@@ -16,3 +16,5 @@
 .fc-bigword { font-size: 34px; font-weight: 800; text-align: center; padding: 0 16px; line-height: 1.25; }
 .fc-pic-none { display: grid; place-items: center; }
 .ss-end .pics { width: 100%; }
+.tr-end:not(.tr-arr) .tr-end-pic { display: none; }
+.ss-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }

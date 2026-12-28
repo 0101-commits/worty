@@ -65,7 +65,7 @@ export const T = {
   srX: '다시',
   sessionMore: '연습 끝',
   sessionLeft: (n: number) => `넘긴 ${n}장은 오늘 카드에 남아 있어요`,
-  record: '여행',
+  record: '그림책',
   backToday: '오늘로',
   sendFail: (why: string) => `채점을 보내지 못했어요(${why}). 이 기기에 저장해 두고 다음에 열 때 다시 보내요.`,
   saveFail: (why: string) => `결과를 저장하지 못했어요, ${why}`,

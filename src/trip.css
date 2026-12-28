@@ -39,5 +39,4 @@
 .tr-end-t { margin: 0; font-weight: 700; }
 
 /* 공부와 놀이 화면의 위 막대는 바탕 하늘과 이어지게 */
-.app:has(main.q-page) > .top, .app:has(main.practice-page) > .top { background: #DDEEF3; }
 .ss-end .pgloss .kv { color: inherit; text-decoration: none; }
