@@ -6,7 +6,6 @@
 .pic.f1 { filter: var(--fade-1); }
 /* 글자 칸은 바래지 않는다(대비 유지) */
 .pic-word { display: grid; place-content: center; text-align: center; padding: 4px; font-size: 15px; font-weight: 800; line-height: 1.3; overflow: hidden; }
-.pic-word .lemma > .art { display: block; }
 .g-der .art { color: var(--der); } .g-die .art { color: var(--die); } .g-das .art { color: var(--das); }
 /* 카드 뒷면: 회색 층이 걷히며 색이 번진다(opacity 만) */
 .fc-pic { position: relative; }
@@ -19,8 +18,11 @@
 .tr-end:not(.tr-arr) .tr-end-pic { display: none; }
 .ss-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
 .pics a { color: var(--ink); text-decoration: none; }
-/* 그림 없는 단어: 칸이 모자라면 아래로 늘어난다(자르지 않는다) */
-.pic-word { aspect-ratio: auto; min-height: 100%; box-sizing: border-box; overflow: visible; overflow-wrap: anywhere; font-size: 13px; }
+/* 그림 없는 단어: 그림 칸과 같은 높이. 음절 자리에서만 끊고 세 줄을 넘으면 줄임표(온 글은 aria-label) */
+.pic-word { box-sizing: border-box; padding: 4px 2px; font-size: 13px; }
+.pic-word .lemma { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; max-width: 100%; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.pic-word .lemma[lang="en"] { overflow-wrap: break-word; }
+.pic-word .lemma > .art::after { content: '\A'; white-space: pre; }
 .pics li { min-width: 0; }
-.pics a { height: 100%; min-height: 72px; }
+
 .fc-pic-none ~ .fc-body .fc-word { display: none; }

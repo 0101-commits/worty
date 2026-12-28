@@ -24,6 +24,8 @@
   .page.st-page:has(> .st-book) > .st-book { grid-column: 1; grid-row: 1 / -1; align-self: start; }
 
   /* 공부: 가운데 큰 카드, 오른쪽에 오늘 그림 */
+  .st-book .pics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .split-first .top button[aria-label="뒤로"] { visibility: hidden; }
   .ss-side { display: block; position: fixed; top: 132px; right: max(24px, calc(50vw - 540px)); width: 240px; max-height: calc(100dvh - 160px); overflow: auto; }
   .ss-side .pics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 

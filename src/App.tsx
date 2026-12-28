@@ -39,6 +39,8 @@ export default function App({ joinCode, askKey }: { joinCode?: string | null; as
   const route = useRoute()
   const lang = useLang()
   const wide = useWide()
+  // PC 단어 화면: 고르기 전에는 목록 첫 단어를 오른쪽에 펼친다(주소는 그대로)
+  const [firstWord, setFirstWord] = useState('')
   const toast = useToaster()
   const [joining, setJoining] = useState(() => !MOCK && Boolean(joinCode))
   const [joinError, setJoinError] = useState<string>()
@@ -195,9 +197,18 @@ export default function App({ joinCode, askKey }: { joinCode?: string | null; as
       )
       break
     case 'words': {
-      const list = <Words key="word" add={route.query.get('add') ?? ''} url={route.query.get('url') ?? ''} open={route.query.get('open') === '1'} />
+      const list = <Words key="word" add={route.query.get('add') ?? ''} url={route.query.get('url') ?? ''} open={route.query.get('open') === '1'} onFirst={setFirstWord} />
       // PC 는 두 주소 모두 같은 틀이라 단어를 눌러도 목록(검색, 스크롤)이 남는다
-      screen = wide ? <div className="split"><div>{list}</div><div /></div> : list
+      screen = wide ? (
+        <div className="split">
+          <div>{list}</div>
+          <div className="split-first" key={firstWord}>
+            {firstWord && <WordDetail id={firstWord} />}
+          </div>
+        </div>
+      ) : (
+        list
+      )
       break
     }
     case 'changes':

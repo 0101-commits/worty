@@ -55,6 +55,5 @@
 .st-chip[aria-checked="true"] { border-bottom-color: var(--ink); }
 .st-chip.g-der { color: var(--der); } .st-chip.g-die { color: var(--die); } .st-chip.g-das { color: var(--das); }
 .st-next { margin: 0; color: var(--sub); font-size: var(--fs-sm); }
-.st-book .pics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .st-more { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; flex-wrap: wrap; }
 .st-more .err-code { flex-basis: 100%; text-align: center; }

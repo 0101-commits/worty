@@ -16,7 +16,7 @@ export function Pic({ word, fade = '' }: { word: Word; fade?: Fade }) {
     return <img className={'pic ' + fade} src={imgSrc(word.id)} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} />
   return (
     <span className="pic pic-word">
-      <Lemma word={word} className={'g-' + (word.gender ?? '')} />
+      <Lemma word={word} className={'g-' + (word.gender ?? '')} tile />
     </span>
   )
 }
