@@ -119,7 +119,7 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
       <main className="page st-page">
         <h1 className="k-ltitle">설정</h1>
         {/* v14 U11: 계정과 알림을 맨 위로 — 알림 받기가 꺼져 있는 것을 바로 보게 */}
-        <h2 className="k-group-title">계정과 알림</h2>
+        <h3 className="k-group-title">계정과 알림</h3>
         <ul className="k-list">
           {!MOCK && <PushRow discordOn={settings.discord_on} onDiscordOff={() => onChange({ discord_on: false })} onToggle={() => setDevTick((n) => n + 1)} />}
           <NavRow label="알림 받는 기기" value={devices.data !== undefined ? `${devices.data}대` : ''} onClick={() => setSheet('devices')} />
@@ -128,13 +128,13 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
           <NavRow label="디스코드 연결" href="/setup" />
         </ul>
 
-        <h2 className="k-group-title">공부</h2>
+        <h3 className="k-group-title">공부</h3>
         <ul className="k-list">
           <NavRow label="하루 새 단어" value={<span className="num">{settings.new_per_day}</span>} onClick={() => setSheet('perday')} />
           <NavRow label="레벨" value={settings.level} onClick={() => setSheet('level')} />
         </ul>
 
-        <h2 className="k-group-title">알림</h2>
+        <h3 className="k-group-title">알림</h3>
         <ul className="k-list">
           <ValueRow label="아침 알림" value={<span className="num">07:30</span>} />
           <NavRow label="저녁 알림 21:00" value={EVENING_LABEL[settings.evening_mode]} onClick={() => setSheet('evening')} />
@@ -179,14 +179,14 @@ export default function SettingsScreen({ settings, onChange }: { settings: Setti
           </li>
         </ul>
 
-        <h2 className="k-group-title">자료</h2>
+        <h3 className="k-group-title">자료</h3>
         <ul className="k-list">
           <NavRow label="자동 점검으로 수정한 카드" href="/changes" />
           {waiting > 0 && <NavRow label="그림 확인" value={<span className="num">{waiting}</span>} href="/image-review" />}
           <ValueRow label="그림 있는 단어" value={<span className="num">{counts.data ? `${num(counts.data.images)} / ${num(counts.data.total_words)}` : '…'}</span>} />
         </ul>
 
-        <h2 className="k-group-title">앱 정보</h2>
+        <h3 className="k-group-title">앱 정보</h3>
         <ul className="k-list">
           <ValueRow label="앱 주소" value={<span className="st-url">{location.host}</span>} />
           <ValueRow label="버전" value={<span className="num">{__APP_VERSION__}</span>} />

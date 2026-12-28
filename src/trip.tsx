@@ -119,7 +119,7 @@ export function useTrip(deps: unknown[] = [], wait = 0) {
 export function TripWindow({ t, children }: { t: TripResponse | undefined; children?: ReactNode }) {
   const next = cityAt((t?.stop ?? 0) + 1)
   return (
-    <section className="tr-win" aria-label="그림책 진행">
+    <section className="tr-win" aria-label="기차 여행">
       <Scene stop={(t?.stop ?? 0) + 1} near={t ? near(t) : 0} />
       <div className="tr-sky">
         {t ? (
@@ -145,7 +145,7 @@ function CardWords({ stop }: { stop: number }) {
   return <SixWords d={r.data} />
 }
 function SixWords({ d }: { d: TripCardResponse }) {
-  if (!d.words.length) return <p className="tr-note">이 쪽에는 그림이 있는 단어가 없어요</p>
+  if (!d.words.length) return <p className="tr-note">이 구간에는 그림이 있는 단어가 없었어요</p>
   return (
     <ul className="tr-six">
       {d.words.map((w) => (
@@ -161,7 +161,7 @@ function SixWords({ d }: { d: TripCardResponse }) {
   )
 }
 
-const TINT = Array<string>(12).fill('var(--sky-2)')
+const TINT = ['#F4D58B', '#F0B49E', '#A9D3DE', '#BFD8B0', '#E3C3DC', '#F2C4A0', '#B9CBEA', '#D5CDA6', '#A8D8CB', '#EBB8B0', '#C6D6E4', '#E6D3A3']
 /** 엽서첩: 닿은 도시는 색 있는 엽서, 아직이면 회색. 누르면 그 구간의 단어 여섯 */
 export function Postcards({ t }: { t: TripResponse }) {
   const [open, setOpen] = useState<number | null>(null)
@@ -169,9 +169,8 @@ export function Postcards({ t }: { t: TripResponse }) {
   // 독일 여덟 도시를 먼저 보이고, 하이델베르크에 닿으면 다음 노선 네 도시도. 두 바퀴째부터는 새 줄로 이어진다
   const lap = Math.floor(t.stop / 12) * 12
   const show = Math.max(8, t.stop % 12 >= 7 ? 12 : 8)
+  const slots = Array.from({ length: lap + show }, (_, i) => i)
   const at = new Map(t.arrivals.map((a) => [a.stop, a.day]))
-  // 다 칠한 쪽만 보인다(빈 칸을 늘어놓지 않는다)
-  const slots = Array.from({ length: lap + show }, (_, i) => i).filter((i) => at.has(i))
   return (
     <>
       <ul className="tr-cards">
@@ -189,13 +188,13 @@ export function Postcards({ t }: { t: TripResponse }) {
           )
         })}
       </ul>
-      <BottomSheet open={open !== null} onClose={close} title={open !== null ? `${cityAt(open).name} 쪽` : null}>
+      <BottomSheet open={open !== null} onClose={close} title={open !== null ? `${cityAt(open).name} 엽서` : null}>
         {open !== null && (
           <div className="tr-sheet">
             <div className="tr-post" style={{ background: TINT[open % 12] }}>
               <CityArt k={cityAt(open).k} />
             </div>
-            <p className="tr-note">{open === 0 ? '처음에 칠한 단어예요' : `${cityAt(open - 1).name}쪽 다음에 칠한 단어예요`}</p>
+            <p className="tr-note">{open === 0 ? '여행을 떠나기 전에 익힌 단어예요' : `${cityAt(open - 1).name}에서 오는 길에 익힌 단어예요`}</p>
             <CardWords stop={open} />
           </div>
         )}
@@ -231,7 +230,7 @@ export function TripEnd({ fallback }: { fallback: ReactNode }) {
   const before = Math.max(0, t.steps * PARTS + t.part - t.today.parts)
   const shown = go ? t : { steps: Math.floor(before / PARTS), part: before % PARTS }
   return (
-    <section className="tr-end" aria-label="그림책 진행">
+    <section className="tr-end" aria-label="기차 여행">
       <div className="tr-end-pic">
         <Scene stop={t.stop + 1} near={near(t)} />
       </div>
@@ -268,7 +267,7 @@ function Arrived({ stop }: { stop: number }) {
         <Scene stop={stop} near={1} />
         <h2>{cityAt(stop).name} 도착</h2>
       </div>
-      <p className="tr-note">이 쪽에서 칠한 단어</p>
+      <p className="tr-note">이 구간에서 익힌 단어</p>
       {c.data ? <SixWords d={c.data} /> : c.error ? null : <Skeleton variant="rectangle" width="100%" height={180} radius={14} />}
       {m.data?.memory && m.data.memory.month > 0 && (
         <p className="tr-end-t">
@@ -276,7 +275,7 @@ function Arrived({ stop }: { stop: number }) {
         </p>
       )}
       <Button fullWidth size="large" variant="outlined" onClick={() => navigate('/stats')}>
-        이 쪽 보기
+        엽서 보기
       </Button>
     </section>
   )

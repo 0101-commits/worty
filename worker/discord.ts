@@ -109,7 +109,7 @@ export function morningPayload(p: {
   } else {
     const words = p.items.slice(0, 5).map(lemmaLine);
     const lines: string[] = [];
-    for (let i = 0; i < words.length; i += 3) lines.push(words.slice(i, i + 3).join(', '));
+    for (let i = 0; i < words.length; i += 3) lines.push(words.slice(i, i + 3).join(' · '));
     content = [head, ...lines].join('\n');
     button = `카드 ${p.total}장 시작`;
   }

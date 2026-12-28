@@ -84,7 +84,7 @@ test('morningPayload: 40개 이하, 버튼 주소, 금지어 없음, 5단어 2�
   assert.ok(!/연속|정답률|외운/.test(s));
   const { title, body, image, link } = summarize(p);
   assert.equal(title, '오늘 카드 23장, 10/13');
-  assert.equal(body, 'der Hund, die Katze, das Haus\ngehen, schön');
+  assert.equal(body, 'der Hund · die Katze · das Haus\ngehen · schön');
   assert.equal(image, 'https://wortling.example/img/w0001.webp');
   assert.equal(link, 'https://wortling.example/#/today');
   assert.ok(!s.includes('extra'), '6번째 단어는 빠진다');

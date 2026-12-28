@@ -11,7 +11,7 @@ import './read.css'
 
 const minutes = (w: number) => Math.max(2, Math.round(w / 35))
 export function statusText(a: Pick<Article, 'status' | 'quiz_score'>) {
-  return a.status === 'done' ? `끝, 퀴즈 ${a.quiz_score ?? 0}개 맞혔어요` : a.status === 'opened' ? '읽는 중' : '아직 안 읽음'
+  return a.status === 'done' ? `끝, 퀴즈 ${a.quiz_score ?? 0}개 맞힘` : a.status === 'opened' ? '읽는 중' : '아직 안 읽음'
 }
 
 export default function Read() {

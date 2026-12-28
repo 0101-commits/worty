@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { api, errorText } from './api.ts'
 import { linkTo } from './router.ts'
 import { useAsync } from './hooks.ts'
-import { ErrorText, posText, useToaster } from './ui.tsx'
+import { posText, useToaster } from './ui.tsx'
 import type { DictEntry, DictHit, Pos } from '../shared/api.ts'
 import './dict.css'
 
@@ -53,7 +53,7 @@ export function DictEntryView({ e }: { e: DictEntry }) {
       .filter(Boolean)
       .join(', '),
     e.decl,
-    e.aux ? `완료 ${e.aux.split(',').map((a) => (a === 's' ? 'sein' : 'haben')).join(', ')}` : '',
+    e.aux ? `완료 ${e.aux.split(',').map((a) => (a === 's' ? 'sein' : 'haben')).join(' · ')}` : '',
     e.strong ? '강변화' : '',
   ].filter(Boolean)
   let lastGrp = -1
@@ -133,7 +133,7 @@ function HitRow({ h, onLink, busy }: { h: DictHit; onLink?: (h: DictHit) => void
         </span>
         <small>
           {[posName(h.pos), h.via ? `${VIA[h.via] ?? h.via}로 찾음` : '', h.sub ? '하위' : ''].filter(Boolean).join(', ')}
-          {h.gloss ? `, ${h.gloss}` : ''}
+          {h.gloss ? ` · ${h.gloss}` : ''}
         </small>
       </a>
       {onLink && (
@@ -166,7 +166,7 @@ function DictPanelBody({ wordId }: { wordId: string }) {
   const r = useAsync(() => api.dictWord(wordId), [wordId])
   const toast = useToaster()
   const [busy, setBusy] = useState(false)
-  if (r.error) return <ErrorText error={errorText(r.error)} className="dict-empty" />
+  if (r.error) return <p className="dict-empty">{errorText(r.error)}</p>
   if (!r.data) return <p className="dict-empty">사전 찾는 중…</p>
   const d = r.data
   const link = async (h: DictHit) => {
@@ -210,7 +210,7 @@ export function DictResults({ q }: { q: string }) {
             {k.head}
             {k.hanja ? ` ${k.hanja}` : ''}
           </span>
-          <small lang="de">{k.lines.join(', ')}</small>
+          <small lang="de">{k.lines.join(' · ')}</small>
         </a>
       ))}
     </section>

@@ -181,9 +181,9 @@ export function DeviceList({ refresh }: { refresh: number }) {
                     )}
                   </b>
                   <small className="sub">
-                    {oldHost ? `옛 주소로 등록, ${md(d.added)}` : `${md(d.added)} 등록`}
-                    {d.last_ok ? `, ${isToday(d.last_ok) ? `오늘 ${hm(d.last_ok)}` : md(d.last_ok)} 받음` : ', 아직 받은 알림 없음'}
-                    {!ok && d.last_err ? `, 마지막 실패 ${md(d.last_err)}` : ''}
+                    {oldHost ? `옛 주소로 등록 · ${md(d.added)}` : `${md(d.added)} 등록`}
+                    {d.last_ok ? ` · ${isToday(d.last_ok) ? `오늘 ${hm(d.last_ok)}` : md(d.last_ok)} 받음` : ' · 아직 받은 알림 없음'}
+                    {!ok && d.last_err ? ` · 마지막 실패 ${md(d.last_err)}` : ''}
                   </small>
                 </span>
                 {d.id !== me && (

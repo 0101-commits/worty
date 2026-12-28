@@ -6,7 +6,7 @@ import { IconSend } from '../k/icons.tsx'
 import { ApiError, MOCK, api, errorText, hasAppKey, type WebhookSaveResponse } from '../api.ts'
 import { useAsync } from '../hooks.ts'
 import { navigate } from '../router.ts'
-import { Emoji, ErrorText, Top, useToaster } from '../ui.tsx'
+import { Emoji, Top, useToaster } from '../ui.tsx'
 
 export default function Setup() {
   return (
@@ -104,7 +104,7 @@ export function DiscordConnect() {
   const [open, setOpen] = useState(false)
   const s = status.data
 
-  if (status.error) return <ErrorText error={status.error} className="small bad" />
+  if (status.error) return <p className="small bad">{status.error}</p>
   if (!s) return <Skeleton variant="rectangle" width="100%" height={120} radius={12} />
 
   const chip = s.set ? (

@@ -241,12 +241,6 @@
 .td-more { margin-top: 0; }
 
 /* 개편 3단계: 창밖 풍경 위 막대는 하늘색, 오늘 몫 카드는 창 아래쪽에 걸친다 */
-
-/* 「색칠하는 그림책」 오늘: 흰 종이에 제목, 그림, 아래 버튼 */
-.td-hero { display: flex; flex-direction: column; gap: 4px; background: none; box-shadow: none; padding: 0; }
-.td-hero-t { margin: 0; font-size: 28px; line-height: 1.3; font-weight: 800; letter-spacing: -.03em; }
-.td-hero .td-sub { margin: 0; color: var(--sub); }
-.td-hero .pics { margin-top: 8px; }
-.td-acts { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--bg); padding: 8px 0 4px; }
-.td-two { display: flex; justify-content: center; gap: 4px; }
-.td-two > .k-btn { flex: 1; min-height: 48px; font-size: 17px; }
+.td-home > .top { background: var(--sky); }
+.td-home .td-hero { position: relative; margin-top: -30px; text-align: center; }
+.td-home .tr-dog { margin-bottom: 26px; }

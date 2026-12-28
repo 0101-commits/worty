@@ -88,7 +88,7 @@ export class Scheduler extends DurableObject<Env> {
     const m = await this.marks();
     if (healed) {
       await this.ctx.storage.put('healed', { at: new Date(now).toISOString(), was: healed });
-      await this.ops('Worty 알림 시계 멈춤 → 다시 맞춤', `걸려 있던 시각 ${healed}, 다음 ${new Date(at).toISOString()}, 마지막 실행 ${m.last?.at ?? '-'} ${m.last?.result ?? ''}`);
+      await this.ops('Worty 알림 시계 멈춤 → 다시 맞춤', `걸려 있던 시각 ${healed} · 다음 ${new Date(at).toISOString()} · 마지막 실행 ${m.last?.at ?? '-'} ${m.last?.result ?? ''}`);
     }
     return { next: new Date(at).toISOString(), kind, ...m, ...(healed ? { healed } : {}) };
   }
@@ -195,6 +195,6 @@ export class Scheduler extends DurableObject<Env> {
     await this.arm(nextSlotAt ?? nextSlot(new Date(now + 60_000)).at.getTime());
     // 오류가 하나라도 있으면 그 줄을 앞으로(알람()이 디스코드로 보낼지 정함)
     const err = lines.find((l) => l.startsWith('error:') || l.startsWith('failed'));
-    return err ?? (lines.join(', ') || 'nothing_due');
+    return err ?? (lines.join(' · ') || 'nothing_due');
   }
 }
