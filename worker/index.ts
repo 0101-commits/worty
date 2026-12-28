@@ -757,6 +757,14 @@ const adminParts: Handler = async ({ env, url }) => json(await partsQueue(env.DB
  * 아침 요약(scripts/summary.mjs · summary.yml, v13 G2): 단어·그림 수 + 하루 전 기준값 + 최근 공부 알림 행.
  * 기준값은 부를 때마다 그날 키(KV `_snap:YYYY-MM-DD`, 14일)에 덮어써 다음 날 「어제 대비」로 쓴다.
  */
+const BACKUP_KEY = '_backup:last';
+/** PC 백업(scripts/daily.mjs)이 끝날 때마다 시각을 남긴다. 아침 요약이 오래된 백업을 알린다(PC 가 꺼져 있으면 실패 알림조차 안 온다) */
+const adminBackupDone: Handler = async ({ env }) => {
+  const at = new Date().toISOString();
+  await env.IMG.put(BACKUP_KEY, at);
+  return json({ at });
+};
+
 const adminSummary: Handler = async ({ env }) => {
   const day = studyDay();
   const [w, img, nt] = await env.DB.batch([
@@ -767,7 +775,7 @@ const adminSummary: Handler = async ({ env }) => {
   const now = { day, words: count(w), images: count(img) };
   const prev = (await env.IMG.get(`_snap:${addDays(day, -1)}`, 'json')) as { words: number; images: number } | null;
   await env.IMG.put(`_snap:${day}`, JSON.stringify(now), { expirationTtl: 14 * 86_400 });
-  return json({ ...now, prev, notifications: nt.results });
+  return json({ ...now, prev, notifications: nt.results, backup_at: await env.IMG.get(BACKUP_KEY) });
 };
 
 const runway: Handler = async ({ env, url }) => {
@@ -977,6 +985,7 @@ const routes: Route[] = [
   ['GET', /^\/api\/admin\/review-stats$/, adminReviewStats],
   ['GET', /^\/api\/admin\/keys$/, adminKeys],
   ['GET', /^\/api\/admin\/summary$/, adminSummary],
+  ['POST', /^\/api\/admin\/backup-done$/, adminBackupDone],
   ['GET', /^\/api\/admin\/images$/, adminImages],
   ['GET', /^\/api\/admin\/examples$/, adminExamples],
   ['GET', /^\/api\/admin\/parts$/, adminParts],
