@@ -2,20 +2,20 @@
    M1: 둥근 흰 카드(줄 목록도 카드 안), 큰 단추는 아래 그림자 4px 의 입체 단추, 누르는 곳 48px 이상 */
 
 /* 버튼 */
-.k-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); border: 2px solid transparent; border-radius: var(--r-lg); font-weight: 700; cursor: pointer; white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; -webkit-tap-highlight-color: transparent; }
+.k-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); border: 2px solid transparent; border-radius: var(--r-lg); font-weight: 700; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
 .k-btn:disabled { cursor: default; opacity: .45; }
 .k-btn-xsmall { min-height: 44px; padding: 0 12px; font-size: var(--fs-xs); border-radius: var(--r-lg); }
 .k-btn-small { min-height: 44px; padding: 0 14px; font-size: var(--fs-sm); }
 .k-btn-medium { min-height: 44px; padding: 0 16px; font-size: var(--fs-sm); }
-.k-btn-large { min-height: var(--btn-lg-h); padding: 0 20px; font-size: var(--fs-body); border-radius: var(--r-lg); font-weight: 800; }
+.k-btn-large { min-height: var(--btn-lg-h); padding: 0 20px; font-size: 19px; border-radius: var(--r-lg); font-weight: 800; }
 .k-wide { width: 100%; }
 /* 12-08 단추 한 몸: 채움 단추든 테두리 단추든 테두리 2px + 아래 입체 턱 4px(턱 자리도 아래 여백으로 차지). 같은 크기 단추를 나란히 두면 보이는 높이가 늘 같다 */
-.k-btn-primary { background: var(--p50); color: #fff; }
-.k-btn-primary:not(:disabled):hover { background: var(--p60); }
+.k-btn-primary { background: var(--sky); color: var(--ink); }
+.k-btn-primary:not(:disabled):hover { background: #7CC6F8; }
 .k-btn-primary:not(:disabled):active { filter: brightness(.94); }
-.k-btn-secondary { background: var(--g0); color: var(--p60); border-color: var(--p10); }
+.k-btn-secondary { background: var(--sky-2); color: var(--ink); }
 .k-btn-secondary:not(:disabled):active { background: var(--p5); filter: brightness(.94); }
-.k-btn-tertiary { background: var(--g0); color: var(--g70); border-color: var(--g10); }
+.k-btn-tertiary { background: transparent; color: var(--ink); }
 .k-btn-tertiary:not(:disabled):active { background: var(--g5); filter: brightness(.94); }
 .k-btn-text { background: transparent; color: var(--p50); padding-inline: 8px; min-height: 44px; }
 .k-btn-danger { background: var(--bad-50); color: #fff; }
@@ -62,17 +62,17 @@
 /* 분할 고르기 — D1 부터 글자 탭(아래 줄 하나). 모카 단어 | 표현 탭 */
 .k-seg { display: flex; gap: var(--sp-5); border-bottom: 1px solid var(--g10); }
 .k-seg-item { min-height: 44px; min-width: 44px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; border-radius: 0; background: transparent; color: var(--g60); font-size: var(--fs-body); font-weight: 700; cursor: pointer; white-space: nowrap; padding: 0 2px; }
-.k-seg-item.on { color: var(--g90); border-bottom-color: var(--p50); }
+.k-seg-item.on { color: var(--ink); border-bottom: 3px solid var(--ink); }
 
 /* 칩(KRDS 태그) */
 .k-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--g20); background: var(--g0); color: var(--g70); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; white-space: nowrap; }
-.k-chip.on { background: var(--p5); border-color: var(--p20); color: var(--p60); font-weight: 700; }
+.k-chip.on { background: var(--sky); border-color: var(--sky); color: var(--ink); font-weight: 700; }
 
 /* 토글(12-07 다시 그림): 단추는 투명한 누르는 칸 52×44, 보이는 막대는 ::before 알약 52×32(둥근 끝 16),
    동그라미 28 은 막대 가운데 높이. 예전엔 44 칸 전체에 999px 둥글기를 줘 막대 끝이 렌즈처럼 깎였다 */
 .k-switch { position: relative; flex: none; align-self: center; width: 52px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.k-switch::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 32px; margin-top: -16px; border-radius: 16px; background: var(--g30); transition: background-color .15s; }
-.k-switch.on::before { background: var(--p50); }
+.k-switch::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 32px; margin-top: -16px; border-radius: 16px; background: var(--g30); }
+.k-switch.on::before { background: var(--ink); }
 .k-switch-dot { position: absolute; left: 2px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(30, 33, 36, .25); transition: transform .15s; pointer-events: none; }
 .k-switch.on .k-switch-dot { transform: translateX(20px); }
 .k-switch:focus { outline: none; }
@@ -80,9 +80,9 @@
 .k-switch:disabled { opacity: .45; cursor: default; }
 
 /* 자리 표시 */
-.k-skel { display: block; background: linear-gradient(90deg, var(--g10), var(--g5), var(--g10)); background-size: 200% 100%; animation: k-shim 1.3s ease-in-out infinite; }
+.k-skel { display: block; background: var(--g10); animation: k-shim 1.3s ease-in-out infinite; }
 .k-skel-circle { border-radius: 50% !important; }
-@keyframes k-shim { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes k-shim { 50% { opacity: .5; } }
 
 /* 위 막대 */
 .k-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 56px; padding: 0 4px; }
@@ -93,10 +93,10 @@
 .k-top-end { justify-content: flex-end; }
 
 /* 아래 탭 */
-.k-tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); background: var(--g0); border-top: 1px solid #ECEDF3; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.k-tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; background: var(--g0); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .k-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--g50); font-size: var(--fs-xs); font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .k-tab { color: var(--tab-off); }
-.k-tab.on { color: var(--p50); font-weight: 700; }
+.k-tab.on { color: var(--ink); font-weight: 800; }
 .k-tab svg { width: 24px; height: 24px; }
 
 /* 토스트 */
@@ -108,10 +108,10 @@
 
 /* 새 부품 */
 /* 카드 — M1: 말해보카 둥근 흰 카드 */
-.k-card { background: var(--g0); border: 0; border-radius: var(--card-r); box-shadow: var(--card-shadow); padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); }
+.k-card { background: var(--g0); border: 0; border-radius: var(--card-r); box-shadow: var(--card-shadow); padding: var(--sp-4) 0; display: flex; flex-direction: column; gap: var(--sp-3); }
 .k-card + .k-card { margin-top: var(--sp-3); }
 .k-progress { height: 10px; border-radius: 6px; background: var(--p5); overflow: hidden; flex: 1; }
-.k-progress i { display: block; height: 100%; border-radius: 6px; background: var(--q-prog); transition: width .25s ease; }
+.k-progress i { display: block; height: 100%; border-radius: 6px; background: var(--q-prog); }
 .k-steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .k-steps li { border-top: 4px solid var(--g10); padding-top: 6px; font-size: var(--fs-xs); color: var(--g50); text-align: center; }
 .k-steps li.done { border-color: var(--m50); color: var(--m70); }
@@ -124,11 +124,11 @@
 @keyframes k-up { from { transform: translateY(24px); opacity: .6; } }
 .k-ox { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
 .k-ox button { min-height: var(--btn-lg-h); border-radius: var(--r-lg); font-size: var(--fs-body); font-weight: 800; letter-spacing: .02em; cursor: pointer; border: 0; margin-bottom: 4px; }
-.k-ox-x { background: var(--p10); color: var(--p60); }
-.k-ox-o { background: var(--p50); color: #fff; }
+.k-ox-x { background: var(--sky-2); color: var(--ink); }
+.k-ox-o { background: var(--sky); color: var(--ink); }
 /* 판 4 과제 20(해커스 1차): 카드 아래 글자 단추 「다시」 먹색, 「알아요」 보라 */
 .k-ox-words .k-ox-x, .k-ox-words .k-ox-o { font-size: var(--fs-body); font-weight: 700; }
-.k-ox-words .k-ox-x { background: var(--g90); color: #fff; box-shadow: 0 4px 0 #000; }
+.k-ox-words .k-ox-x { background: var(--sky-2); color: var(--ink); }
 .k-ox button:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
 .k-ox button:disabled { opacity: .45; cursor: default; }
 
@@ -136,7 +136,7 @@
 .k-ltitle { margin: 0; padding: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-display); font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; display: flex; align-items: center; gap: var(--sp-1); }
 .k-ltitle small { font-size: var(--fs-sm); font-weight: 500; color: var(--g60); }
 /* M1: 줄 목록은 둥근 흰 카드 안에(말해보카, 토스 목록) — 줄 사이만 가는 선 */
-.k-list { display: flex; flex-direction: column; margin: 0; padding: 0 var(--sp-4); list-style: none; background: var(--g0); border-radius: var(--card-r); box-shadow: var(--card-shadow); }
+.k-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .k-list > :last-child, .k-list > :last-child > .k-row { border-bottom: 0; }
 .k-list:empty { display: none; }
 .k-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); min-height: 56px; box-sizing: border-box; padding: var(--sp-3) 0; border: 0; border-bottom: 1px solid var(--g10); background: transparent; text-align: left; width: 100%; color: inherit; text-decoration: none; font: inherit; }
@@ -156,4 +156,4 @@ button.k-row:active, a.k-row:active { background: var(--g5); }
 .lemma > .art { display: inline; }
 /* 낱말은 어디에 놓여도 칸 안에서 줄을 바꾼다(끊는 자리는 hyphen.ts 의 보이지 않는 끊김 표시가 먼저) */
 .lemma { overflow-wrap: anywhere; -webkit-hyphens: manual; hyphens: manual; }
-.k-dock { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); padding: var(--sp-3) 0; background: linear-gradient(transparent, var(--bg) 30%); z-index: 5; }
+.k-dock { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); padding: var(--sp-3) 0; background: var(--bg); z-index: 5; }

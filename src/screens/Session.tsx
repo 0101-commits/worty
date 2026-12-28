@@ -2,6 +2,7 @@
 // 채점은 쌓았다가 판 끝(또는 앱을 내릴 때) 한 번에 보낸다(sendReviews — 못 보내면 기기에 적어 두고 다음에 열 때 다시).
 // 「섞어서」(#/session?more=1&scope=week&n=10 — 끝 화면 「+10개」 · 오늘 › 연습 맨 위)는 배운 단어로 같은 세션을 돌리고
 // 결과는 연습 기록(/api/practice)에 적는다 — 틀린 단어는 서버가 「다시」로. 끝 화면에 「틀린 단어만 다시」.
+import { DonePics } from '../pics.tsx'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { BottomSheet, Button, IconButton, ProgressBar, Skeleton, TextField } from '../k/index.tsx'
 import { IconClose, IconFlipBackward, IconMore } from '../k/icons.tsx'
@@ -14,7 +15,7 @@ import { linkTo, navigate, useRoute } from '../router.ts'
 import { MORE_N, autoGrade, limitFor, mergePool, SHORT_N, orderToday, oxCount, planStep, practiceMode, isHard, type Kind, type Step } from '../session.ts'
 import { CardFace, SwipeDeck } from '../SwipeDeck.tsx'
 import { T } from '../text.ts'
-import { Emoji, ErrorBox, Lemma, useToaster } from '../ui.tsx'
+import { ErrorBox, Lemma, useToaster } from '../ui.tsx'
 import { ArtikelView, ChoiceView, MatchView, WriteView, type AnswerMeta } from './Quiz.tsx'
 import { Scene, TripEnd, lastSeen } from '../trip.tsx'
 import { HardIntro } from './HardIntro.tsx'
@@ -283,24 +284,16 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
         <SessionHead value={1} count="" />
         <main className="page ss-page">
           <section className="ss-end">
-            {today && s.pending.length > 0 ? <TripEnd fallback={<Emoji name="happy" size={104} />} /> : <Emoji name={ox.x <= ox.o / 4 ? 'happy' : 'study'} size={104} />}
+            {today && s.pending.length > 0 ? <TripEnd fallback={null} /> : null}
             <h1>{total === 0 ? (today ? T.planEmpty : T.moreEmpty) : d.short ? T.shortDone(seen) : today ? T.planDone : T.sessionMore}</h1>
             {/* 판 4 과제 19(산타 참고): 수를 카드로 나눈다 — 맞힘, 틀림, 본 단어 */}
             {s.pending.length > 0 && (
-              <ul className="ss-cards" aria-label={`${T.srO} ${ox.o}, ${T.srX} ${ox.x}, 본 단어 ${seen}`}>
-                <li className="o">
-                  <b className="num">{ox.o}</b>
-                  <span>맞힘</span>
-                </li>
-                <li className="x">
-                  <b className="num">{ox.x}</b>
-                  <span>틀림</span>
-                </li>
-                <li>
-                  <b className="num">{seen}</b>
-                  <span>본 단어</span>
-                </li>
-              </ul>
+              <>
+                <p className="small muted center">
+                  {T.oxCount(ox.o, ox.x)}, 본 단어 {seen}개
+                </p>
+                {today && <DonePics />}
+              </>
             )}
             {skipped > 0 && today && <p className="small muted center">{T.sessionLeft(skipped)}</p>}
             {wrong.length > 0 && (

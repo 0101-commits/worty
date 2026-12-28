@@ -7,8 +7,10 @@ import { fmtDay, num } from '../format.ts'
 import { useAsync } from '../hooks.ts'
 import { ErrorBox, LEVELS, LevelBadge, Top } from '../ui.tsx'
 import { LANG_NAME, useLang } from '../lang.ts'
-import { Postcards, Week, useTrip } from '../trip.tsx'
+import { Postcards, Week, left, useTrip } from '../trip.tsx'
 import type { TripResponse } from '../../shared/trip.ts'
+import { useState } from 'react'
+import { Pics } from '../pics.tsx'
 import './stats.css'
 
 export default function Stats() {
@@ -18,7 +20,7 @@ export default function Stats() {
   const trip = useTrip([])
   return (
     <>
-      <Top title="여행" actions lang />
+      <Top title="그림책" actions lang />
       <main className="page st-page">
         {r.error ? (
           <ErrorBox error={r.error} onRetry={r.reload} />
@@ -47,6 +49,8 @@ function Body({ d, trip, tripError, onTrip }: { d: RecordsResponse; trip: TripRe
   const monthNo = Number(d.month.month.slice(5))
   return (
     <>
+      <BookPage trip={trip} />
+      {trip ? <Postcards t={trip} /> : tripError ? <ErrorBox error={tripError} onRetry={onTrip} /> : null}
       {d.memory && <Memory m={d.memory} />}
 
       <Card>
@@ -54,11 +58,6 @@ function Body({ d, trip, tripError, onTrip }: { d: RecordsResponse; trip: TripRe
         {trip && <Week t={trip} />}
         <p className="tr-note">{summary(d.week, lang)}</p>
       </Card>
-      <Card>
-        <h3>모은 엽서</h3>
-        {trip ? <Postcards t={trip} /> : tripError ? <ErrorBox error={tripError} onRetry={onTrip} /> : <Skeleton variant="rectangle" width="100%" height={220} radius={14} />}
-      </Card>
-
       <h2 className="st-h">달력과 복습 예정</h2>
 
       <Card>
@@ -91,6 +90,42 @@ function Body({ d, trip, tripError, onTrip }: { d: RecordsResponse; trip: TripRe
         </div>
       </Card>
     </>
+  )
+}
+
+/** 그림책의 지금 쪽: 배운 단어의 그림이 모이고, 다음 쪽까지 남은 칸을 적는다 */
+function BookPage({ trip }: { trip: TripResponse | undefined }) {
+  const lang = useLang()
+  const [gender, setGender] = useState('all')
+  const r = useAsync(() => api.words({ state: 'review' }), [lang])
+  const items = r.data?.items ?? []
+  const count = (g: string) => items.filter((it) => it.word.gender === g).length
+  return (
+    <section className="st-book" aria-label="그림책">
+      {lang === 'de' && items.length > 0 && (
+        <div className="st-chips" role="radiogroup" aria-label="관사">
+          {['all', 'der', 'die', 'das'].map((g) => (
+            <button type="button" role="radio" aria-checked={gender === g} className={'st-chip g-' + g} key={g} onClick={() => setGender(g)}>
+              {g === 'all' ? `전체 ${items.length}` : `${g} ${count(g)}`}
+            </button>
+          ))}
+        </div>
+      )}
+      {trip && (
+        <p className="st-next">
+          다음 쪽까지 {left(trip)}칸
+        </p>
+      )}
+      {r.error ? (
+        <ErrorBox error={r.error} onRetry={r.reload} />
+      ) : !r.data ? (
+        <Skeleton variant="rectangle" width="100%" height={200} radius={12} />
+      ) : items.length === 0 ? (
+        <p className="muted">아직 칠한 그림이 없어요</p>
+      ) : (
+        <Pics items={gender === 'all' ? items : items.filter((it) => it.word.gender === gender)} label="배운 단어 그림" />
+      )}
+    </section>
   )
 }
 

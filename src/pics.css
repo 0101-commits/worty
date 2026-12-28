@@ -1,0 +1,18 @@
+.pics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pics a { display: block; border-radius: 12px; min-height: 44px; }
+.pic { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; mix-blend-mode: multiply; }
+.pic.new { filter: var(--fade-new); }
+.pic.f2 { filter: var(--fade-2); }
+.pic.f1 { filter: var(--fade-1); }
+/* 글자 칸은 바래지 않는다(대비 유지) */
+.pic-word { display: grid; place-content: center; text-align: center; padding: 4px; font-size: 15px; font-weight: 800; line-height: 1.3; overflow: hidden; }
+.pic-word .lemma > .art { display: block; }
+.g-der .art { color: var(--der); } .g-die .art { color: var(--die); } .g-das .art { color: var(--das); }
+/* 카드 뒷면: 회색 층이 걷히며 색이 번진다(opacity 만) */
+.fc-pic { position: relative; }
+.fc-pic img.paint-off { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: var(--fade-2); background: var(--bg); animation: paint .4s ease-out forwards; }
+@keyframes paint { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+.fc-pic img.front-fade { filter: var(--fade-new); }
+.fc-bigword { font-size: 34px; font-weight: 800; text-align: center; padding: 0 16px; line-height: 1.25; }
+.fc-pic-none { display: grid; place-items: center; }
+.ss-end .pics { width: 100%; }

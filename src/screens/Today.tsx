@@ -12,11 +12,12 @@ import { MODES } from '../practice.ts'
 import { linkTo, navigate, useRoute } from '../router.ts'
 import { SHORT_N, minutesFor, orderToday, todayCounts } from '../session.ts'
 import { MODE_NAME, T } from '../text.ts'
-import { CountUp, Emoji, ErrorBox, Lemma, SpeakIcon, Top, useToaster } from '../ui.tsx'
+import { DonePics, Pics } from '../pics.tsx'
+import { CountUp, ErrorBox, Lemma, SpeakIcon, Top, useToaster } from '../ui.tsx'
 import { LANG_NAME, tl, useLang } from '../lang.ts'
 import { articleApi } from '../articles.ts'
 import { statusText } from './Read.tsx'
-import { Steps, TripWindow, skyOf, useTrip } from '../trip.tsx'
+import { Steps, useTrip } from '../trip.tsx'
 import type { TripResponse } from '../../shared/trip.ts'
 import { GAMES } from './Games.tsx'
 import './read.css'
@@ -41,20 +42,17 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
   // 영어 단어가 하나도 없으면 첫 사용 빈 화면(넣는 길은 2단계)
   const noWords = lang === 'en' && d?.lang_words === 0
   return (
-    <div className="td-home" style={{ ['--sky' as string]: skyOf() }}>
+    <div className="td-home">
       <Top title="" actions lang />
       <main className="page td">
         <h1 className="sr-only">오늘, {LANG_NAME[lang]}</h1>
-        {/* 개편 3단계(목업 A 기차 창): 창밖 풍경과 남은 칸 → 오늘 몫과 출발 → 기사, 놀이, 연습 줄 */}
-        <TripWindow t={trip.data}>
-          <Emoji name={d && d.due.length + d.fresh.length === 0 && d.plan.total > 0 ? 'party' : 'hello'} size={112} className="tr-dog" />
-        </TripWindow>
-        <PushAsk />
         {noWords ? (
           <div className="empty">
-            <Emoji name="study" size={120} />
             <h2>영어 단어가 아직 없어요</h2>
             <p>직접 추가한 단어만 공부해요</p>
+            <Button size="large" onClick={() => navigate('/words?add=1')}>
+              단어 넣기
+            </Button>
           </div>
         ) : d ? (
           <Plan key={d.date + lang} d={d} trip={trip.data} onSettings={onSettings} onChanged={today.reload} />
@@ -63,6 +61,7 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
         ) : (
           <Skeleton variant="rectangle" width="100%" height={184} radius={12} />
         )}
+        <PushAsk />
         <ul className="k-list td-more">
           {/* 오늘의 기사 · 표현은 독일어 기사에서 온 것 */}
           {lang === 'de' && <ArticleSlot />}
@@ -160,6 +159,7 @@ function Plan({ d, trip, onSettings, onChanged }: { d: TodayResponse; trip: Trip
   const reviewOnly = d.settings.review_only_day === d.date
   const away = d.settings.vacation_until && d.settings.vacation_until >= d.date ? d.settings.vacation_until : ''
   const c = todayCounts(d)
+  const lang = useLang()
 
   // 복습만(B6): 이 학습일만 새 카드 0. 다음 학습일엔 저절로 풀린다
   const setReviewOnly = async (on: boolean) => {
@@ -203,21 +203,33 @@ function Plan({ d, trip, onSettings, onChanged }: { d: TodayResponse; trip: Trip
     const shown = all ? items : []
     return (
       <>
-        {/* M1 오늘 공부 큰 카드: 보르티 + 제목과 단계 + 오른쪽 고리(끝낸 장 / 오늘 몫) + 입체 시작 단추 */}
-        <section className="k-card td-hero" aria-label={T.plan}>
-          {trip && <Steps t={trip} />}
-          <h2 className="td-hero-t">{T.planCount(left, minutesFor(left, d.sec_per_card))}</h2>
+        <section className="td-hero" aria-label={T.plan}>
+          <h2 className="td-hero-t">{d.due.length > 0 ? `그림 ${d.due.length}장이 바랬어요` : `새 그림 ${d.fresh.length}장이 기다려요`}</h2>
+          <p className="td-sub">
+            {d.due.length > 0 ? '다시 보면 색이 돌아와요. ' : ''}약 {minutesFor(left, d.sec_per_card)}분
+          </p>
           <p className="td-sub">{[done > 0 && `${done}장 마침`, ...steps].filter(Boolean).join(', ')}</p>
           {awayNote}
+          <Pics items={[...d.due, ...d.fresh]} label="오늘 그림" />
+        </section>
+        <div className="td-acts">
           <Button fullWidth size="large" onClick={() => navigate('/session')}>
             {done > 0 ? T.resume : T.depart}
           </Button>
-          {left > SHORT_N && (
-            <Button fullWidth size="large" variant="outlined" color="assistive" onClick={() => navigate('/session?short=1')}>
-              {T.short}
-            </Button>
-          )}
-        </section>
+          <div className="td-two">
+            {left > SHORT_N && (
+              <Button variant="text" onClick={() => navigate('/session?short=1')}>
+                {T.short}
+              </Button>
+            )}
+            {d.settings && lang === 'de' && (
+              <Button variant="text" onClick={() => navigate('/game?g=' + GAMES[0].k)}>
+                놀이로 하기
+              </Button>
+            )}
+          </div>
+        </div>
+        {trip && <Steps t={trip} />}
         {/* 오늘 볼 단어는 접힌 줄 하나(F3: 홈은 말해보카 짜임, 단어 목록은 단어 탭) */}
         <ul className="k-list td-words" aria-label="오늘 볼 단어">
           <li>
@@ -241,8 +253,7 @@ function Plan({ d, trip, onSettings, onChanged }: { d: TodayResponse; trip: Trip
   const capped = !ended && !!d.plan.deferred
   return (
     <>
-      <section className="k-card td-hero" aria-label={T.plan}>
-        {trip && <Steps t={trip} />}
+      <section className="td-hero" aria-label={T.plan}>
         <h2 className="td-hero-t">{ended ? T.planDone : capped ? T.capDone : T.planEmpty}</h2>
         {ended ? (
           <p className="td-sub td-ox">
@@ -252,7 +263,9 @@ function Plan({ d, trip, onSettings, onChanged }: { d: TodayResponse; trip: Trip
           <p className="td-sub">{capped ? T.capDoneDesc : reviewOnly ? T.planEmptyReviewOnly : T.planEmptyDesc}</p>
         )}
         {awayNote}
+        {ended && <DonePics />}
       </section>
+      {trip && <Steps t={trip} />}
       {reviewOnly
         ? reviewOnlyRow
         : extra < extra_max && (

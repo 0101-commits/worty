@@ -47,3 +47,12 @@
 .st-mem-bar .s, .st-mem .s { background: var(--g20); }
 
 .st-h { margin: var(--sp-3) 0 0; font-size: var(--fs-h3); font-weight: 700; }
+
+/* 그림책 쪽 */
+.st-book { display: flex; flex-direction: column; gap: 8px; }
+.st-chips { display: flex; gap: 8px; }
+.st-chip { min-height: 44px; min-width: 44px; padding: 0 6px; border: 0; border-bottom: 3px solid transparent; background: none; font-weight: 700; cursor: pointer; }
+.st-chip[aria-checked="true"] { border-bottom-color: var(--ink); }
+.st-chip.g-der { color: var(--der); } .st-chip.g-die { color: var(--die); } .st-chip.g-das { color: var(--das); }
+.st-next { margin: 0; color: var(--sub); font-size: var(--fs-sm); }
+.st-book .pics { grid-template-columns: repeat(5, minmax(0, 1fr)); }

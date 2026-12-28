@@ -1,7 +1,7 @@
 // 앱 틀: 접속 키 → 설정 불러오기 → 해시 경로별 화면 + 하단 메뉴
 import { Fragment, useEffect, useState } from 'react'
 import { BottomNavigation, BottomNavigationItem, Button, Skeleton, TextField } from './k/index.tsx'
-import { IconBook, IconBookFill, IconTrain, IconTrainFill, IconHome, IconHomeFill, IconRead, IconReadFill } from './k/icons.tsx'
+import { IconList, IconListFill, IconPicture, IconPictureFill, IconPencil, IconPencilFill, IconRead, IconReadFill } from './k/icons.tsx'
 import type { Settings } from '../shared/api.ts'
 import { ApiError, MOCK, api, errorText, getToken, joinWithCode, normalizeAppKey, prefetchToday, retryUnsent, setToken, setUnauthorizedHandler } from './api.ts'
 import { navigate, useRoute } from './router.ts'
@@ -28,10 +28,10 @@ import { Emoji, ErrorBox, Top, useToaster } from './ui.tsx'
 import { useLang } from './lang.ts'
 
 const TABS = [
-  { value: 'today', label: '오늘', icon: IconHome, on: IconHomeFill },
+  { value: 'today', label: '오늘', icon: IconPencil, on: IconPencilFill },
   { value: 'read', label: '읽기', icon: IconRead, on: IconReadFill },
-  { value: 'words', label: '단어', icon: IconBook, on: IconBookFill },
-  { value: 'stats', label: '여행', icon: IconTrain, on: IconTrainFill },
+  { value: 'words', label: '단어', icon: IconList, on: IconListFill },
+  { value: 'stats', label: '그림책', icon: IconPicture, on: IconPictureFill },
 ]
 
 export default function App({ joinCode, askKey }: { joinCode?: string | null; askKey?: string | null }) {

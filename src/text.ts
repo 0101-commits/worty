@@ -17,9 +17,9 @@ export const T = {
   stepNew: '새 단어',
   stepQuiz: '퀴즈',
   start: '시작',
-  depart: '출발',
-  resume: '이어서',
-  short: '짧게 10장만',
+  depart: '색칠하기',
+  resume: '이어서 색칠하기',
+  short: '10장만',
   shortDone: (n: number) => `${n}장 끝`,
   capDone: '오늘 30장을 다 했어요',
   capDoneDesc: '독일어와 영어를 합쳐 하루 30장이에요. 남은 복습은 내일 나와요.',
@@ -59,8 +59,8 @@ export const T = {
   showBack: '뜻 보기',
   hint: '힌트',
   check: '확인',
-  o: 'O',
-  x: 'X',
+  o: '알아요',
+  x: '다시',
   srO: '맞힘',
   srX: '틀림',
   sessionMore: '연습 끝',
@@ -107,7 +107,7 @@ export const T = {
   get writeLabel() { return tl('독일어 입력') },
   get matchHint() { return tl('독일어 하나, 뜻 하나를 차례로 누르세요') },
   matchWrong: '짝이 아니에요',
-  oxCount: (o: number, x: number) => `O ${o}, X ${x}`,
+  oxCount: (o: number, x: number) => `알아요 ${o}, 다시 ${x}`,
 } as const
 
 /** 연습 이름(6절: 빈칸 · 짝 · 뜻 · 쓰기 · 관사 · 넘겨 보기) */
