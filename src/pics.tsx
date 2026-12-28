@@ -15,17 +15,28 @@ export function Pic({ word, fade = '' }: { word: Word; fade?: Fade }) {
   if (word.image && !broken)
     return <img className={'pic ' + fade} src={imgSrc(word.id)} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} />
   return (
-    <span className="pic pic-word">
+    <span className={fade ? 'pic pic-word dim' : 'pic pic-word'}>
       <Lemma word={word} className={'g-' + (word.gender ?? '')} tile />
     </span>
   )
 }
 
 /** 칸막이 선 없이 이어 붙는 그림들. 누르면 단어 상세 */
-export function Pics({ items, label, painted = false, done, due }: { items: Array<{ word: Word; card: Card }>; label: string; painted?: boolean; done?: Set<string>; due?: Set<string> }) {
+export function Pics({ items, label, painted = false, done, due, today = [], blanks = 0 }: { items: Array<{ word: Word; card: Card }>; label: string; painted?: boolean; done?: Set<string>; due?: Set<string>; today?: Array<{ word: Word; card: Card }>; blanks?: number }) {
   if (!items.length) return null
   return (
-    <ul className="pics" aria-label={label}>
+    <ul className={today.length || blanks ? 'pics mixed' : 'pics'} aria-label={label}>
+      {/* 오늘 색칠한 그림이 남은 그림 앞에. 받는 동안은 그 수만큼 빈 칸(판이 밀리지 않게) */}
+      {Array.from({ length: blanks }, (_, i) => (
+        <li key={'blank' + i} className="pics-blank" aria-hidden />
+      ))}
+      {today.map(({ word }) => (
+        <li key={word.id}>
+          <a {...linkTo('/word/' + word.id)} aria-label={word.lemma + ', 오늘 색칠함'}>
+            <Pic word={word} />
+          </a>
+        </li>
+      ))}
       {items.map(({ word, card }) => {
         const fade = boardFade(card, { done: painted || done?.has(word.id), due: due?.has(word.id) })
         const state = fade === 'new' ? ', 새 단어' : fade ? ', 바랜 그림' : ''

@@ -621,6 +621,50 @@ try {
     await ctx.close()
   }
 
+  // 12-28 중간에 돌아온 오늘 판: 카드 5장 칠하고 X → 마친 수만큼 색칠한 그림이 앞에, 겹침 없음, 새로고침해도 같음
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' })
+    await ctx.addInitScript(() => localStorage.setItem('worty.mock.keep', '1'))
+    const page = await ctx.newPage()
+    const errors = []
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+    page.on('pageerror', (e) => errors.push(String(e)))
+    await page.goto(BASE + '#/session', { waitUntil: 'networkidle' })
+    for (let i = 0, cards = 0; i < 60 && cards < 5; i++) {
+      const next = page.getByRole('button', { name: '다음', exact: true })
+      const flip = page.getByRole('button', { name: '뜻 보기', exact: true })
+      if (await next.count()) await next.click()
+      else if (await flip.count()) {
+        await flip.click()
+        await page.locator('.ss-bar').getByRole('button', { name: '알아요', exact: true }).click()
+        cards++
+      } else {
+        const c = page.locator('main button:not(.q-hint):not(.listen-btn):not([disabled])')
+        const k = await c.count()
+        if (k) await c.nth(i % k).click()
+      }
+      await sleep(600)
+    }
+    await page.getByRole('button', { name: '오늘 화면으로' }).click()
+    const board = async (when) => {
+      await page.waitForSelector('.td-hero .pics a[aria-label$="오늘 색칠함"]', { timeout: 8000 }).catch(() => undefined)
+      const r = await page.evaluate(() => {
+        const a = [...document.querySelectorAll('.td-hero .pics a')]
+        const painted = a.map((x) => x.getAttribute('aria-label').endsWith('오늘 색칠함'))
+        const k = painted.filter(Boolean).length
+        const done = Number(/(\d+)장 마침/.exec(document.querySelector('.td-hero').textContent)?.[1])
+        return { n: k, done, front: painted.slice(0, k).every(Boolean), dup: a.length - new Set(a.map((x) => x.getAttribute('href'))).size, blank: document.querySelectorAll('.pics-blank').length }
+      })
+      if (r.n < 3 || r.n !== r.done || !r.front || r.dup || r.blank) fail(`중간에 돌아온 오늘 판(${when}): ` + JSON.stringify(r))
+    }
+    await board('X 뒤')
+    await page.screenshot({ path: join(SHOTS, 'today-midway.png') })
+    await page.reload({ waitUntil: 'networkidle' })
+    await board('새로고침 뒤')
+    if (errors.length) fail('중간에 돌아온 오늘 판: 콘솔 오류 ' + errors.join(' | '))
+    await ctx.close()
+  }
+
   // 폰 흉내(터치·확대 막기): 손가락 하나로 밀면 채점되고, 화면 배율은 1 그대로
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'ko-KR' })

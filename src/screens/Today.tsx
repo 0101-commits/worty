@@ -168,6 +168,10 @@ function Plan({ d, trip, onSettings, onChanged }: { d: TodayResponse; trip: Trip
   const away = d.settings.vacation_until && d.settings.vacation_until >= d.date ? d.settings.vacation_until : ''
   const c = todayCounts(d)
   const lang = useLang()
+  // 중간에 돌아와도 칠한 그림이 판에 남는다. 마친 카드가 없으면 안 받는다
+  const painted = useAsync(() => (done > 0 && left > 0 ? api.drill('today', 50) : Promise.resolve(undefined)), [lang, done])
+  const remaining = new Set([...d.due, ...d.fresh].map((x) => x.word.id))
+  const paintedItems = done > 0 ? (painted.data?.items ?? []).filter((x) => !remaining.has(x.word.id)) : []
 
   // 복습만(B6): 이 학습일만 새 카드 0. 다음 학습일엔 저절로 풀린다
   const setReviewOnly = async (on: boolean) => {
@@ -220,7 +224,7 @@ function Plan({ d, trip, onSettings, onChanged }: { d: TodayResponse; trip: Trip
           </p>
           <p className="td-sub">{[done > 0 && `${done}장 마침`, ...steps].filter(Boolean).join(', ')}</p>
           {awayNote}
-          <Pics items={[...d.due, ...d.fresh]} label={hasPics ? '오늘 그림' : '오늘 단어'} due={new Set(d.due.map((x) => x.word.id))} />
+          <Pics items={[...d.due, ...d.fresh]} label={hasPics ? '오늘 그림' : '오늘 단어'} due={new Set(d.due.map((x) => x.word.id))} today={paintedItems} blanks={done > 0 && painted.loading && !painted.data ? Math.min(done, 50) : 0} />
         </section>
         <div className="td-acts">
           <Button fullWidth size="large" onClick={() => navigate('/session')}>

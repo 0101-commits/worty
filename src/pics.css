@@ -26,3 +26,6 @@
 .pics li { min-width: 0; }
 
 .fc-pic-none ~ .fc-body .fc-word { display: none; }
+/* 오늘 칠한 것과 남은 것이 섞인 판: 남은 단어는 옅은 글자(--ink2, 대비 4.5 이상) */
+.pics.mixed .pic-word.dim, .pics.mixed .pic-word.dim * { color: var(--ink2); font-weight: 500; }
+.pics-blank { aspect-ratio: 1; border-radius: 12px; background: var(--g5); }

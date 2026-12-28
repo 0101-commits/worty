@@ -367,7 +367,17 @@ function mockTrip(): TripResponse {
 const newGraded = new Set<string>()
 const gradedNew = () => newGraded.size
 
-function applyReviews(body: ReviewsRequest) {
+// 새로고침 점검(게이트 전용): localStorage 'worty.mock.keep' = 1 이면 채점을 남겨 두고 다음에 열 때 다시 반영
+const keeping = (() => {
+  try {
+    return localStorage.getItem('worty.mock.keep') === '1'
+  } catch {
+    return false
+  }
+})()
+
+function applyReviews(body: ReviewsRequest, replay = false) {
+  if (keeping && !replay) localStorage.setItem('worty.mock.kept', JSON.stringify([...JSON.parse(localStorage.getItem('worty.mock.kept') ?? '[]'), ...body.reviews]))
   const touched: Card[] = []
   for (const r of body.reviews) {
     const c = cards.find((x) => x.word_id === r.word_id)
@@ -385,6 +395,8 @@ function applyReviews(body: ReviewsRequest) {
   }
   return { applied: body.reviews.length, cards: touched }
 }
+
+if (keeping) applyReviews({ session_id: 'kept', reviews: JSON.parse(localStorage.getItem('worty.mock.kept') ?? '[]') }, true)
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -515,7 +527,9 @@ export async function mockHandle(method: string, path: string, body?: unknown): 
   if (p === '/api/stats') return stats()
   if (p === '/api/drill') {
     const n = Number(url.searchParams.get('n') ?? 10)
-    return { items: visible(langOf(url.searchParams)).map(item).filter((it) => it.card.state !== 0).slice(0, n) }
+    // 오늘 범위는 서버처럼 오늘 채점한 단어. 채점이 없으면(화면 점검) 배운 단어 전부
+    const graded = url.searchParams.get('scope') === 'today' && gradedToday.size > 0
+    return { items: visible(langOf(url.searchParams)).map(item).filter((it) => (graded ? gradedToday.has(it.word.id) : it.card.state !== 0)).slice(0, n) }
   }
   if (p === '/api/artikel') {
     const nouns = words.map(item).filter((it) => it.word.pos === 'noun' && it.word.gender)
