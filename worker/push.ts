@@ -63,6 +63,30 @@ export async function writeSubs(env: Env, subs: Sub[]): Promise<void> {
   else await env.IMG.delete(PUSH_KEY);
 }
 
+/** 브라우저가 실제로 쓰는 푸시 서비스만 받는다 — 아무 주소나 받으면 Worker 가 남의 서버로 요청을 보내게 된다 */
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
+export const pushUrl = (s: unknown): boolean => {
+  try {
+    const u = new URL(String(s));
+    return u.protocol === 'https:' && !u.port && !u.username && !u.password && PUSH_HOSTS.test(u.hostname);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * 지금 앱키로 쓰는 기기만: 앱키를 새로 만든 뒤(app_keys.created_at) 다시 올리지 않은 기기와 푸시 서비스가 아닌 주소는 뺀다.
+ * KV 는 잠깐 옛 목록을 줄 수 있어 목록을 지우는 대신 DB 시각으로 가른다 — 목록을 읽는 곳은 모두 이 함수를 쓴다.
+ */
+export async function liveSubs(env: Env): Promise<Sub[]> {
+  const [subs, row] = await Promise.all([
+    readSubs(env),
+    env.DB.prepare('SELECT created_at FROM app_keys WHERE name = ?').bind('app').first<{ created_at: string }>(),
+  ]);
+  const cut = Date.parse(row?.created_at ?? '');
+  return subs.filter((s) => pushUrl(s?.endpoint) && (Number.isNaN(cut) || Date.parse(s.seen ?? s.added) >= cut));
+}
+
 /** summarize(payload) → 폰 알림. 본문 300자까지, 링크 없으면 오늘 카드, tag = 종류(같은 종류는 폰에서 하나로 겹침) */
 export function pushMessage(
   s: { title: string; body: string; image: string | null; link: string | null },
@@ -79,7 +103,7 @@ export function pushMessage(
 
 /** 모든 기기로 보내기. 404·410 기기는 목록에서 지운다. 하나라도 가면 ok. */
 export async function pushAll(env: Env, msg: PushMsg): Promise<PushResult> {
-  const subs = await readSubs(env);
+  const subs = await liveSubs(env);
   if (!subs.length) return { ok: false, sent: 0, failed: 0, gone: 0, error: 'no_subscription' };
   if (!env.VAPID_PRIVATE_KEY) return { ok: false, sent: 0, failed: subs.length, gone: 0, error: 'no_vapid' };
   const vapid = { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY };
@@ -111,7 +135,7 @@ export async function pushAll(env: Env, msg: PushMsg): Promise<PushResult> {
     }),
   );
   // 보내는 사이 새로 붙은 기기를 지우지 않게 다시 읽고 거른다 + 기기마다 마지막 성공 · 실패(v14 N1). KV 쓰기는 알림 한 통에 한 번
-  const now = await readSubs(env);
+  const now = await liveSubs(env);
   await writeSubs(
     env,
     now

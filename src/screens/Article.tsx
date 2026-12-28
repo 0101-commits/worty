@@ -160,7 +160,7 @@ function Body({ a, toast, onDeck, onNext }: { a: Art; toast: ReturnType<typeof u
         <label className="art-sw">한 문장씩 <Switch aria-label="한 문장씩" checked={one} onCheckedChange={setOne} /></label>
       </div>
       {knownCount(a) > 0 && <p className="art-kn"><span className="w kn">배운 단어</span> {knownCount(a)}개가 이 기사에 나와요.</p>}
-      <p className="rd-sub">모르는 단어를 누르면 뜻을 찾고 단어장에 넣을 수 있어요.</p>
+      <p className="rd-sub">모르는 단어를 누르면 뜻을 찾고 단어장에 추가할 수 있어요.</p>
       {one ? (
         <div className="art-one">
           <p className="rd-cap">{i + 1} / {l.sentences.length} 문장</p>
@@ -263,7 +263,7 @@ function WordSheet({ a, pick, toast, onDeck, say }: { a: Art; pick: Pick; toast:
               run(async () => {
                 const r = await articleApi.addWord(a.id, g.lemma)
                 onDeck(g.lemma, { id: r.id, level: g.level, learned: false })
-                return r.created ? '단어장에 넣었어요 · 오늘 새 단어 맨 앞' : STUDY_MSG[r.mode]
+                return r.created ? '단어장에 추가했어요 · 오늘 새 단어 맨 앞' : STUDY_MSG[r.mode]
               })
             }
           >

@@ -8,7 +8,7 @@ import { takeShareFromUrl } from './share.ts'
 import App from './App.tsx'
 import { applyPrefs } from './studyPrefs.ts'
 
-const joinCode = takeTokenFromUrl()
+const { joinCode, askKey } = takeTokenFromUrl()
 takeShareFromUrl()
 
 // 확대·축소 막기(앱처럼). iOS Safari 는 viewport 의 user-scalable=no 를 무시하므로 손가락 두 개 동작을 직접 막는다.
@@ -24,7 +24,7 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       {/* 토스트가 아래 탭(56px) 위에 뜨도록 */}
       <RegionConfig viewportBottom={76} viewportMaxWidth={480} />
-      <App joinCode={joinCode} />
+      <App joinCode={joinCode} askKey={askKey} />
     </ThemeProvider>
   </StrictMode>,
 )

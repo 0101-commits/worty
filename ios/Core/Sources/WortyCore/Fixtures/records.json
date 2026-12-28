@@ -1,0 +1,214 @@
+{
+ "week": {
+  "days": 5,
+  "reviews": 84,
+  "correct": 76
+ },
+ "month": {
+  "month": "2026-12",
+  "days": [
+   {
+    "day": "2026-12-01",
+    "count": 11
+   },
+   {
+    "day": "2026-12-02",
+    "count": 18
+   },
+   {
+    "day": "2026-12-03",
+    "count": 0
+   },
+   {
+    "day": "2026-12-04",
+    "count": 17
+   },
+   {
+    "day": "2026-12-05",
+    "count": 9
+   },
+   {
+    "day": "2026-12-06",
+    "count": 16
+   },
+   {
+    "day": "2026-12-07",
+    "count": 8
+   },
+   {
+    "day": "2026-12-08",
+    "count": 15
+   },
+   {
+    "day": "2026-12-09",
+    "count": 7
+   },
+   {
+    "day": "2026-12-10",
+    "count": 0
+   },
+   {
+    "day": "2026-12-11",
+    "count": 6
+   },
+   {
+    "day": "2026-12-12",
+    "count": 13
+   },
+   {
+    "day": "2026-12-13",
+    "count": 5
+   },
+   {
+    "day": "2026-12-14",
+    "count": 12
+   },
+   {
+    "day": "2026-12-15",
+    "count": 4
+   },
+   {
+    "day": "2026-12-16",
+    "count": 11
+   },
+   {
+    "day": "2026-12-17",
+    "count": 0
+   },
+   {
+    "day": "2026-12-18",
+    "count": 10
+   },
+   {
+    "day": "2026-12-19",
+    "count": 17
+   },
+   {
+    "day": "2026-12-20",
+    "count": 9
+   },
+   {
+    "day": "2026-12-21",
+    "count": 16
+   },
+   {
+    "day": "2026-12-22",
+    "count": 8
+   },
+   {
+    "day": "2026-12-23",
+    "count": 15
+   },
+   {
+    "day": "2026-12-24",
+    "count": 0
+   }
+  ]
+ },
+ "weak": [
+  {
+   "id": "w036",
+   "lemma": "jemandem oder etwas als Risikofaktor einstufen",
+   "pos": "phrase",
+   "gender": null,
+   "level": "C1",
+   "gloss_ko": "누군가나 무언가를 위험 요인으로 분류하다",
+   "x": 4
+  },
+  {
+   "id": "w037",
+   "lemma": "Kraftfahrzeughaftpflichtversicherung",
+   "pos": "noun",
+   "gender": "die",
+   "level": "B2",
+   "gloss_ko": "자동차 책임 보험",
+   "x": 4
+  },
+  {
+   "id": "w004",
+   "lemma": "Entscheidung",
+   "pos": "noun",
+   "gender": "die",
+   "level": "B1",
+   "gloss_ko": "결정",
+   "x": 3
+  },
+  {
+   "id": "w008",
+   "lemma": "Gebäude",
+   "pos": "noun",
+   "gender": "das",
+   "level": "B1",
+   "gloss_ko": "건물",
+   "x": 3
+  },
+  {
+   "id": "w003",
+   "lemma": "Verspätung",
+   "pos": "noun",
+   "gender": "die",
+   "level": "B1",
+   "gloss_ko": "연착, 지각",
+   "x": 2
+  },
+  {
+   "id": "w007",
+   "lemma": "Gewohnheit",
+   "pos": "noun",
+   "gender": "die",
+   "level": "B1",
+   "gloss_ko": "습관",
+   "x": 2
+  }
+ ],
+ "forecast": [
+  {
+   "day": "2026-12-24",
+   "count": 12
+  },
+  {
+   "day": "2026-12-25",
+   "count": 7
+  },
+  {
+   "day": "2026-12-26",
+   "count": 16
+  },
+  {
+   "day": "2026-12-27",
+   "count": 9
+  },
+  {
+   "day": "2026-12-28",
+   "count": 5
+  },
+  {
+   "day": "2026-12-29",
+   "count": 11
+  },
+  {
+   "day": "2026-12-30",
+   "count": 4
+  }
+ ],
+ "memory": {
+  "month": 136,
+  "week": 98,
+  "short": 55,
+  "gained": 7
+ },
+ "progress": {
+  "B1": {
+   "learned": 1120,
+   "total": 2400
+  },
+  "B2": {
+   "learned": 322,
+   "total": 2800
+  },
+  "C1": {
+   "learned": 40,
+   "total": 2700
+  }
+ }
+}

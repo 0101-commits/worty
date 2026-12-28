@@ -63,7 +63,7 @@ export default function PushAsk() {
       setOff(false)
       toast('이 기기로 알림이 와요', 'positive')
     } catch (e) {
-      toast(e instanceof Error && e.message === 'denied' ? '알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요' : errorText(e), 'negative')
+      toast(e instanceof Error && e.message === 'denied' ? '알림이 차단돼 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요' : errorText(e), 'negative')
     } finally {
       setBusy(false)
     }
@@ -81,7 +81,7 @@ export default function PushAsk() {
     <>
       {!sheet && !hidden && (
         <div className="push-banner" role="status">
-          <p>{denied ? '이 기기는 알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요.' : '이 기기는 알림이 꺼져 있어요'}</p>
+          <p>{denied ? '이 기기는 알림이 차단돼 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요.' : '이 기기는 알림이 꺼져 있어요'}</p>
           <div className="k-btns">
             {!denied && (
               <Button size="small" loading={busy} onClick={turnOn}>

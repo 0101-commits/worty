@@ -1,5 +1,5 @@
 // 사전 표제어 화면(프라임 사전 기획 B2): /dict/:id = 독한 표제어, /dict/ko/:id = 한독 표제어.
-// 단어 화면 찾기의 「사전」 결과 · 상세 사전 칸의 하위 표제어에서 온다. 독한 표제어는 「단어장에 넣기」 한 번.
+// 단어 화면 찾기의 「사전」 결과 · 상세 사전 칸의 하위 표제어에서 온다. 독한 표제어는 「단어장에 추가」 한 번.
 import { api } from '../api.ts'
 import { navigate } from '../router.ts'
 import { useAsync } from '../hooks.ts'
@@ -26,7 +26,7 @@ function DeBody({ id }: { id: number }) {
     <>
       <DictEntryView e={e} />
       <Button size="medium" className="k-btn-wrap" onClick={() => navigate('/words?add=' + encodeURIComponent(e.lemma) + '&open=1')}>
-        「{e.lemma}」 단어장에 넣기
+        「{e.lemma}」 단어장에 추가
       </Button>
     </>
   )

@@ -1,0 +1,2 @@
+// 서명 팀은 사람마다 다르다. setup.sh 가 만드는 Local.xcconfig(저장소에 안 올림)에서 읽는다.
+#include? "Local.xcconfig"

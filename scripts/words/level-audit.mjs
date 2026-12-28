@@ -13,7 +13,7 @@ import { askGroqJson } from '../ai.mjs';
 import { DAFLEX_URL } from './sources.mjs';
 import { germanOnly, openLocalDb } from '../db/local-copy.mjs';
 
-export const OUT = path.join(ROOT, 'out', 'level-audit');
+export const OUT = process.env.LEVEL_OUT || path.join(ROOT, 'out', 'level-audit'); // LEVEL_OUT: 시험이 내 결과를 덮지 않게
 const CACHE = path.join(OUT, 'ai-cache.jsonl');
 // Google 이 모델을 조용히 퇴역시킨다 → ai.mjs 와 같은 별칭(-latest). 바꾸려면 LEVEL_MODEL
 export const MODEL = process.env.LEVEL_MODEL || 'gemini-flash-lite-latest';
@@ -218,6 +218,9 @@ async function aiPass(words) {
   return done;
 }
 
+/** 공개 저장소의 아티팩트 · 실행 기록으로 나갈 줄: 내 학습 기록(배웠는지 · 복습 수 · 어디서 넣었는지)은 뺀다 */
+export const publicRow = ({ learned, reps, level_src, ...r }) => r;
+
 // ---------- 요약 ----------
 
 const inc = (o, ...ks) => { let t = o; for (const k of ks.slice(0, -1)) t = t[k] ??= {}; t[ks.at(-1)] = (t[ks.at(-1)] ?? 0) + 1; };
@@ -231,7 +234,7 @@ export function summarize(rows) {
     const aiA = r.ai_lv === 'A1' || r.ai_lv === 'A2';
     const dfA = r.daflex_rob === 'A1' || r.daflex_rob === 'A2';
     if (!aiA && !dfA) continue;
-    const b = (s.low_buckets[aiA && dfA ? 'both_A' : aiA ? 'ai_only_A' : 'daflex_only_A'] ??= { n: 0, learned: 0, has_image: 0 });
+    const b = (s.low_buckets[aiA && dfA ? 'both_A' : aiA ? 'ai_only_A' : 'daflex_only_A'] ??= 'learned' in r ? { n: 0, learned: 0, has_image: 0 } : { n: 0, has_image: 0 });
     b.n++;
     if (r.learned) b.learned++;
     if (r.has_image) b.has_image++;
@@ -259,7 +262,7 @@ async function main() {
   const daflex = await loadDaflex();
   const ai = noAi ? new Map() : await aiPass(words);
 
-  const rows = words.map((w) => {
+  const full = words.map((w) => {
     const d = daflex.get(daflexKey(w.lemma));
     const a = ai.get(key(w));
     return {
@@ -267,6 +270,7 @@ async function main() {
       daflex_rob: d?.rob ?? null, daflex_any: d?.any ?? null, ai_lv: a?.lv ?? null, ai_conf: a?.conf ?? null,
     };
   });
+  const rows = remote ? full.map(publicRow) : full; // --remote 는 Actions(공개)에서 돈다. 학습 여부가 필요하면 PC 에서 백업 사본으로
   writeFileSync(path.join(OUT, 'words.json'), JSON.stringify(rows));
   const summary = summarize(rows);
   writeFileSync(path.join(OUT, 'summary.json'), JSON.stringify(summary, null, 2));

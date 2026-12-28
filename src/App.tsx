@@ -1,4 +1,4 @@
-// 앱 틀: 접속 키 → 설정 불러오기 → 해시 경로별 화면 + 아래 탭
+// 앱 틀: 접속 키 → 설정 불러오기 → 해시 경로별 화면 + 하단 메뉴
 import { Fragment, useEffect, useState } from 'react'
 import { BottomNavigation, BottomNavigationItem, Button, Skeleton, TextField } from './k/index.tsx'
 import { IconBook, IconBookFill, IconTrain, IconTrainFill, IconHome, IconHomeFill, IconRead, IconReadFill } from './k/icons.tsx'
@@ -34,7 +34,7 @@ const TABS = [
   { value: 'stats', label: '여행', icon: IconTrain, on: IconTrainFill },
 ]
 
-export default function App({ joinCode }: { joinCode?: string | null }) {
+export default function App({ joinCode, askKey }: { joinCode?: string | null; askKey?: string | null }) {
   const route = useRoute()
   const lang = useLang()
   const toast = useToaster()
@@ -42,6 +42,8 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
   const [joinError, setJoinError] = useState<string>()
   const [needKey, setNeedKey] = useState(() => !MOCK && !joinCode && !getToken())
   const [wrongKey, setWrongKey] = useState(false)
+  // 주소로 들어온 다른 앱키: 바꿀지 먼저 묻는다(api.ts takeTokenFromUrl)
+  const [newKey, setNewKey] = useState(() => (MOCK ? null : (askKey ?? null)))
 
   // QR 로 들어오기(v14 E1): 주소의 한 번용 번호를 앱키로 바꿔 저장
   useEffect(() => {
@@ -49,7 +51,7 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
     joinWithCode(joinCode).then(
       () => {
         setJoining(false)
-        toast('들어왔어요', 'positive')
+        toast('로그인했어요', 'positive')
         setBoot((b) => b + 1)
       },
       (e) => {
@@ -119,6 +121,34 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
       toast(`저장하지 못했어요, ${errorText(e)}`, 'negative')
     }
   }
+
+  if (newKey)
+    return (
+      <div className="app">
+        <main className="page bare landing">
+          <Emoji name="hello" size={88} className="hero" />
+          <h1 className="landing-t">이 기기의 앱키를 바꿀까요?</h1>
+          <p className="sub">방금 연 주소에 지금 쓰는 것과 다른 앱키(끝자리 {newKey.slice(-4)})가 들어 있어요. 직접 만든 바로가기가 아니면 그대로 두세요.</p>
+          <Button fullWidth size="large" onClick={() => setNewKey(null)}>
+            그대로 두기
+          </Button>
+          <Button
+            variant="outlined"
+            color="assistive"
+            fullWidth
+            size="large"
+            onClick={() => {
+              setToken(newKey)
+              setNewKey(null)
+              setNeedKey(false)
+              setBoot((b) => b + 1)
+            }}
+          >
+            앱키 바꾸기
+          </Button>
+        </main>
+      </div>
+    )
 
   if (needKey)
     return (
@@ -228,7 +258,7 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
       <Fragment key={page === 'today' ? 'today' : lang}>{screen}</Fragment>
       {/* 세션, 넘겨 보기, 연습, 관사 문제는 탭을 숨긴다(✕ 또는 뒤로로 나감) */}
       {!['onboarding', 'session', 'drill', 'practice', 'artikel', 'game'].includes(page) && (
-        <nav className="tabbar" aria-label="아래 탭">
+        <nav className="tabbar" aria-label="하단 메뉴">
           <BottomNavigation value={tab} onValueChange={(v) => '/' + v !== route.path && navigate('/' + v)}>
             {TABS.map(({ value, label, icon: I, on: On }) => (
               <BottomNavigationItem key={value} value={value} label={label} icon={tab === value ? <On /> : <I />} />
@@ -306,17 +336,17 @@ function KeyEntry({ wrong, joinError, onDone }: { wrong: boolean; joinError?: st
         />
         {shapeBad && <p className="small bad">앱키는 WORTY로 시작하는 16자예요</p>}
         <Button type="submit" fullWidth size="large" disabled={!key.trim()}>
-          들어가기
+          로그인
         </Button>
-        <p id="key-help" className="small sub">앱키는 다른 기기의 설정 › 접속과 알림에서 볼 수 있어요</p>
+        <p id="key-help" className="small sub">앱키는 다른 기기의 설정 › 계정과 알림에서 볼 수 있어요</p>
       </form>
       <button type="button" className="textbtn" aria-expanded={qrHelp} onClick={() => setQrHelp((v) => !v)}>
-        QR로 들어오기
+        QR로 로그인
       </button>
       {qrHelp && (
         <p className="small sub">
-          들어와 있는 기기에서 설정 › 접속과 알림 › 「QR 띄우기」를 누르고, 이 기기 카메라로 찍으면 바로 들어와요. 5분 안에 한 번만 쓸 수 있어요.
-          홈 화면에 추가한 앱은 카메라 주소가 사파리로 열려서, 앱키를 직접 넣어 주세요.
+          로그인된 기기에서 설정 › 계정과 알림 › 「QR 띄우기」를 누르고, 이 기기 카메라로 찍으면 바로 로그인돼요. 5분 안에 한 번만 쓸 수 있어요.
+          홈 화면에 추가한 앱은 카메라 주소가 사파리로 열려서, 앱키를 직접 입력해 주세요.
         </p>
       )}
     </main>

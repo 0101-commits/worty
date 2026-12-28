@@ -2,7 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
 import { fakeD1 } from './d1.mjs';
+import { createPgDb } from '../worker/db.ts';
 
 register('data:text/javascript,' + encodeURIComponent(`
 export async function resolve(spec, ctx, next) {
@@ -19,6 +22,15 @@ async function call(e, method, path, body) {
   if (body !== undefined) init.body = JSON.stringify(body);
   const res = await worker.fetch(new Request('https://x.test' + path, init), e, { waitUntil() {} });
   return { status: res.status, body: await res.json() };
+}
+async function pgDb() {
+  const pg = new PGlite();
+  await pg.exec(readFileSync(new URL('../scripts/db/schema.pg.sql', import.meta.url), 'utf8'));
+  const wrap = (q) => async (text, params) => {
+    const r = await q.query(text, params, { parsers: { 20: Number, 1700: Number } });
+    return Object.assign(r.rows, { count: r.affectedRows ?? 0 });
+  };
+  return createPgDb({ exec: wrap(pg), begin: (fn) => pg.transaction((tx) => fn(wrap(tx))) }, {});
 }
 const gem = (obj) => ({ candidates: [{ content: { parts: [{ text: typeof obj === 'string' ? obj : JSON.stringify(obj) }] } }] });
 
@@ -102,4 +114,31 @@ test('✦ parseFill: 울타리, 배열, 길이 자르기, 뜻 없으면 null', (
   assert.equal(parseFill(null), null);
   assert.equal(parseFill({ candidates: [{ content: { parts: [{ text: '{"meaning":"생각","x":1}', thought: true }, { text: '{"meaning":"계획"}' }] } }] }).meaning, '계획');
   assert.ok(fillPrompt('in Kraft treten').endsWith('낱말: in Kraft treten'));
+});
+
+test('✦ 하루 100번까지: 채우기와 영어 단어 넣기가 같이 세고, 다음 날 다시 1 부터', async () => {
+  for (const db of [fakeD1(), await pgDb()]) {
+    const e = env({ GEMINI_API_KEY: 'k-test', DB: db });
+    await withFetch(() => Response.json(gem({ meaning: '계획', example: '', example_ko: '', memo: '' })), async (seen) => {
+      assert.equal((await call(e, 'POST', '/api/fill', { text: 'Plan' })).status, 200);
+      const row = () => db.prepare("SELECT value FROM settings WHERE key = 'fill_day'").first();
+      const first = (await row()).value;
+      assert.match(first, /^\d{4}-\d\d-\d\d 1$/);
+      await db.prepare("UPDATE settings SET value = ? WHERE key = 'fill_day'").bind(`${first.slice(0, 10)} 98`).run();
+      assert.equal((await call(e, 'POST', '/api/requests?lang=en', { text: 'thorough' })).status, 200);
+      assert.equal((await call(e, 'POST', '/api/fill', { text: 'Plan' })).status, 200);
+      assert.equal(seen.length, 3);
+      for (const [path, body] of [['/api/fill', { text: 'Plan' }], ['/api/requests?lang=en', { text: 'deadline' }]]) {
+        const r = await call(e, 'POST', path, body);
+        assert.deepEqual([r.status, r.body.error], [429, 'ai_busy'], path);
+      }
+      assert.equal(seen.length, 3, '상한 뒤에는 AI 를 부르지 않는다');
+      // 뜻을 직접 적은 단어는 AI 없이도 들어간다
+      assert.equal((await call(e, 'POST', '/api/requests?lang=en', { text: 'deadline', meaning: '마감' })).status, 200);
+      await db.prepare("UPDATE settings SET value = '2020-01-01 500' WHERE key = 'fill_day'").run();
+      assert.equal((await call(e, 'POST', '/api/fill', { text: 'Plan' })).status, 200);
+      assert.equal((await row()).value, first);
+      assert.equal((await call(e, 'GET', '/api/settings')).status, 200);
+    });
+  }
 });
