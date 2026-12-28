@@ -34,7 +34,7 @@ const TABS = [
   { value: 'stats', label: '여행', icon: IconTrain, on: IconTrainFill },
 ]
 
-export default function App({ joinCode }: { joinCode?: string | null }) {
+export default function App({ joinCode, askKey }: { joinCode?: string | null; askKey?: string | null }) {
   const route = useRoute()
   const lang = useLang()
   const toast = useToaster()
@@ -42,6 +42,8 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
   const [joinError, setJoinError] = useState<string>()
   const [needKey, setNeedKey] = useState(() => !MOCK && !joinCode && !getToken())
   const [wrongKey, setWrongKey] = useState(false)
+  // 주소로 들어온 다른 앱키: 바꿀지 먼저 묻는다(api.ts takeTokenFromUrl)
+  const [newKey, setNewKey] = useState(() => (MOCK ? null : (askKey ?? null)))
 
   // QR 로 들어오기(v14 E1): 주소의 한 번용 번호를 앱키로 바꿔 저장
   useEffect(() => {
@@ -119,6 +121,34 @@ export default function App({ joinCode }: { joinCode?: string | null }) {
       toast(`저장하지 못했어요, ${errorText(e)}`, 'negative')
     }
   }
+
+  if (newKey)
+    return (
+      <div className="app">
+        <main className="page bare landing">
+          <Emoji name="hello" size={88} className="hero" />
+          <h1 className="landing-t">이 기기의 앱키를 바꿀까요?</h1>
+          <p className="sub">방금 연 주소에 지금 쓰는 것과 다른 앱키(끝자리 {newKey.slice(-4)})가 들어 있어요. 직접 만든 바로가기가 아니면 그대로 두세요.</p>
+          <Button fullWidth size="large" onClick={() => setNewKey(null)}>
+            그대로 두기
+          </Button>
+          <Button
+            variant="outlined"
+            color="assistive"
+            fullWidth
+            size="large"
+            onClick={() => {
+              setToken(newKey)
+              setNewKey(null)
+              setNeedKey(false)
+              setBoot((b) => b + 1)
+            }}
+          >
+            앱키 바꾸기
+          </Button>
+        </main>
+      </div>
+    )
 
   if (needKey)
     return (

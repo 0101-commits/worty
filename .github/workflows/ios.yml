@@ -21,6 +21,8 @@ jobs:
         working-directory: ios
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Core 시험
         run: cd Core && swift test 2>&1 | tail -40; exit ${PIPESTATUS[0]}
       - name: 프로젝트 만들기

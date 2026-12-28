@@ -85,8 +85,8 @@ async function run(env, statusOf, opts) {
 const baseEnv = async (over) => ({ APP_URL: 'https://w.example', VAPID_SUBJECT: 'mailto:a@b.c', ...(await vapid()), DB: db(), ...over });
 
 test('dispatch: 디스코드 실패 + 푸시 성공 → sent, 410 기기는 목록에서 빠진다', async () => {
-  const a = sub('https://push.example/a');
-  const b = sub('https://push.example/b');
+  const a = sub('https://fcm.googleapis.com/a');
+  const b = sub('https://fcm.googleapis.com/b');
   const env = await baseEnv({ DISCORD_WEBHOOK: HOOK, IMG: kv({ [PUSH_KEY]: JSON.stringify([a, b]) }) });
   const { r } = await run(env, (u) => (u.includes('discord.com') ? 500 : u.endsWith('/a') ? 201 : 410));
   assert.equal(r.status, 'sent');
@@ -96,7 +96,7 @@ test('dispatch: 디스코드 실패 + 푸시 성공 → sent, 410 기기는 목�
   assert.deepEqual({ sent: r.push.sent, failed: r.push.failed, gone: r.push.gone }, { sent: 1, failed: 1, gone: 1 });
   assert.match(r.error, /^discord: 500/);
   assert.match(r.error, /push: 410/); // 개편 1단계: 다른 기기가 받았어도 빠진 기기의 사유를 남긴다
-  assert.deepEqual(JSON.parse(env.IMG.m.get(PUSH_KEY)).map((s) => s.endpoint), ['https://push.example/a']);
+  assert.deepEqual(JSON.parse(env.IMG.m.get(PUSH_KEY)).map((s) => s.endpoint), ['https://fcm.googleapis.com/a']);
   const [status, sentAt, , error, , pushSent, pushTotal, id] = env.DB.updates[0];
   assert.deepEqual([pushSent, pushTotal], [1, 2]); // v14 N1: 받아 간 기기 1 / 등록 2
   assert.equal(status, 'sent');
@@ -106,7 +106,7 @@ test('dispatch: 디스코드 실패 + 푸시 성공 → sent, 410 기기는 목�
 });
 
 test('dispatch: 둘 다 실패 → failed, 두 사유를 다 적는다', async () => {
-  const a = sub('https://push.example/a');
+  const a = sub('https://fcm.googleapis.com/a');
   const env = await baseEnv({ DISCORD_WEBHOOK: HOOK, IMG: kv({ [PUSH_KEY]: JSON.stringify([a]) }) });
   const { r, calls } = await run(env, (u) => (u.includes('discord.com') ? 500 : 503));
   assert.equal(r.status, 'failed');
@@ -119,7 +119,7 @@ test('dispatch: 둘 다 실패 → failed, 두 사유를 다 적는다', async (
 });
 
 test('dispatch: 디스코드 성공 + 비밀 열쇠 없음 → sent, push: no_vapid', async () => {
-  const env = await baseEnv({ DISCORD_WEBHOOK: HOOK, VAPID_PRIVATE_KEY: undefined, IMG: kv({ [PUSH_KEY]: JSON.stringify([sub('https://push.example/a')]) }) });
+  const env = await baseEnv({ DISCORD_WEBHOOK: HOOK, VAPID_PRIVATE_KEY: undefined, IMG: kv({ [PUSH_KEY]: JSON.stringify([sub('https://fcm.googleapis.com/a')]) }) });
   const { r, calls } = await run(env, () => 200);
   assert.equal(r.status, 'sent');
   assert.equal(r.push.error, 'no_vapid');
@@ -155,7 +155,7 @@ test('dispatch: 깨진 구독 목록(KV)이어도 디스코드는 나간다', as
 
 // 2026-10-27: 「이 기기로 받기」를 켜면 디스코드는 꺼 둔다(discord_on = 0) — 기기로 못 보낼 때만 디스코드
 test('dispatch: 디스코드 꺼 둠 + 기기 받음 → 디스코드 안 보냄, 잡음 사유 없음', async () => {
-  const env = await baseEnv({ DISCORD_WEBHOOK: HOOK, DB: db({ discord_on: '0' }), IMG: kv({ [PUSH_KEY]: JSON.stringify([sub('https://push.example/a')]) }) });
+  const env = await baseEnv({ DISCORD_WEBHOOK: HOOK, DB: db({ discord_on: '0' }), IMG: kv({ [PUSH_KEY]: JSON.stringify([sub('https://fcm.googleapis.com/a')]) }) });
   const { r, calls } = await run(env, () => 201);
   assert.equal(r.status, 'sent');
   assert.equal(r.discord.error, 'off');
@@ -164,7 +164,7 @@ test('dispatch: 디스코드 꺼 둠 + 기기 받음 → 디스코드 안 보냄
 });
 
 test('dispatch: 디스코드 꺼 둠 + 기기 다 실패 → 디스코드로 대신', async () => {
-  const env = await baseEnv({ DISCORD_WEBHOOK: HOOK, DB: db({ discord_on: '0' }), IMG: kv({ [PUSH_KEY]: JSON.stringify([sub('https://push.example/a')]) }) });
+  const env = await baseEnv({ DISCORD_WEBHOOK: HOOK, DB: db({ discord_on: '0' }), IMG: kv({ [PUSH_KEY]: JSON.stringify([sub('https://fcm.googleapis.com/a')]) }) });
   const { r, calls } = await run(env, (u) => (u.includes('discord.com') ? 200 : 503));
   assert.equal(r.status, 'sent');
   assert.equal(r.discord.ok, true);
@@ -174,17 +174,27 @@ test('dispatch: 디스코드 꺼 둠 + 기기 다 실패 → 디스코드로 대
 test('dispatch: 디스코드 꺼 둠 + 기기 없음 → 디스코드로 대신 · 웹후크 저장 시험은 늘 디스코드', async () => {
   const env = await baseEnv({ DISCORD_WEBHOOK: HOOK, DB: db({ discord_on: '0' }), IMG: kv() });
   assert.equal((await run(env, () => 200)).r.discord.ok, true);
-  const env2 = await baseEnv({ DISCORD_WEBHOOK: HOOK, DB: db({ discord_on: '0' }), IMG: kv({ [PUSH_KEY]: JSON.stringify([sub('https://push.example/a')]) }) });
+  const env2 = await baseEnv({ DISCORD_WEBHOOK: HOOK, DB: db({ discord_on: '0' }), IMG: kv({ [PUSH_KEY]: JSON.stringify([sub('https://fcm.googleapis.com/a')]) }) });
   const { r, calls } = await run(env2, (u) => (u.includes('discord.com') ? 200 : 201), { discord: 'always' });
   assert.equal(r.discord.ok, true);
   assert.equal(calls.filter((u) => u.includes('discord.com')).length, 1);
 });
 
 test('dispatch: 마지막 기기가 빠지면 알림은 디스코드로 가고, 빠졌다는 안내도 한 통', async () => {
-  const a = sub('https://push.example/a');
+  const a = sub('https://fcm.googleapis.com/a');
   const env = await baseEnv({ DISCORD_WEBHOOK: HOOK, IMG: kv({ [PUSH_KEY]: JSON.stringify([a]) }) });
   const { r, calls } = await run(env, (u) => (u.includes('discord.com') ? 200 : 410));
   assert.equal(r.status, 'sent');
   assert.match(r.error, /push: 410/);
   assert.equal(calls.filter((u) => u.includes('discord.com')).length, 2, '알림 + 빠졌다는 안내');
+});
+
+test('pushAll: 옛 목록에 섞인 푸시 서비스가 아닌 주소로는 보내지 않고 목록에서도 뺀다', async () => {
+  const a = sub('https://fcm.googleapis.com/a');
+  const odd = [sub('https://other.example/x'), sub('http://fcm.googleapis.com/x'), sub('https://fcm.googleapis.com.other.example/x')];
+  const env = await baseEnv({ IMG: kv({ [PUSH_KEY]: JSON.stringify([...odd, a]) }) });
+  const { r, calls } = await run(env, () => 201);
+  assert.equal(r.status, 'sent');
+  assert.deepEqual(calls, ['https://fcm.googleapis.com/a']);
+  assert.deepEqual(JSON.parse(env.IMG.m.get(PUSH_KEY)).map((s) => s.endpoint), ['https://fcm.googleapis.com/a']);
 });
