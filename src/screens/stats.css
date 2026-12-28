@@ -1,6 +1,6 @@
 /* 기록 화면(v11). 학습·진도 표시는 민트 */
 .st-sum { margin: 4px 0 0; font-size: var(--fs-h2); line-height: 1.35; font-weight: 700; }
-.st-page .k-card h3 { margin: 0; font-size: var(--fs-h3); font-weight: 700; }
+.st-page .k-card h2 { margin: 0; font-size: var(--fs-h3); font-weight: 700; }
 .st-row-h { display: flex; align-items: baseline; justify-content: space-between; }
 
 .st-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }

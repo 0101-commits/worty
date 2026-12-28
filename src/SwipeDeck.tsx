@@ -360,10 +360,9 @@ function TopCard(props: {
         if (r) return commit(r === 1 ? OX_RATING.x : OX_RATING.o)
         animate(x, 0, { duration: SWIPE.SNAP_MS / 1000, ease: 'easeOut' })
       }}
-      role="button"
-      tabIndex={0}
-      aria-label={`${article(item.word) ? article(item.word) + ' ' : ''}${item.word.lemma}, ${back ? '앞면 보기' : T.showBack}`}
     >
+      {/* 카드 안에 「듣기」 버튼이 있어 카드 자체는 버튼으로 두지 않는다. 누름은 카드가 받고, 이 버튼은 키보드와 화면 읽기용 */}
+      <button type="button" className="fc-hit" aria-label={`${article(item.word) ? article(item.word) + ' ' : ''}${item.word.lemma}, ${back ? '앞면 보기' : T.showBack}`} onClick={(e) => e.detail === 0 && onFlip()} />
       <Stamps x={x} />
       <CardFace item={item} back={back} />
     </motion.div>

@@ -54,7 +54,7 @@ function Body({ d, trip, tripError, onTrip }: { d: RecordsResponse; trip: TripRe
       {d.memory && <Memory m={d.memory} />}
 
       <Card>
-        <h3>이번 주</h3>
+        <h2>이번 주</h2>
         {trip && <Week t={trip} />}
         <p className="tr-note">{summary(d.week, lang)}</p>
       </Card>
@@ -62,19 +62,19 @@ function Body({ d, trip, tripError, onTrip }: { d: RecordsResponse; trip: TripRe
 
       <Card>
         <div className="st-row-h">
-          <h3>{monthNo}월</h3>
+          <h2>{monthNo}월</h2>
           <span className="small muted">{num(d.month.days.reduce((a, x) => a + x.count, 0))}장</span>
         </div>
         <Calendar days={d.month.days} />
       </Card>
 
       <Card>
-        <h3>복습 예정</h3>
+        <h2>복습 예정</h2>
         <Forecast days={d.forecast} />
       </Card>
 
       <Card>
-        <h3>진도</h3>
+        <h2>진도</h2>
         <div className="st-prog">
           {/* 단어가 없는 레벨 줄은 감춘다(영어도 12-07부터 레벨이 있다) */}
           {LEVELS.filter((lv) => d.progress[lv].total > 0).map((lv) => {
@@ -185,7 +185,7 @@ export function Memory({ m }: { m: RecordsResponse['memory'] }) {
   ]
   return (
     <Card>
-      <h3>기억할 단어</h3>
+      <h2>기억할 단어</h2>
       <p className="st-mem-t">
         배운 단어 {num(all)}개 가운데 <b className="num">{num(m.month)}개</b>는 한 달 넘게 기억해요
         {m.gained > 0 && <span className="st-mem-up">이번 주에 {num(m.gained)}개 늘었어요</span>}

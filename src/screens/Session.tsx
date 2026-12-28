@@ -355,6 +355,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
       />
       {/* 뒤집기 카드와 소개 카드는 같은 틀(ss-flip = 머리 막대와 아래 막대 사이를 꽉 채운 카드 한 장) */}
       <main className={'page ss-page' + (step.kind === 'flip' || step.intro ? ' ss-flip' : '')} data-step={step.kind}>
+        <h1 className="sr-only">공부</h1>
         {step.kind === 'flip' ? (
           <SwipeDeck key={stepKey} cards={[{ key: stepKey, item }]} onGrade={gradeFlip} onUndo={undoable ? undo : undefined} />
         ) : (

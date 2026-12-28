@@ -94,7 +94,7 @@
 .fc.top:active {
   cursor: grabbing;
 }
-.fc.top:focus-visible {
+.fc.top:has(> .fc-hit:focus-visible) {
   outline: 3px solid var(--p40);
   outline-offset: 2px;
 }
@@ -820,3 +820,7 @@ mark.hit { background: var(--hl-bg); color: var(--hl); }
   .art-game { display: flex; flex-direction: column; min-height: calc(100dvh - 80px); }
   .art-game .art-btns { margin-top: auto; order: 9; padding-bottom: var(--sp-4); }
 }
+
+.fc-hit { position: absolute; inset: 0; z-index: 1; margin: 0; padding: 0; border: 0; background: transparent; cursor: inherit; }
+.fc-hit:focus-visible { outline: none; }
+.fc.top .fc-speak { position: relative; z-index: 2; }
