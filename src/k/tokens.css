@@ -66,7 +66,7 @@
   --semantic-foreground-accent-violet: var(--lv-c1);
   --semantic-foreground-accent-pink: #C2378B;
   --semantic-surface-brand-primary: var(--p50);
-  --sky: #8CCFFB; --sky-2: #E4F3FE; --sub: #5B616B;
+  --sky: #8CCFFB; --sky-hover: #7CC6F8; --sky-2: #E4F3FE; --sub: #5B616B;
   /* 바랜 그림: 2 = 거의 잊음, 1 = 흐려짐, 새 단어 = 안 칠한 선 */
   --fade-2: grayscale(1) opacity(.34); --fade-1: grayscale(.7) opacity(.62); --fade-new: grayscale(1) opacity(.5);
   --semantic-line-brand-strong: rgba(35, 38, 43, .45);

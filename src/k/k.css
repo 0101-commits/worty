@@ -11,7 +11,7 @@
 .k-wide { width: 100%; }
 /* 12-08 단추 한 몸: 채움 단추든 테두리 단추든 테두리 2px + 아래 입체 턱 4px(턱 자리도 아래 여백으로 차지). 같은 크기 단추를 나란히 두면 보이는 높이가 늘 같다 */
 .k-btn-primary { background: var(--sky); color: var(--ink); }
-.k-btn-primary:not(:disabled):hover { background: #7CC6F8; }
+.k-btn-primary:not(:disabled):hover { background: var(--sky-hover); }
 .k-btn-primary:not(:disabled):active { filter: brightness(.94); }
 .k-btn-secondary { background: var(--sky-2); color: var(--ink); }
 .k-btn-secondary:not(:disabled):active { background: var(--p5); filter: brightness(.94); }

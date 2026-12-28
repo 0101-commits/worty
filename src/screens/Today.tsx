@@ -210,7 +210,7 @@ function Plan({ d, trip, onSettings, onChanged }: { d: TodayResponse; trip: Trip
           </p>
           <p className="td-sub">{[done > 0 && `${done}장 마침`, ...steps].filter(Boolean).join(', ')}</p>
           {awayNote}
-          <Pics items={[...d.due, ...d.fresh]} label="오늘 그림" />
+          <Pics items={[...d.due, ...d.fresh]} label="오늘 그림" due={new Set(d.due.map((x) => x.word.id))} />
         </section>
         <div className="td-acts">
           <Button fullWidth size="large" onClick={() => navigate('/session')}>

@@ -99,14 +99,17 @@ function BookPage({ trip }: { trip: TripResponse | undefined }) {
   const [gender, setGender] = useState('all')
   const r = useAsync(() => api.words({ state: 'review' }), [lang])
   const items = r.data?.items ?? []
+  const total = r.data?.total ?? 0
+  // 한 번에 받은 것이 전부일 때만 관사별 수와 거르기를 보인다
+  const all = items.length >= total
   const count = (g: string) => items.filter((it) => it.word.gender === g).length
   return (
     <section className="st-book" aria-label="그림책">
-      {lang === 'de' && items.length > 0 && (
+      {lang === 'de' && items.length > 0 && all && (
         <div className="st-chips" role="radiogroup" aria-label="관사">
           {['all', 'der', 'die', 'das'].map((g) => (
             <button type="button" role="radio" aria-checked={gender === g} className={'st-chip g-' + g} key={g} onClick={() => setGender(g)}>
-              {g === 'all' ? `전체 ${items.length}` : `${g} ${count(g)}`}
+              {g === 'all' ? `전체 ${total}` : `${g} ${count(g)}`}
             </button>
           ))}
         </div>

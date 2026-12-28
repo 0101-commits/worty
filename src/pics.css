@@ -10,7 +10,7 @@
 .g-der .art { color: var(--der); } .g-die .art { color: var(--die); } .g-das .art { color: var(--das); }
 /* 카드 뒷면: 회색 층이 걷히며 색이 번진다(opacity 만) */
 .fc-pic { position: relative; }
-.fc-pic img.paint-off { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: var(--fade-2); background: var(--bg); animation: paint .4s ease-out forwards; }
+.fc-pic img.paint-off { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: grayscale(1) contrast(.4) brightness(1.5); background: var(--bg); animation: paint .4s ease-out forwards; }
 @keyframes paint { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 .fc-pic img.front-fade { filter: var(--fade-new); }
 .fc-bigword { font-size: 34px; font-weight: 800; text-align: center; padding: 0 16px; line-height: 1.25; }
@@ -18,3 +18,9 @@
 .ss-end .pics { width: 100%; }
 .tr-end:not(.tr-arr) .tr-end-pic { display: none; }
 .ss-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+.pics a { color: var(--ink); text-decoration: none; }
+/* 그림 없는 단어: 칸이 모자라면 아래로 늘어난다(자르지 않는다) */
+.pic-word { aspect-ratio: auto; min-height: 100%; box-sizing: border-box; overflow: visible; overflow-wrap: anywhere; font-size: 13px; }
+.pics li { min-width: 0; }
+.pics a { height: 100%; min-height: 72px; }
+.fc-pic-none ~ .fc-body .fc-word { display: none; }

@@ -208,7 +208,7 @@ export function CardFace({ item: { word, card }, back }: { item: DeckItem; back:
       {pic ? (
         <CardPicture word={word} onBroken={() => setBroken(true)} fade={back ? 'paint' : fadeOf(card) ? 'front' : undefined} />
       ) : (
-        <div className="fc-pic fc-pic-none" aria-hidden="true">
+        <div className="fc-pic fc-pic-none">
           <Lemma word={word} className={'fc-bigword g-' + (word.gender ?? '')} />
         </div>
       )}

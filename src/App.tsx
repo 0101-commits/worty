@@ -194,9 +194,12 @@ export default function App({ joinCode, askKey }: { joinCode?: string | null; as
         />
       )
       break
-    case 'words':
-      screen = <Words key="word" add={route.query.get('add') ?? ''} url={route.query.get('url') ?? ''} open={route.query.get('open') === '1'} />
+    case 'words': {
+      const list = <Words key="word" add={route.query.get('add') ?? ''} url={route.query.get('url') ?? ''} open={route.query.get('open') === '1'} />
+      // PC 는 두 주소 모두 같은 틀이라 단어를 눌러도 목록(검색, 스크롤)이 남는다
+      screen = wide ? <div className="split"><div>{list}</div><div /></div> : list
       break
+    }
     case 'changes':
       screen = <Changes />
       break
@@ -206,9 +209,7 @@ export default function App({ joinCode, askKey }: { joinCode?: string | null; as
     case 'word':
       screen = wide ? (
         <div className="split">
-          <div>
-            <Words key="word" />
-          </div>
+          <div><Words key="word" add="" url="" open={false} /></div>
           <div>
             <WordDetail id={route.parts[1] ?? ''} />
           </div>

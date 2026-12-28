@@ -3,7 +3,7 @@
 // 「섞어서」(#/session?more=1&scope=week&n=10 — 끝 화면 「+10개」 · 오늘 › 연습 맨 위)는 배운 단어로 같은 세션을 돌리고
 // 결과는 연습 기록(/api/practice)에 적는다 — 틀린 단어는 서버가 「다시」로. 끝 화면에 「틀린 단어만 다시」.
 import { useWide } from '../hooks.ts'
-import { DonePics, Pics } from '../pics.tsx'
+import { Pics } from '../pics.tsx'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { BottomSheet, Button, IconButton, ProgressBar, Skeleton, TextField } from '../k/index.tsx'
 import { IconClose, IconFlipBackward, IconMore } from '../k/icons.tsx'
@@ -292,7 +292,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
                 <p className="small muted center ss-result">
                   {T.oxCount(ox.o, ox.x)}, 본 단어 {seen}개
                 </p>
-                {today && <DonePics />}
+                {today && <Pics items={s.queue.filter((it, i) => s.pending.some((p) => p.word_id === it.word.id && p.rating > 1) && s.queue.findIndex((q) => q.word.id === it.word.id) === i)} label="오늘 색칠한 그림" painted />}
               </>
             )}
             {skipped > 0 && today && <p className="small muted center">{T.sessionLeft(skipped)}</p>}
@@ -355,17 +355,17 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
       />
       {/* 뒤집기 카드와 소개 카드는 같은 틀(ss-flip = 머리 막대와 아래 막대 사이를 꽉 채운 카드 한 장) */}
       <main className={'page ss-page' + (step.kind === 'flip' || step.intro ? ' ss-flip' : '')} data-step={step.kind}>
-        {wide && today && (
-          <aside className="ss-side" aria-label="오늘 그림 목록">
-            <Pics items={s.queue} label="오늘 그림" done={new Set(s.pending.filter((p) => p.rating > 1).map((p) => p.word_id))} />
-          </aside>
-        )}
         {step.kind === 'flip' ? (
           <SwipeDeck key={stepKey} cards={[{ key: stepKey, item }]} onGrade={gradeFlip} onUndo={undoable ? undo : undefined} />
         ) : (
           <StepView key={stepKey} step={step} pool={d.pool} onAnswer={onAnswer(step.kind)} onNext={advance} onIntro={introduce} onKnown={known} />
         )}
       </main>
+        {wide && today && (
+          <aside className="ss-side" aria-label="오늘 그림 목록">
+            <Pics items={s.queue} label="오늘 그림" done={new Set(s.pending.filter((p) => p.rating > 1).map((p) => p.word_id))} />
+          </aside>
+        )}
       <MoreMenu open={menu} item={item} onClose={closeMenu} onSkip={skip} />
     </div>
   )
