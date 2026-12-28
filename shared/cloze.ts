@@ -7,6 +7,21 @@ const WORD = /[A-Za-zÄÖÜäöüß]+/g;
 
 /** example_hit 값: 'gebe|auf' 처럼 예문 속 낱말을 | 로 이음. '-' = AI 도 못 찾음(다시 안 물음) */
 export const HIT_NONE = '-';
+/**
+ * example_hit 조각 수 상한 — 낱말 하나 표제어 4 · 표현(띄어쓰기 있는 표제어, 판 4 과제 18) 6.
+ * 수집기(scripts/words/lib.mjs acceptHits)와 Worker 저장 검사(worker/words.ts patchWords)가 이 값을 같이 쓴다.
+ * 12-07 표현을 words 표로 옮길 때 수집기만 6 으로 올려, 저장이 날마다 「400 bad example_hit」로 묶음째 거절됐다.
+ */
+export const HIT_MAX_WORD = 4;
+export const HIT_MAX_PHRASE = 6;
+const HIT_PIECE = /^[A-Za-zÄÖÜäöüß]{1,40}$/;
+/** 저장할 수 있는 example_hit 꼴: '-' 또는 낱자 조각 1..max 개를 | 로 이음 */
+export function hitShapeOk(hit: unknown, max = HIT_MAX_PHRASE): boolean {
+  if (hit === HIT_NONE) return true;
+  if (typeof hit !== 'string') return false;
+  const parts = hit.split('|');
+  return parts.length <= max && parts.every((x) => HIT_PIECE.test(x));
+}
 
 const tokensOf = (de: string) => [...de.matchAll(WORD)].map((m) => ({ s: m.index!, e: m.index! + m[0].length, t: m[0].toLowerCase() }));
 const hitForms = (hit: string | null | undefined) =>

@@ -83,6 +83,62 @@ export function neuronEstimate(model, cfg = ledgerConfig(), opts = {}) {
 // ── 장부 ────────────────────────────────────────────────────────────────
 export const emptyLedger = () => ({ version: 1, start: null, days: {}, stats: {}, fails: {}, hard_tried: {}, drawn_by: {} });
 
+// ── 변경 목록(journal) ──────────────────────────────────────────────────
+// daily.mjs 가 도는 사이(≈45분) kaggle-draw collect 가 main 의 장부를 먼저 고칠 수 있다. daily.yml 이 이번 실행의 장부 사본을 통째로
+// 올리면 그 고침(redo · why · fails · drawn_by · stats)이 되돌아갔다(12-06 · 12-09 · 12-10). 그래서 daily 는 장부에 한 일을 차례대로 적고
+// (startJournal → saveLedger 가 옆에 ledger-ops.json 으로 씀), 되올릴 때 최신 main 장부에 다시 적용한다(scripts/ledger-replay.mjs).
+// kaggle-commit.sh 의 kaggle-ops.json 과 같은 방식 — 최대값 · 합집합 병합은 지운 키(통과한 단어의 fails)를 되살린다.
+// 장부를 바꾸는 일은 전부 아래 함수로만 한다(직접 l.fails[…] = … 하면 목록에 안 남는다).
+
+/** 이 장부의 변경을 적기 시작(저장하지 않는 칸) */
+export function startJournal(l) {
+  Object.defineProperty(l, 'journal', { value: [], enumerable: false, writable: true, configurable: true });
+  return l;
+}
+const note = (l, op) => {
+  if (Array.isArray(l.journal)) l.journal.push(op);
+};
+/** 장부 파일 옆의 변경 목록 파일(.data/ledger.json → .data/ledger-ops.json) */
+export const opsFileOf = (file) => file.replace(/(\.json)?$/, '-ops.json');
+
+/** 변경 목록을 장부에 다시 적용(목록은 이 파일 함수들이 적은 것). 모르는 작업 · 꼴이 틀린 줄은 건너뛴다 */
+export function replayOps(l, ops) {
+  for (const op of Array.isArray(ops) ? ops : []) {
+    if (!Array.isArray(op)) continue;
+    const [kind, a, b, c] = op;
+    const id = typeof a === 'string' ? a : null;
+    if (kind === 'draw' && id && typeof b === 'string' && Number.isFinite(c)) recordDraw(l, a, b, c);
+    else if (kind === 'auto' && id) recordAuto(l, a, true);
+    else if (kind === 'judge' && id) recordJudge(l, a, typeof b === 'string' ? b : undefined, c === true);
+    else if (kind === 'usage' && id && typeof b === 'string') recordJudgeUsage(l, a, b, Number(c) || 0);
+    else if (kind === 'floor' && id && typeof b === 'string' && Number.isFinite(c)) {
+      // 장부를 잃은 날의 바닥 — 다시 적용할 장부에 그날 뉴런이 이미 있으면 덧깔지 않는다(seedFloor 와 같은 조건)
+      const day = dayRec(l, a);
+      if (!(sum(day.neurons) > 0)) day.neurons[b] = c;
+    } else if (kind === 'hard' && id && typeof b === 'string') markHard(l, a, b);
+    else if (kind === 'unhard' && id) delete l.hard_tried[a];
+    else if (kind === 'drawnBy' && id && typeof b === 'string') setDrawnBy(l, a, b);
+    else if (kind === 'dropFail' && id) dropFail(l, a);
+  }
+  return l;
+}
+
+/** 큰 모델로 한 번 그림(G3 — 날마다 같은 단어에 몫이 가지 않게) */
+export function markHard(l, id, day) {
+  l.hard_tried[id] = day;
+  note(l, ['hard', id, day]);
+}
+/** 그림을 그린 모델(뜻 검사 결과를 모델에 붙일 때 씀) */
+export function setDrawnBy(l, id, model) {
+  l.drawn_by[id] = model;
+  note(l, ['drawnBy', id, model]);
+}
+/** 어려운 단어 후보에서 뺌(지워진 단어 · 그사이 그림이 생긴 단어) */
+export function dropFail(l, id) {
+  delete l.fails[id];
+  note(l, ['dropFail', id]);
+}
+
 /** 읽기. 파일이 없거나 깨졌으면 빈 장부 + recovered: true — 「0 뉴런 썼다」로 믿으면 안 되니 부르는 쪽이 seedFloor 로 바닥을 깐다 */
 export function loadLedger(file) {
   try {
@@ -103,6 +159,7 @@ export function seedFloor(l, day, drawnToday, cfg = ledgerConfig()) {
   if (sum(d.neurons) > 0 || !(drawnToday > 0)) return 0;
   const n = drawnToday * neuronEstimate(KLEIN4, cfg);
   d.neurons[KLEIN4] = n;
+  note(l, ['floor', day, KLEIN4, n]);
   return n;
 }
 
@@ -118,6 +175,12 @@ export function saveLedger(file, l) {
   const tmp = `${file}.${process.pid}.tmp`;
   writeFileSync(tmp, JSON.stringify(rest));
   renameSync(tmp, file);
+  // 변경 목록을 켠 장부(daily.mjs)는 같은 때의 목록도 옆에 — 실행이 도중에 죽어도 장부와 목록이 같은 시점을 가리킨다
+  if (Array.isArray(l.journal)) {
+    const ops = opsFileOf(file);
+    writeFileSync(`${ops}.${process.pid}.tmp`, JSON.stringify(l.journal));
+    renameSync(`${ops}.${process.pid}.tmp`, ops);
+  }
 }
 
 /** 앱에서 내린 결정(Worker review-log)을 장부에 반영: 승인 = 검사 통과(탈락 횟수 지움 · 모델 통과 점수) · 다시 그리기 = 검사 탈락 1회.
@@ -128,6 +191,7 @@ export function applyManualDecisions(l, items, queues = []) {
     recordJudge(l, id, l.drawn_by[id], ok === true);
     if (ok === true) {
       delete l.hard_tried[id];
+      note(l, ['unhard', id]);
       for (const q of queues) {
         if (Array.isArray(q)) { const i = q.indexOf(id); if (i >= 0) q.splice(i, 1); }
         else if (q instanceof Map || q instanceof Set) q.delete(id);
@@ -147,6 +211,7 @@ export const spentToday = (l, day) => sum(dayRec(l, day).neurons);
 
 /** 그림 한 번(실패한 요청은 부르는 쪽이 안 부름) */
 export function recordDraw(l, day, model, neurons) {
+  note(l, ['draw', day, model, neurons]);
   const d = dayRec(l, day);
   d.neurons[model] = (d.neurons[model] ?? 0) + neurons;
   d.drawn[model] = (d.drawn[model] ?? 0) + 1;
@@ -156,10 +221,13 @@ export function recordDraw(l, day, model, neurons) {
   if (MIX_MODELS.includes(model)) l.start ??= day; // 섞기 시작한 날
 }
 export const recordAuto = (l, model, ok) => {
-  if (ok) stat(l, model).auto_pass++;
+  if (!ok) return;
+  stat(l, model).auto_pass++;
+  note(l, ['auto', model]);
 };
 /** 뜻 검사 결과를 그린 모델에 붙인다(id → 모델은 drawn_by). 탈락이면 단어별 탈락 횟수도 센다 */
 export function recordJudge(l, id, model, ok) {
+  note(l, ['judge', id, model ?? null, ok === true]);
   if (model) stat(l, model)[ok ? 'judge_pass' : 'judge_fail']++;
   if (ok) delete l.fails[id];
   else l.fails[id] = (l.fails[id] ?? 0) + 1;
@@ -225,6 +293,7 @@ export function hardSlot(l, day, cfg = ledgerConfig()) {
 // ── 검사 AI 사용량(P5) ──────────────────────────────────────────────────
 /** 검사 AI 한 번 부른 값을 적는다. 단위: groq = 토큰 · gemini = 요청 수(토큰은 참고로 같이) */
 export function recordJudgeUsage(l, day, provider, tokens = 0) {
+  note(l, ['usage', day, provider, tokens]);
   const j = ((dayRec(l, day).judge[provider] ??= { requests: 0, tokens: 0 }));
   j.requests++;
   j.tokens += tokens;

@@ -19,6 +19,7 @@ import { pixelStats, ocrChars, verdict, frameStats } from './imgcheck.mjs';
 import { judgeWhy } from './judge-why.mjs';
 import { routeDraw } from './kaggle-route.mjs';
 import { ledgerConfig, loadLedger, saveLedger, recordDraw, recordAuto, recordJudge } from './ledger.mjs';
+import { fetchRetry } from './retry.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP_URL = (process.env.APP_URL || '').replace(/\/$/, '');
@@ -45,8 +46,9 @@ const PENDING_MAX = 20;
 const yearWords = async () =>
   (await api(`/api/admin/runway?text=0&image=${RUNWAY_MAX}&scope=learning&ahead=${YEAR_AHEAD}&status=redo`)).need_image;
 
+/** 관리 API. 끊김 · 앱 서버까지 못 간 5xx 는 GET · PUT 만 다시 보낸다(scripts/retry.mjs — 12-11 ECONNRESET 한 번에 회차 전체가 죽었다) */
 async function api(p, { method = 'GET', body, raw, headers = {} } = {}) {
-  const res = await fetch(APP_URL + p, {
+  const res = await fetchRetry(APP_URL + p, {
     method,
     headers: { authorization: `Bearer ${TOKEN}`, ...(body ? { 'content-type': 'application/json' } : {}), ...headers },
     body: raw ?? (body ? JSON.stringify(body) : undefined),
