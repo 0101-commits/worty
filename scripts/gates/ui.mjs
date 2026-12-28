@@ -1,5 +1,5 @@
 // 화면 게이트: 목업 자료(VITE_MOCK=1)로 빌드 → vite preview → 모든 경로를 390·1280, light·dark 로 연다.
-// 검사: 가로 넘침 0 · 화면보다 넓은 요소 0 · 콘솔 오류 0 · body 바탕 연회색 #F3F6F6(다크 선호에서도) · 세션 카드 오른쪽 밀기 1번에 진행 수 증가 · 세션 끝까지.
+// 검사: 가로 넘침 0 · 화면보다 넓은 요소 0 · 콘솔 오류 0 · body 바탕 흰색 #FFFFFF(다크 선호에서도) · 세션 카드 오른쪽 밀기 1번에 진행 수 증가 · 세션 끝까지.
 // 사용: npm run gate   (Playwright 는 economic-site 에 설치된 것을 빌려 쓴다)
 // 여러 작업 폴더(worktree)에서 같이 돌리면 GATE_PORT=4174 처럼 포트를 나눈다(같은 포트면 남의 미리보기를 검사하게 된다)
 import { spawn, spawnSync } from 'node:child_process'
@@ -254,7 +254,7 @@ try {
         const problems = []
         if (m.sw > m.cw) problems.push(`가로 넘침 ${m.sw}>${m.cw}`)
         if (m.wide.length) problems.push('넓은 요소 ' + m.wide.join(' | '))
-        if (m.bg !== 'rgb(243, 246, 246)') problems.push('body 바탕 ' + m.bg) // M1: 연회색 바탕(#F3F6F6), 다크 선호에서도 같은 밝은 바탕
+        if (m.bg !== 'rgb(255, 255, 255)') problems.push('body 바탕 ' + m.bg) // M1: 연회색 바탕(#FFFFFF), 다크 선호에서도 같은 밝은 바탕
         if (errors.length) problems.push('콘솔 오류 ' + errors.join(' | '))
         if (m.smallInputs.length) problems.push('16px 미만 입력칸 ' + m.smallInputs.join(' | '))
         if (m.brokenEmoji.length) problems.push('안 그려진 이모티콘 ' + m.brokenEmoji.join(' | '))
@@ -489,9 +489,9 @@ try {
         checkFrames(frames, '세션 카드 틀 390x844', table)
         await sleep(300)
         const done = await page.getByText('오늘 카드 끝').count()
-        const oxLine = await page.locator('.ss-cards').count() // 판 4 과제 19: 맞힘, 틀림, 본 단어 수 카드
+        const oxLine = await page.locator('.ss-result').count() // 새 디자인: 「알아요 n, 다시 n, 본 단어 n개」 한 줄(큰 숫자 상자 없음)
         const more = await page.getByRole('button', { name: '+10개' }).count()
-        const rec = await page.getByRole('link', { name: /여행/ }).count()
+        const rec = await page.getByRole('link', { name: /그림책/ }).count()
         const dsw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         await page.screenshot({ path: join(SHOTS, 'session-done-390.png'), fullPage: true })
         const need = ['flip', 'meaning', 'cloze', 'artikel']

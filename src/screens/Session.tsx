@@ -289,7 +289,7 @@ function Run({ d, onMore, onRetry }: { d: Loaded; onMore: () => void; onRetry: (
             {/* 판 4 과제 19(산타 참고): 수를 카드로 나눈다 — 맞힘, 틀림, 본 단어 */}
             {s.pending.length > 0 && (
               <>
-                <p className="small muted center">
+                <p className="small muted center ss-result">
                   {T.oxCount(ox.o, ox.x)}, 본 단어 {seen}개
                 </p>
                 {today && <DonePics />}
