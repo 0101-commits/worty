@@ -210,7 +210,7 @@ export default function App({ joinCode, askKey }: { joinCode?: string | null; as
       screen = wide ? (
         <div className="split">
           <div><Words key="word" add="" url="" open={false} /></div>
-          <div>
+          <div key={route.parts[1]}>
             <WordDetail id={route.parts[1] ?? ''} />
           </div>
         </div>

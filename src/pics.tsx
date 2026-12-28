@@ -6,15 +6,8 @@ import { useAsync } from './hooks.ts'
 import { useLang } from './lang.ts'
 import { linkTo } from './router.ts'
 import { Lemma } from './ui.tsx'
+import { boardFade, type Fade } from './fade.ts'
 import './pics.css'
-
-export type Fade = 'new' | 'f2' | ''
-
-/** 바램 규칙 하나: 새 단어는 안 칠한 선, 복습 때가 된(FSRS 가 정한 날, 반나절 안) 단어는 바램, 그 밖은 색 */
-export function fadeOf(card: Card, now = Date.now()): Fade {
-  if (card.state === 0 || !card.last_review) return 'new'
-  return new Date(card.due).getTime() <= now + 12 * 3600_000 ? 'f2' : ''
-}
 
 /** 그림 하나(링크 아님). 그림이 없거나 못 받으면 단어 글자 */
 export function Pic({ word, fade = '' }: { word: Word; fade?: Fade }) {
@@ -34,7 +27,7 @@ export function Pics({ items, label, painted = false, done, due }: { items: Arra
   return (
     <ul className="pics" aria-label={label}>
       {items.map(({ word, card }) => {
-        const fade = painted || done?.has(word.id) ? '' : due?.has(word.id) && card.state !== 0 ? 'f2' : fadeOf(card)
+        const fade = boardFade(card, { done: painted || done?.has(word.id), due: due?.has(word.id) })
         const state = fade === 'new' ? ', 새 단어' : fade ? ', 바랜 그림' : ''
         return (
           <li key={word.id}>

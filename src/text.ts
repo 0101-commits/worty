@@ -23,8 +23,10 @@ export const T = {
   shortDone: (n: number) => `${n}장 끝`,
   capDone: '오늘 30장을 다 했어요',
   capDoneDesc: '독일어와 영어를 합쳐 하루 30장이에요. 남은 복습은 내일 나와요.',
-  more10: '+10개',
-  practice: '연습',
+  more10: '배운 단어 10개 더',
+  more10Desc: '최근 7일에 공부한 단어를 섞어서',
+  practiceDesc: '빈칸, 짝, 뜻, 쓰기, 듣기 가운데 고르기',
+  practice: '골라서 연습',
   reviewOnly: '복습만',
   newPlus: '새 단어 +5',
   newPlusNone: '더 받을 새 단어가 없어요. 레벨을 올리면 더 나와요.',
@@ -34,7 +36,7 @@ export const T = {
   away: (day: string) => `휴가, ${day}까지 알림을 쉬어요`,
 
   // 연습 고르기(바텀시트)
-  practiceTitle: '연습',
+  practiceTitle: '골라서 연습',
   practiceBack: '연습 목록',
   scopeLabel: '어떤 단어로',
   sizeLabel: '몇 개',

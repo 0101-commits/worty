@@ -585,6 +585,7 @@ code {
   display: grid;
   gap: 4px;
 }
+.inbox .opened { justify-self: start; }
 .inbox .tt {
   display: flex;
   align-items: center;

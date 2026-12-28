@@ -490,7 +490,7 @@ try {
         await sleep(300)
         const done = await page.getByText('오늘 카드 끝').count()
         const oxLine = await page.locator('.ss-result').count() // 새 디자인: 「알아요 n, 다시 n, 본 단어 n개」 한 줄(큰 숫자 상자 없음)
-        const more = await page.getByRole('button', { name: '+10개' }).count()
+        const more = await page.getByRole('button', { name: '배운 단어 10개 더' }).count()
         const rec = await page.getByRole('link', { name: /그림책/ }).count()
         const dsw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         await page.screenshot({ path: join(SHOTS, 'session-done-390.png'), fullPage: true })
@@ -501,7 +501,7 @@ try {
 
         // +10개: 배운 단어로 퀴즈만(뒤집기 · 관사 없음) → 「연습 끝」
         errors = []
-        await page.getByRole('button', { name: '+10개' }).click()
+        await page.getByRole('button', { name: '배운 단어 10개 더' }).click()
         await page.waitForSelector('main[data-step]')
         const moreSeen = new Set()
         for (let i = 0; i < 80 && !(await page.getByText('연습 끝').count()); i++) {
@@ -517,7 +517,7 @@ try {
         // 오늘 → 연습 › 바텀시트 → 빈칸 → 시작 → 퀴즈 … → 결과
         errors = []
         await page.goto(BASE + '#/today', { waitUntil: 'networkidle' })
-        await page.getByRole('button', { name: /^연습/ }).click()
+        await page.getByRole('button', { name: /^골라서 연습/ }).click()
         await sleep(300)
         const pSheet = await page.locator('[aria-modal="true"]').count()
         const modes = await page.locator('[aria-modal="true"] .td-mode b').allTextContents()

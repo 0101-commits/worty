@@ -1,7 +1,7 @@
 // 카드 화면(기획 v11 5절): 그림(4:3, 잘리지 않게) · 단어 · 예문 · 큰 버튼 X / O(뒤집은 뒤).
 // 밀어서 채점: ← X(다시) · → O(좋음). 세션의 「카드 뒤집기」 단계와 넘겨 보기(Drill)가 같이 쓴다.
 // 구조는 21st.dev swipe-deck(ddoemonn, MIT)를 참고해 다시 썼다(Tailwind 없음).
-import { fadeOf } from './pics.tsx'
+import { fadeOf } from './fade.ts'
 import { speak } from './tts.ts'
 import type { Lang } from '../shared/api.ts'
 import { IconSpeaker } from './k/icons.tsx'

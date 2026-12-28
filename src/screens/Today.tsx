@@ -81,13 +81,19 @@ export default function Today({ onSettings }: { onSettings: (p: Partial<Settings
                 ))}
               <li>
                 <button type="button" className="k-row td-link" onClick={() => navigate('/session?more=1')}>
-                  <span className="k-row-main">{T.more10}</span>
+                  <span className="k-row-main">
+                    <span>{T.more10}</span>
+                    <span className="k-row-meta">{T.more10Desc}</span>
+                  </span>
                   <IconChevronRight className="k-row-end" size={20} aria-hidden />
                 </button>
               </li>
               <li>
                 <button type="button" className="k-row td-link" onClick={() => setSheet(true)}>
-                  <span className="k-row-main">{T.practice}</span>
+                  <span className="k-row-main">
+                    <span>{T.practice}</span>
+                    <span className="k-row-meta">{tl(T.practiceDesc)}</span>
+                  </span>
                   <IconChevronRight className="k-row-end" size={20} aria-hidden />
                 </button>
               </li>

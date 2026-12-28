@@ -31,6 +31,9 @@
   .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; align-items: start; }
   .split > :last-child { position: sticky; top: 64px; max-height: calc(100dvh - 64px); overflow: auto; }
 
+  /* 오른쪽 칸은 따로 구르므로 머리글은 칸 맨 위에 */
+  .split > :last-child .top { top: 0; }
+
   /* 한 쪽짜리 화면은 읽기 좋은 폭 */
   .app > :not(.tabbar):not(.split):has(> .page:not(.td):not(:has(> .st-book)):not(.ss-page)) { max-width: 640px; margin-inline: auto; }
   .ss-page.page { max-width: 560px; margin-inline: auto; }
