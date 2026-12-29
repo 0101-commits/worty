@@ -202,6 +202,27 @@ for (const [name, make] of [['d1', async () => fakeD1()], ['pg', pgDb]]) {
     assert.equal(n, 1);
   });
 
+  test(`${name}: 상태 주소는 DB 까지 보고 30초 기억 · 고장이면 200 이 아니고 이유는 답에 안 적음`, async () => {
+    const health = (env) => call(env, 'GET', '/api/health', { token: '' });
+    const db = await make();
+    let n = 0;
+    const counted = new Proxy(db, { get: (t, p) => (p === 'prepare' ? (sql) => (/FROM words/.test(sql) && n++, t.prepare(sql)) : typeof t[p] === 'function' ? t[p].bind(t) : t[p]) });
+    const env = mkEnv(counted);
+    assert.deepEqual([(await health(env)).status, (await health(env)).body.ok, n], [200, true, 1]);
+    assert.deepEqual(await health({ ...env, API_TOKEN: '' }), { status: 503, body: { error: 'not_ready' } });
+    const old = await make(); // 새 코드가 쓰는 칸이 아직 없는 DB
+    await old.prepare('ALTER TABLE words DROP COLUMN gram').run();
+    const err = console.error;
+    console.error = () => {};
+    try {
+      assert.deepEqual(await health(mkEnv(old)), { status: 500, body: { error: 'internal' } });
+      await old.prepare("ALTER TABLE words ADD COLUMN gram TEXT").run();
+      assert.equal((await health(mkEnv(old))).status, 200); // 실패는 기억하지 않는다
+    } finally {
+      console.error = err;
+    }
+  });
+
   test(`${name}: 공개 미리 보기는 열쇠 없이 · 단어 없으면 null`, async () => {
     const env = mkEnv(await make());
     const r = await call(env, 'GET', '/api/preview', { token: '' });

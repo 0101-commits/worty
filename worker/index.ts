@@ -71,7 +71,13 @@ type Route = [string, RegExp, Handler, boolean?];
 
 // ---------- 처리기 ----------
 
-const health: Handler = async () => json({ ok: true, time: new Date().toISOString() });
+/** 열쇠 없이 보는 상태(배포 뒤 점검 = scripts/verify-deploy.mjs). 관리 열쇠가 있고, 오늘 화면이 쓰는 칸으로 DB 한 줄이 읽혀야 200.
+ *  누구나 부르는 길이라 성공은 30초 기억하고, 고장 이유는 답이 아니라 서버 기록에만 남긴다(아래 fetch 의 오류 처리) */
+const health: Handler = async ({ env }) => {
+  if (!env.API_TOKEN) throw new HttpError(503, 'not_ready');
+  await memoDone(env.DB, 'health', 30_000, () => env.DB.prepare(`SELECT ${ITEM_SELECT} FROM words w JOIN cards c ON c.word_id = w.id LIMIT 1`).all());
+  return json({ ok: true, time: new Date().toISOString() });
+};
 
 const today: Handler = async ({ env, url }) => {
   const lang = langOf(url);

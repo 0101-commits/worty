@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
-import { backupDecision, SUMMARY_HM } from '../scripts/summary.mjs';
+import { SUMMARY_HM, backupDecision, deployLine, lastDeploy } from '../scripts/summary.mjs';
 
 register('data:text/javascript,' + encodeURIComponent(`
 export async function resolve(spec, ctx, next) {
@@ -68,4 +68,15 @@ test('예비 cron 런: 깨우기 시계가 오늘 요약 칸을 일시 오류로
   assert.equal(d.send, false, d.why);
   // 다시 깨우기를 다 썼으면(retrying 에 없음) 예비 런이 보낸다
   assert.equal(backupDecision({ now: at, sched, disp: disp({ log: [failed], retrying: [] }), runs: [] }).send, true);
+});
+
+test('마지막 자동 배포: 검사가 없는 커밋과 취소된 것은 지나치고, 실패면 문제로 적는다', async () => {
+  const at = '2026-12-29T08:28:03Z';
+  const checks = { c1: [], c2: [{ status: 'in_progress', conclusion: null }], c3: [{ status: 'completed', conclusion: 'cancelled' }], c4: [{ status: 'completed', conclusion: 'failure', completed_at: at, html_url: 'https://x.test/runs/1' }], c5: [{ status: 'completed', conclusion: 'success', completed_at: at }] };
+  const get = async (p) => (p.startsWith('commits?sha=main') ? Object.keys(checks).map((sha) => ({ sha })) : { check_runs: checks[p.match(/^commits\/(\w+)\/check-runs\?check_name=Workers%20Builds%3A%20worty$/)[1]] });
+  assert.equal(deployLine(await lastDeploy(get)), '✗ 자동 배포 실패 12-29 17:28 · 운영이 main 과 다를 수 있음 <https://x.test/runs/1>');
+  delete checks.c4;
+  assert.equal(deployLine(await lastDeploy(get)), '✓ 자동 배포 12-29 17:28');
+  assert.equal(deployLine(await lastDeploy(async () => null)), '? 자동 배포 결과를 못 읽음');
+  assert.match(readFileSync('.github/workflows/summary.yml', 'utf8'), /^ {2}checks: read/m);
 });
