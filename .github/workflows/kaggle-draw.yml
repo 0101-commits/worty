@@ -216,7 +216,7 @@ jobs:
     steps:
       - name: 디스코드 알림
         env:
-          HOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          HOOK: ${{ secrets.DISCORD_OPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           MODE: ${{ inputs.mode || (github.event.schedule == '23 18 * * *' && 'auto' || 'collect') }}
         run: |

@@ -29,6 +29,6 @@ jobs:
         env:
           APP_URL: ${{ secrets.APP_URL }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/summary.mjs

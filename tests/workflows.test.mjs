@@ -75,12 +75,11 @@ test('git-auth.sh: GH_TOKEN 이 있을 때만 그 단계의 git 에 자격을 �
 });
 
 test('디스코드로 보내는 스크립트는 모두 멘션을 막는다', async () => {
-  for (const f of ['admin', 'daily', 'summary']) {
-    const posts = read(`scripts/${f}.mjs`).match(/JSON\.stringify\(\{ content.*/g) ?? [];
+  for (const f of ['admin', 'summary']) {   // daily · update 는 admin.mjs 의 notify 를 쓴다
+    const posts = read(`scripts/${f}.mjs`).match(/JSON\.stringify\(\{ (?:username: '[^']*', )?content.*/g) ?? [];
     assert.ok(posts.length, f);
     for (const p of posts) assert.match(p, /allowed_mentions: \{ parse: \[\] \}/, f);
   }
-  if (process.platform === 'win32') return; // PC 는 AI_CLI 알리미로 간다
   const real = globalThis.fetch;
   const before = process.env.DISCORD_WEBHOOK_URL;
   let body;
