@@ -17,7 +17,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { homedir } from 'node:os';
+import { notify } from '../admin.mjs';
 import { askJson } from '../ai.mjs';
 import { acceptContent, contentPrompt } from './lib.mjs';
 
@@ -127,12 +127,12 @@ try {
       ...log.refresh.filter((s) => s.error).map((s) => `원본 받기 실패 ${s.name}: ${s.error.slice(0, 120)}`),
       ...log.errors.slice(0, 3),
     ].join('\n');
-    notify('done', 'Worty 단어 업데이트', `새 단어 ${log.inserted}개(C1 ${log.byLevel.C1 || 0})\n${extra}`);
+    await notify('done', 'Worty 단어 업데이트', `새 단어 ${log.inserted}개(C1 ${log.byLevel.C1 || 0})\n${extra}`);
   }
 } catch (e) {
   log.error = String(e.stack || e);
   console.error(log.error);
-  if (!DRY) notify('error', 'Worty 단어 업데이트 실패', String(e.message || e).slice(0, 500));
+  if (!DRY) await notify('error', 'Worty 단어 업데이트 실패', String(e.message || e).slice(0, 500));
   process.exitCode = 1;
 } finally {
   log.finished = new Date().toISOString();
@@ -276,12 +276,4 @@ function loadEnv(file) {
 }
 function kstDay(d = new Date()) {
   return new Date(d.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-}
-// daily.mjs 의 notifyError 와 같은 경로(AI_CLI 디스코드 알림). type 은 'done' · 'error'
-function notify(type, title, desc) {
-  const notifier = process.platform === 'win32' ? 'C:/Users/cgpar/AI_CLI/scripts/discord-notify.js' : path.join(homedir(), 'AI_CLI/scripts/discord-notify.js');
-  if (!existsSync(notifier)) return;
-  try {
-    spawnSync(process.execPath, [notifier, 'send'], { input: JSON.stringify({ type, title, desc, cli: 'claude' }), encoding: 'utf8', windowsHide: true, timeout: 20000 });
-  } catch { /* 알림 실패는 무시 */ }
 }

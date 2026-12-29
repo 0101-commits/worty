@@ -11,13 +11,13 @@
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { homedir } from 'node:os';
 import sharp from 'sharp';
 import { REF_FILE, imagePrompt } from './style.mjs';
 import { checkFile } from './imgcheck.mjs';
+import { notify } from './admin.mjs';
 import { askJson } from './ai.mjs';
 import { judgeImages, setJudgeLedger, setDistractorPool } from './judge.mjs';
 import { FEEDBACK_FILE, SCENES_FILE, SCENE_MAX, SCENE_RULE_SHORT, addFeedback, bannedIn, classifyWord, fewShotBlock, findDuplicateScene, isObjectScene, isPinned, isTwoPanel, readJsonFile, roleHint, sceneRulesBlock, sceneShapeOk, stripPin, writeJsonFile } from './scene.mjs';
@@ -817,27 +817,4 @@ function loadEnv(file) {
 }
 function kstDay(d = new Date()) {
   return new Date(d.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-}
-/** 디스코드 알림. PC 면 AI_CLI 알리미, 깃허브 서버면 DISCORD_WEBHOOK_URL 로 바로. 보냈으면 true */
-async function notify(type, title, desc) {
-  // v13 G2: 보낸 결과를 실행 기록에 한 줄(주소·본문은 안 찍음) — 「조용함」이 정상인지 알림 빠짐인지 가리려고
-  const ok = await sendNotify(type, title, desc).catch(() => false);
-  console.log(`디스코드 알림 ${ok ? '보냄' : '실패'}: ${title}`);
-  return ok;
-}
-async function sendNotify(type, title, desc) {
-  const notifier = process.platform === 'win32' ? 'C:/Users/cgpar/AI_CLI/scripts/discord-notify.js' : path.join(homedir(), 'AI_CLI/scripts/discord-notify.js');
-  // 맥에서 웹훅 주소를 적어 두었으면 그쪽이 먼저 — 설정 안 된 AI_CLI 알리미는 쌓아만 두고 0 으로 끝난다
-  if (existsSync(notifier) && (process.platform === 'win32' || !process.env.DISCORD_WEBHOOK_URL)) {
-    const r = spawnSync(process.execPath, [notifier, 'send'], { input: JSON.stringify({ type, title, desc, cli: 'claude' }), encoding: 'utf8', windowsHide: true, timeout: 20000 });
-    return r.status === 0;
-  }
-  const url = process.env.DISCORD_WEBHOOK_URL;
-  if (!url) return false;
-  try {
-    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: `**${title}**\n${desc}`.slice(0, 1900), allowed_mentions: { parse: [] } }) });
-    return res.ok;
-  } catch {
-    return false;
-  }
 }

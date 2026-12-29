@@ -1,11 +1,12 @@
 // Worker 관리 API · 디스코드 알림 · 날짜 — words.yml 의 news.mjs · review.mjs 가 같이 쓴다.
-// (daily.mjs · update.mjs 는 예전 사본을 그대로 쓴다.) .env 가 있으면 읽고, Actions 에서는 비밀값 환경변수.
+// 알림은 daily.mjs · update.mjs 도 여기 것을 쓴다. .env 가 있으면 읽고, Actions 에서는 비밀값 환경변수.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { homedir } from 'node:os';
 import { platformError } from './retry.mjs';
+import { failLines, failStreak, tellOn } from './streak.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv(path.join(ROOT, '.env'));
@@ -41,28 +42,32 @@ export async function api(p, { method = 'GET', body } = {}, retries = 2) {
   return text ? JSON.parse(text) : null;
 }
 
-/** 디스코드 알림. PC 면 AI_CLI 알리미, 깃허브 서버면 DISCORD_WEBHOOK_URL 로 바로. 보냈으면 true */
+/**
+ * 디스코드 알림. 웹훅 주소가 있으면 그쪽(이름 「Worty 운영」), 없으면 이 PC 의 AI_CLI 알리미. 보냈으면 true.
+ * 오류는 같은 단계가 이어서 실패하면 1 · 3 · 10 · 17일째에만 보내고 며칠째인지와 할 일을 적는다(streak.mjs). 못 세면 늘 보낸다.
+ */
 export async function notify(type, title, desc) {
+  const s = type === 'error' ? await failStreak().catch(() => null) : null;
+  if (s && !tellOn(s.n)) {
+    console.log(`디스코드 알림 건너뜀(${s.n}일째 이어진 실패): ${title}`);
+    return true;
+  }
+  const more = type === 'error' ? await failLines(s).catch(() => []) : [];
   // v13 G2: 보낸 결과를 실행 기록에 한 줄(주소·본문은 안 찍음) — 「조용함」이 정상인지 알림 빠짐인지 가리려고
-  const ok = await sendNotify(type, title, desc).catch(() => false);
+  const ok = await sendNotify(type, s?.n > 1 ? `${title}, ${s.n}일째` : title, [String(desc).slice(0, 1200), ...more].join('\n')).catch(() => false);
   console.log(`디스코드 알림 ${ok ? '보냄' : '실패'}: ${title}`);
   return ok;
 }
 async function sendNotify(type, title, desc) {
-  const notifier = process.platform === 'win32' ? 'C:/Users/cgpar/AI_CLI/scripts/discord-notify.js' : path.join(homedir(), 'AI_CLI/scripts/discord-notify.js');
-  // 맥에서 웹훅 주소를 적어 두었으면 그쪽이 먼저 — 설정 안 된 AI_CLI 알리미는 쌓아만 두고 0 으로 끝난다
-  if (existsSync(notifier) && (process.platform === 'win32' || !process.env.DISCORD_WEBHOOK_URL)) {
+  const url = process.env.DISCORD_WEBHOOK_URL;
+  if (!url) {
+    const notifier = path.join(homedir(), 'AI_CLI/scripts/discord-notify.js');
+    if (!existsSync(notifier)) return false;
     const r = spawnSync(process.execPath, [notifier, 'send'], { input: JSON.stringify({ type, title, desc, cli: 'claude' }), encoding: 'utf8', windowsHide: true, timeout: 20000 });
     return r.status === 0;
   }
-  const url = process.env.DISCORD_WEBHOOK_URL;
-  if (!url) return false;
-  try {
-    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: `**${title}**\n${desc}`.slice(0, 1900), allowed_mentions: { parse: [] } }) });
-    return res.ok;
-  } catch {
-    return false;
-  }
+  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'Worty 운영', content: `**${title}**\n${desc}`.slice(0, 1900), allowed_mentions: { parse: [] } }) });
+  return res.ok;
 }
 
 export const kstDay = (d = new Date()) => new Date(d.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
