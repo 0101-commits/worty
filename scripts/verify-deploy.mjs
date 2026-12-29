@@ -89,7 +89,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error(`\n배포 점검 실패 ${bad.length}건`);
     if (app && bad.some((b) => b.includes('db_quota')))
       await notify('error', 'D1 하루 읽기 한도 초과', `${bases[0]} 가 503 db_quota. 09:00 KST(UTC 자정)에 풀린다. 오늘 작업은 건너뜀 — 풀린 뒤 손으로 다시 실행`);
-    else if (app) await notify('error', '앱 주소 고장 — 배포 확인 필요', `${bases[0]} 점검 실패 ${bad.length}건 (첫째: ${bad[0]}). 오늘 작업은 건너뜀. 배포: npm run deploy`);
+    else if (app) await notify('error', '앱 주소 고장 — 배포 확인 필요', `${bases[0]} 점검 실패 ${bad.length}건 (첫째: ${bad[0]}). 오늘 작업은 건너뜀. 커밋의 검사 「Workers Builds: worty」를 볼 것`);
     process.exit(1);
   }
   console.log('\n배포 점검 통과');
