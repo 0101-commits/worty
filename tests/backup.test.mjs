@@ -9,7 +9,7 @@ import { gunzipSync } from 'node:zlib';
 import { PGlite } from '@electric-sql/pglite';
 import { KEEP_MIN, listTables, prune, tableStat, takeBackup } from '../worker/backup.ts';
 import { parentsFirst, restoreInto } from '../scripts/db/r2-backup.mjs';
-import { backupLine } from '../scripts/summary.mjs';
+import { backupLine, pcBackupLine } from '../scripts/summary.mjs';
 
 register('data:text/javascript,' + encodeURIComponent(`
 export async function resolve(spec, ctx, next) {
@@ -92,7 +92,10 @@ test('백업을 빈 DB 에 되살리면 줄 수와 내용이 같고, 번호는 �
   assert.deepEqual(await pick(b), await pick(a));
   const [{ id }] = await b.exec("INSERT INTO reviews(word_id, rating, reviewed_at) VALUES ('w1', 3, 'd') RETURNING id", []);
   assert.equal(Number(id), 4);
-  await assert.rejects(restoreInto(b.exec, m, reader(r2)), /이미 2줄/, '자료가 있는 DB 에는 되살리지 않는다');
+  await assert.rejects(restoreInto(b.exec, m, reader(r2)), /이미 \d+줄/, '자료가 있는 DB 에는 되살리지 않는다');
+  const c = await pgDb();
+  await c.exec("INSERT INTO news_days(day, key, n) VALUES ('2026-12-01', 'k', 1)", []);
+  await assert.rejects(restoreInto(c.exec, m, reader(r2)), /news_days 에 이미 1줄/, '단어가 없어도 다른 자료가 있으면 멈춘다');
 });
 
 test('파일이 바뀌었거나 내용이 다르면 복원 시험이 실패한다', async () => {
@@ -213,8 +216,9 @@ test('시계: 04:30(한국), 기록이 없거나 묵었으면 바로, 멈춘 알
   assert.equal(Date.parse((await waiting.c.ensure()).next), NOW + 60_000, '맞춰 둔 알람은 건드리지 않는다');
   const off = clock({ on: 'off' });
   assert.deepEqual(await off.c.ensure(), { on: false, next: null, last: null, fail: null });
+  off.s.set('tries', 2);
   await off.c.alarm();
-  assert.equal(off.s.size, 0, '꺼져 있으면 아무 일도 안 한다');
+  assert.equal(off.s.size, 0, '꺼져 있으면 아무 일도 안 하고, 다시 켰을 때 세 번을 새로 센다');
 });
 
 test('시계: 실패하면 10분 뒤 다시, 세 번째에 알리고 다음 날로. 기록도 못 남기고 죽은 시도도 센다', async (t) => {
@@ -222,9 +226,14 @@ test('시계: 실패하면 10분 뒤 다시, 세 번째에 알리고 다음 날�
   const sent = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => (sent.push(String(init?.body)), new Response('{"id":"1"}', { status: 200 })));
   t.mock.method(console, 'error', () => {});
-  const { c, s, st, kv } = clock();
+  const { c, s, st } = clock();
+  // 도는 중 알람은 비어 있다. 일을 시작하기 전에 다시 시도할 시각이 걸려 있어야 그사이 ensure() 가 내일로 미루지 않는다
+  let during;
+  c.env.HYPERDRIVE = { get connectionString() { during ??= st.alarmAt; throw new Error('연결 실패'); } };
   for (let i = 1; i < MAX_TRIES; i++) {
+    st.alarmAt = null;
     await c.alarm();
+    assert.equal(during, NOW + RETRY_MS);
     assert.equal(st.alarmAt, NOW + RETRY_MS);
     assert.equal(sent.length, 0);
   }
@@ -233,7 +242,7 @@ test('시계: 실패하면 10분 뒤 다시, 세 번째에 알리고 다음 날�
   assert.match(sent[0], /백업 실패/);
   assert.equal(st.alarmAt, nextBackupAt(NOW));
   assert.equal(s.get('tries'), 0);
-  assert.ok(!kv.has('_backup:last'), '실패한 백업은 끝난 시각을 남기지 않는다');
+  assert.ok(!s.has('last'), '실패한 백업은 끝난 기록을 남기지 않는다');
 
   const dead = clock({ store: { tries: MAX_TRIES } });
   await dead.c.alarm();
@@ -267,4 +276,8 @@ test('아침 요약 백업 줄: 하루 넘게 묵거나, 꺼졌거나, 못 읽�
   assert.match(backupLine({ on: false, last }, now), /^✗ .*꺼져/);
   assert.match(backupLine({ error: '404' }, now), /^✗ .*404/);
   assert.match(backupLine({ on: true, last: { ...last, prune_error: '잠김' } }, now), /^✗ .*못 지움/);
+  // PC 사본은 알리기만 한다(✗ 를 붙이면 회사 PC 를 안 켠 날마다 요약 제목이 경고가 된다)
+  assert.equal(pcBackupLine(null, now), '  PC 사본: 기록 없음');
+  assert.match(pcBackupLine('2026-12-30T03:05:00Z', now), /^ {2}PC 사본: 12-30 12:05$/);
+  assert.match(pcBackupLine('2026-12-20T03:05:00Z', now), /^ {2}PC 사본: 10일째 없음/);
 });

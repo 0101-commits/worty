@@ -23,7 +23,8 @@ worty 는 Supabase Postgres, 이 계정의 D1 몫은 ai-cli 혼자 쓴다. Worke
 - 백업: 앱 서버가 매일 04:30 에 모든 표를 비공개 R2 버킷 `worty-backup` 에 저장한다(`worker/backup.ts`, 시계 `worker/backup-clock.ts`, 2026-12-29~). 30일 보관하고, 끝난 백업 7개는 날짜와 상관없이 남긴다. 사전 표(`dict_*`)는 내용이 바뀐 때만 저장한다. Supabase 무료 플랜은 자동 백업이 없다.
   - 상태: 디스코드 아침 요약의 「DB 백업」 줄(26시간 넘게 묵으면 ✗). 지금 한 번 = `POST /api/admin/backup?run=1`(관리 열쇠). 끄기 = `wrangler.jsonc` 의 `BACKUP` 을 `off` 로 두고 배포.
   - 확인: `node scripts/db/r2-backup.mjs check` — 최신 백업을 이 PC 메모리의 빈 DB 에 복원해 표마다 줄 수와 내용 지문을 맞춰 본다(운영 DB 는 안 건드림).
-  - 되살리기: 빈 프로젝트에 역할 `worty_app` 과 스키마 `worty` 를 만들고 `~/.secrets/worty-supabase.env` 를 맞춘 뒤 `node scripts/db/r2-backup.mjs restore`(단어가 한 줄이라도 있으면 멈춘다).
+  - 되살리기: 빈 프로젝트에 역할 `worty_app` 과 스키마 `worty` 를 만들고 `ALTER ROLE worty_app SET search_path = worty` 까지 한 뒤, `~/.secrets/worty-supabase.env` 를 맞추고 `node scripts/db/r2-backup.mjs restore`(검색 경로가 다르거나 자료가 한 줄이라도 있으면 멈춘다).
+  - 지우기 잠금: `daily/` 와 `dict/` 는 올린 날부터 29일 동안 지우거나 덮을 수 없다(버킷 잠금 규칙). 오래 안 바뀐 사전 파일은 잠금이 풀리지만 공개 자료라 다시 만들 수 있다. `latest.json` 은 매일 덮으므로 잠그지 않는다.
   - 두 번째 사본: 회사 PC 작업 「Worty Backup」(`scripts/daily.mjs --no-text --no-image`, 평일 12:00)이 `backup/YYYY-MM-DD.sql.gz` 로도 받는다(D1 내보내기와 같은 꼴 — `scripts/db/local-copy.mjs` 가 그대로 푼다).
 - 무료 플랜은 1주일 접속이 없으면 프로젝트가 멈춘다(앱·알림이 매일 닿으니 보통은 괜찮다). 멈추면 대시보드에서 Restore.
 

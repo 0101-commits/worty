@@ -34,7 +34,7 @@ import { BULK_MAX, HttpError, PUBLIC_MAX, bad, readJson } from './http.ts';
 import { appKeyState, createPair, joinPair, roleOf, rotateKey } from './appkey.ts';
 import type { Role } from './appkey.ts';
 import { memo, memoDone, clearMemo } from './memo.ts';
-import { BACKUP_KEY, PC_BACKUP_KEY } from './backup-clock.ts';
+import { PC_BACKUP_KEY } from './backup-clock.ts';
 import { dictClear, dictEntries, dictForWord, dictKo, dictLink, dictLinkWord, dictSearch, dictStatus, dictTable, dictUpsert } from './dict.ts';
 import { meterDb, isBulkPath, overBudget, recordReads } from './budget.ts';
 import { drawSteps } from './draw-steps.ts';
@@ -775,7 +775,7 @@ const adminSummary: Handler = async ({ env }) => {
   const now = { day, words: count(w), images: count(img) };
   const prev = (await env.IMG.get(`_snap:${addDays(day, -1)}`, 'json')) as { words: number; images: number } | null;
   await env.IMG.put(`_snap:${day}`, JSON.stringify(now), { expirationTtl: 14 * 86_400 });
-  return json({ ...now, prev, notifications: nt.results, backup_at: await env.IMG.get(BACKUP_KEY), backup_pc_at: await env.IMG.get(PC_BACKUP_KEY) });
+  return json({ ...now, prev, notifications: nt.results, backup_pc_at: await env.IMG.get(PC_BACKUP_KEY) });
 };
 
 const runway: Handler = async ({ env, url }) => {

@@ -16,8 +16,7 @@ export const RETRY_MS = 10 * 60_000;
 export const MAX_TRIES = 3;
 /** 마지막 백업이 이보다 묵었으면 밀린 것 */
 export const OVERDUE_MS = 26 * 3_600_000;
-/** 서버 백업이 끝난 시각(KV). 회사 PC 백업은 PC_BACKUP_KEY 에 따로 — 한쪽이 다른 쪽의 실패를 가리지 않게 */
-export const BACKUP_KEY = '_backup:last';
+/** 회사 PC 백업(두 번째 사본)이 끝난 시각(KV). 서버 백업 기록은 이 시계 안(last)에만 둔다 — 한쪽이 다른 쪽의 실패를 가리지 않게 */
 export const PC_BACKUP_KEY = '_backup:pc';
 
 export interface BackupMark {
@@ -71,17 +70,18 @@ export class BackupClock extends DurableObject<Env> {
   }
 
   async alarm(): Promise<void> {
-    if (!this.on) return;
+    if (!this.on) return void (await this.ctx.storage.delete('tries'));
     const now = Date.now();
     // 처리 시간이나 메모리 한도로 죽으면 아래 catch 도 안 돈다 → 시도 횟수를 일하기 전에 적어 둔다(다시 불린 알람이 끝없이 되풀이하지 않게)
     const tries = ((await this.ctx.storage.get<number>('tries')) ?? 0) + 1;
     await this.ctx.storage.put('tries', tries);
+    // 도는 중에는 getAlarm() 이 null 이라 ensure() 가 내일로 새로 맞출 수 있다 → 다시 시도할 시각을 먼저 걸어 둔다(끊기면 이 알람이 이어받고, 끝나면 아래에서 덮는다)
+    await this.ctx.storage.setAlarm(now + RETRY_MS);
     try {
       if (tries > MAX_TRIES) throw new Error('앞 시도가 기록도 남기지 못하고 끊겼다(처리 시간이나 메모리 한도)');
       const m = await withSnapshot(this.env, (exec) => takeBackup(exec, this.env.BACKUP_R2, now));
       const rows = Object.values(m.tables).reduce((n, x) => n + x.rows, 0);
       const mark: BackupMark = { at: m.at, run: m.run, tables: Object.keys(m.tables).length, rows, bytes: totalBytes(m) };
-      await this.env.IMG.put(BACKUP_KEY, m.at);
       await prune(this.env.BACKUP_R2, m, now).catch((e) => {
         mark.prune_error = String(e).slice(0, 200);
       });

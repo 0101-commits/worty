@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 서버가 R2(worty-backup)에 남긴 DB 백업을 받아 확인하거나 되살린다(만드는 쪽 = worker/backup.ts).
 //   node scripts/db/r2-backup.mjs check             최신 백업을 빈 DB(PGlite, 이 PC 메모리)에 복원해 줄 수와 내용 지문을 맞춰 본다
-//   node scripts/db/r2-backup.mjs restore           빈 Supabase(스키마 worty)에 되살린다. 단어가 한 줄이라도 있으면 멈춘다
+//   node scripts/db/r2-backup.mjs restore           빈 Supabase(스키마 worty)에 되살린다. 자료가 한 줄이라도 있으면 멈춘다
 //   뒤에 --run daily/2026-12-30T19-30-00Z 를 붙이면 그 백업으로(이름은 디스코드 아침 요약의 시각 또는 Cloudflare R2 화면)
 // 필요: wrangler 로그인(R2 읽기). restore 는 ~/.secrets/worty-supabase.env 도(scripts/db/pg.mjs). 받은 파일은 backup/r2/(git 에 안 올라감)
 import { execFile } from 'node:child_process';
@@ -37,8 +37,11 @@ export function parentsFirst(tables, links) {
  * 다 넣은 뒤 줄 수와 내용 지문을 백업 목록과 맞춰 보고 하나라도 다르면 던진다.
  */
 export async function restoreInto(query, m, read, log = () => {}) {
-  const [{ n }] = await query('SELECT count(*) AS n FROM words', []);
-  if (Number(n)) throw new Error(`words 에 이미 ${n}줄이 있다 — 빈 DB 에만 되살린다`);
+  for (const t of Object.keys(m.tables)) {
+    if (t === 'settings') continue; // 스키마가 기본 설정을 넣어 둔다
+    const [{ n }] = await query(`SELECT count(*) AS n FROM ${q(t)}`, []);
+    if (Number(n)) throw new Error(`${t} 에 이미 ${n}줄이 있다 — 빈 DB 에만 되살린다`);
+  }
   const links = await query(
     `SELECT c.relname AS child, p.relname AS parent FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid JOIN pg_class p ON p.oid = k.confrelid
      WHERE k.contype = 'f' AND c.relnamespace = to_regnamespace(current_schema())`,
@@ -111,6 +114,8 @@ async function main() {
     const { openPg } = await import('./pg.mjs');
     const sql = await openPg();
     try {
+      const [{ sp }] = await sql`SELECT current_setting('search_path') AS sp`;
+      if (!/^"?worty"?$/.test(sp.trim())) throw new Error('검색 경로가 worty 가 아니다 — ALTER ROLE worty_app SET search_path = worty 뒤 다시');
       await sql.unsafe(readFileSync(join(ROOT, 'scripts/db/schema.pg.sql'), 'utf8'));
       await sql.begin((tx) => restoreInto((text, params) => tx.unsafe(text, params), m, read, console.log));
     } finally {

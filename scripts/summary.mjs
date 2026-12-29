@@ -130,6 +130,13 @@ export function backupLine(b, now = Date.now()) {
   return b.last.prune_error ? `✗ DB 백업 ${kst(b.last.at)} · 오래된 백업을 못 지움 ${b.last.prune_error}` : `✓ DB 백업 ${kst(b.last.at)} · ${size}`;
 }
 
+/** 회사 PC 의 두 번째 사본. PC 를 안 켠 날도 있어 경고(✗)로 치지 않고 묵은 것만 적는다 */
+export function pcBackupLine(at, now = Date.now()) {
+  const days = Math.floor((now - Date.parse(at)) / 86_400_000);
+  if (!at) return '  PC 사본: 기록 없음';
+  return days > 4 ? `  PC 사본: ${days}일째 없음(회사 PC 의 작업 「Worty Backup」 확인)` : `  PC 사본: ${kst(at)}`;
+}
+
 /** 공부 알림 한 줄: 알림 시계 상태 + 최근 행 */
 export function alarmLines(sched, rows) {
   const out = [];
@@ -182,9 +189,10 @@ async function main() {
     const dWords = sum.prev ? sign(sum.words - sum.prev.words) : '?';
     lines.push(`그림 ${dImg} · 단어 ${dWords} (그림 있는 단어 ${sum.images.toLocaleString()}/${sum.words.toLocaleString()} · ${pct(sum.images, sum.words)})`);
   }
+  // 뒤쪽은 1,900자에서 잘릴 수 있어 백업 줄은 앞에 둔다
+  lines.push(backupLine(backup), ...(sum.error ? [] : [pcBackupLine(sum.backup_pc_at)]));
   lines.push('', '**작업(24시간)**', ...(runs ? jobLines(runs) : ['? 깃허브 기록을 못 읽음']));
   lines.push('', '**공부 알림**', ...alarmLines(sched, sum.notifications));
-  lines.push('', backupLine(backup));
   const bad = lines.some((l) => l.startsWith('✗'));
   const title = `${bad ? '⚠️ ' : ''}Worty 아침 요약 ${sum.day ?? ''}`;
   const content = `**${title}**\n${lines.join('\n')}`.slice(0, 1900);
