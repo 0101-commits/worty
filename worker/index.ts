@@ -36,7 +36,6 @@ import type { Role } from './appkey.ts';
 import { memo, memoDone, clearMemo } from './memo.ts';
 import { PC_BACKUP_KEY } from './backup-clock.ts';
 import { dictClear, dictEntries, dictForWord, dictKo, dictLink, dictLinkWord, dictSearch, dictStatus, dictTable, dictUpsert } from './dict.ts';
-import { meterDb, isBulkPath, overBudget, recordReads } from './budget.ts';
 import { drawSteps } from './draw-steps.ts';
 import { ciLike, crossJoin, dayOf, isPg, withDb } from './db.ts';
 import { foldDe, foldSql, formTerm, searchTerm } from '../shared/search.ts';
@@ -1062,22 +1061,11 @@ const app = {
         if (req.method !== method) continue;
         if (!isPublic && !ok) throw new HttpError(401, 'unauthorized');
         if (role !== 'admin' && adminOnly(method, url.pathname)) throw new HttpError(ok ? 403 : 401, ok ? 'admin_only' : 'unauthorized');
-        // Postgres(DB_BACKEND=pg)는 D1 무료 읽기 한도와 상관없어 지킴이를 끈다(D1 의 meta.rows_read 도 없다)
-        if (isPg(env.DB)) return await handler({ req, env, url, params: m.slice(1), role });
-        // 읽기 지킴이: 오늘 D1 읽기가 BLOCK_AT 을 넘으면 관리·일괄 길만 막는다(학습 길은 계속). 표가 없으면 안 막음
-        if (isBulkPath(url.pathname) && (await overBudget(env))) throw new HttpError(429, 'read_budget');
-        const acc = { rows: 0 };
-        try {
-          return await handler({ req, env: { ...env, DB: meterDb(env.DB, acc) }, url, params: m.slice(1), role });
-        } finally {
-          ctx.waitUntil(recordReads(env, acc.rows));
-        }
+        return await handler({ req, env, url, params: m.slice(1), role });
       }
       throw new HttpError(pathMatched ? 405 : 404, pathMatched ? 'method_not_allowed' : 'not_found');
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
-      // 계정 D1 하루 무료 한도(행 읽기 5M) 초과 = UTC 0시(한국 9시)까지 모든 질의가 막힌다(2026-10-19). 500 대신 원인이 보이게
-      if (/free tier daily row/i.test(String(e))) return json({ error: 'db_quota' }, 503);
       console.error('unhandled', e);
       // 오류 원문은 토큰 가진 쪽에만(공개 길에서 내부 사정이 새지 않게)
       return json(ok ? { error: 'internal', detail: String(e) } : { error: 'internal' }, 500);
@@ -1094,7 +1082,7 @@ function sealed(req: Request, res: Response): Response {
 }
 
 export default {
-  // DB_BACKEND=pg 이면 요청마다 env.DB 를 Postgres 어댑터로 바꿔 끼운다(worker/db.ts). d1 이면 그대로
+  // 요청마다 env.DB 에 Postgres 어댑터를 끼운다(worker/db.ts)
   // DB 연결이 안 되면(Hyperdrive 연결 실패 등) 예외가 밖으로 새어 클라우드플레어 HTML 500 이 나갔다(v14 W1 · 간헐 500 추정 원인).
   // JSON 503 db_connect 로 돌려 화면 · 작업 스크립트가 다시 시도하게 한다
   fetch: async (req, env, ctx) => {

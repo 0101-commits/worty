@@ -1,9 +1,8 @@
 // Worker 바인딩·비밀값 모양(wrangler.jsonc 와 짝). 비밀값은 `wrangler secret put` 또는 .dev.vars 로.
 export interface Env {
-  /** D1(되돌리기 길) 또는 DB_BACKEND=pg 일 때 worker/db.ts 가 끼우는 Postgres 어댑터(같은 모양) */
+  /** 앱 DB. 바인딩이 아니라 worker/db.ts withDb 가 요청마다 끼우는 Postgres 어댑터다(D1 과 같은 모양). 시험은 여기에 SQLite 를 넣는다 */
   DB: D1Database;
-  /** d1 | pg (wrangler.jsonc vars). pg = Hyperdrive 경유 Supabase Postgres(스키마 worty) */
-  DB_BACKEND?: string;
+  /** Supabase Postgres(스키마 worty)로 가는 연결 */
   HYPERDRIVE?: Hyperdrive;
   /** 그림 저장(Workers KV, 키 = w0001.webp) — 무료 1GB · 쓰기 1,000/일. R2 는 12-23 부터 켜져 있으나 백업에만 쓴다 */
   IMG: KVNamespace;

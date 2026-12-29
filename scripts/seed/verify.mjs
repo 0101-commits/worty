@@ -1,21 +1,19 @@
-// 게이트 G1: 일회용 로컬 D1 에 이주 + 씨앗을 넣고 수를 센 뒤 seed/g1.md 에 적고 임시 DB 를 지운다.
+// 게이트 G1: 메모리 SQLite 에 migrations/ 와 씨앗을 넣고 수를 센 뒤 seed/g1.md 에 적는다.
 // 실행: node scripts/seed/verify.mjs   (실행 뒤 npm run seed:build 를 다시 돌리면 report.md 끝에 붙는다)
-import { execSync } from 'node:child_process';
 import fs from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const TMP = '.wrangler/seed-test';
-const base = `npx wrangler d1 ${'%s'} worty --local --persist-to ${TMP}`;
-const run = (sub, extra) => execSync(base.replace('%s', sub) + ' ' + extra, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-const query = (sql) => JSON.parse(run('execute', `--json --command "${sql}"`))[0].results;
+const MIG = path.join(ROOT, 'migrations');
+const db = new DatabaseSync(':memory:');
+for (const f of fs.readdirSync(MIG).filter((n) => n.endsWith('.sql')).sort()) db.exec(fs.readFileSync(path.join(MIG, f), 'utf8'));
+db.exec(fs.readFileSync(path.join(ROOT, 'seed', 'seed.sql'), 'utf8'));
+const query = (sql) => db.prepare(sql).all();
 
-fs.rmSync(path.join(ROOT, TMP), { recursive: true, force: true });
-run('migrations apply', '');
-run('execute', '--file seed/seed.sql');
 const out = [
-  `## 게이트 G1 (로컬 D1 적재 검증, ${new Date().toISOString().slice(0, 16)}Z)`,
+  `## 게이트 G1 (메모리 SQLite 적재 검증, ${new Date().toISOString().slice(0, 16)}Z)`,
   '```',
   `SELECT level, count(*) FROM words GROUP BY level → ${JSON.stringify(query('SELECT level, count(*) n FROM words GROUP BY level'))}`,
   `SELECT count(*) FROM cards → ${JSON.stringify(query('SELECT count(*) n FROM cards'))}`,
@@ -28,5 +26,4 @@ const out = [
   '```',
 ];
 fs.writeFileSync(path.join(ROOT, 'seed', 'g1.md'), out.join('\n') + '\n');
-fs.rmSync(path.join(ROOT, TMP), { recursive: true, force: true });
 console.log(out.join('\n'));

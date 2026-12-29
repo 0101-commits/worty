@@ -11,7 +11,6 @@
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -610,35 +609,15 @@ try {
     }
   }
 
-  // 3) DB 백업 — backup/ 에 30개 보관(공개 저장소엔 올리지 않음). 앱 DB 가 Supabase(DB_BACKEND=pg, 10-30~)면 PC 의
-  //    ~/.secrets/worty-supabase.env 로 읽어 D1 내보내기와 같은 꼴로 쓴다(scripts/db/pg.mjs). d1 이면 예전처럼 wrangler 로 내려받는다
+  // 3) DB 백업 — backup/ 에 30개 보관(공개 저장소엔 올리지 않음). 앱 DB(Supabase)를 PC 의
+  //    ~/.secrets/worty-supabase.env 로 읽어 SQLite 꼴로 쓴다(scripts/db/pg.mjs)
   if (!DRY && !process.argv.includes('--no-backup')) {
     try {
       const dir = path.join(ROOT, 'backup');
       mkdirSync(dir, { recursive: true });
       const sql = path.join(dir, `${log.day}.sql`);
-      const pgdb = await import('./db/pg.mjs');
-      const be = pgdb.backend();
-      if (be === 'pg') {
-        const { TABLES } = await import('./db/d1-to-pg.mjs');
-        log.backup_rows = await pgdb.dumpPg(sql, Object.keys(TABLES));
-      }
-      const args = [path.join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), 'd1', 'export', 'worty', '--remote', `--output=${sql}`];
-      // 로그인 토큰이 만료돼 이 실행 안에서 갱신되면 갓 받은 토큰이 바로 안 먹혀 「Authentication error [code: 10000]」 (10-15 12:00, 3분 뒤 같은 명령은 됨) → 15초 뒤 1번 더
-      for (let i = 0; be === 'd1'; i++) {
-        try {
-          execFileSync(process.execPath, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: 5 * 60 * 1000, windowsHide: true });
-          break;
-        } catch (e) {
-          // wrangler 오류 = 「✘ [ERROR] …」 줄 + 다음 줄 코드
-          const lines = String(e.stderr || e.message).replace(/\x1b\[[0-9;]*m/g, '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-          const at = lines.findIndex((s) => s.includes('[ERROR]'));
-          const why = (at < 0 ? lines.slice(-2) : lines.slice(at, at + 2)).join(' / ');
-          if (i) throw new Error(why);
-          console.error(`백업 재시도: ${why}`);
-          await new Promise((r) => setTimeout(r, 15000));
-        }
-      }
+      const [{ dumpPg }, { TABLES }] = await Promise.all([import('./db/pg.mjs'), import('./db/d1-to-pg.mjs')]);
+      log.backup_rows = await dumpPg(sql, Object.keys(TABLES));
       writeFileSync(`${sql}.gz`, gzipSync(readFileSync(sql)));
       unlinkSync(sql);
       const old = readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.sql\.gz$/.test(f)).sort().slice(0, -30);
@@ -649,7 +628,7 @@ try {
       await api('/api/admin/backup-done', { method: 'POST' }).catch((e) => console.error(`백업 시각 알리기 실패: ${e.message}`));
     } catch (e) {
       log.backup_error = String(e.message || e).slice(0, 300);
-      await notify('error', 'Worty 백업 실패', `${log.backup_error}\n→ PC 에서 ~/.secrets/worty-supabase.env(pg) 또는 npx wrangler login(d1) 확인`);
+      await notify('error', 'Worty 백업 실패', `${log.backup_error}\n→ PC 에서 ~/.secrets/worty-supabase.env 확인`);
     }
   }
 } catch (e) {

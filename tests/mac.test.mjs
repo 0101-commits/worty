@@ -7,8 +7,6 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
-import { estimate } from '../scripts/db/remote-sql.mjs';
 import { ocrChars } from '../scripts/imgcheck.mjs';
 
 const skip = process.platform === 'win32';
@@ -25,24 +23,6 @@ async function asMac(fn) {
     Object.defineProperty(process, 'platform', real);
   }
 }
-
-test('맥: SQL 읽기량 어림은 python3 로 돈다(python 이 없어도)', { skip }, async () => {
-  const dir = temp();
-  const path = process.env.PATH;
-  try {
-    const copy = join(dir, 'c.sqlite');
-    const db = new DatabaseSync(copy);
-    db.exec('CREATE TABLE t (id INTEGER)');
-    db.close();
-    const python = execFileSync('python3', ['-I', '-c', 'import sys; print(sys.executable)'], { encoding: 'utf8' }).trim();
-    symlinkSync(python, join(dir, 'python3'));
-    process.env.PATH = dir;
-    await asMac(() => assert.equal(estimate('INSERT INTO t VALUES (1)', { copy }).writes, 1));
-  } finally {
-    process.env.PATH = path;
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
 
 test('맥: 그림 글자 검사는 건너뛰고 한 번만 알린다', { skip }, async (t) => {
   const warn = t.mock.method(console, 'warn', () => {});

@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-// D1 덤프 → Postgres(Supabase 스키마 worty) 이관. AI_CLI/worker/scripts/d1-to-pg.mjs 를 worty 표에 맞춘 것.
+// 스키마 적용과 백업 되살리기: SQLite 꼴 덤프 → Postgres(Supabase 스키마 worty). 이름은 2026-10-30 D1 에서 옮길 때 만든 그대로다.
 //
-//   npx wrangler d1 export worty --remote --output=worty-d1.sql   (D1 읽기 한도가 넘쳐도 된다 — 10-30 실측)
 //   node scripts/db/d1-to-pg.mjs --schema                 스키마만(scripts/db/schema.pg.sql, 몇 번 돌려도 안전)
-//   node scripts/db/d1-to-pg.mjs --schema worty-d1.sql    스키마 + 행 옮기기 + 표마다 행 수 대조
+//   node scripts/db/d1-to-pg.mjs --schema <덤프.sql>      스키마 + 행 옮기기 + 표마다 행 수 대조
 //
 // 연결: 환경 변수 WORTY_PG_URL, 없으면 ~/.secrets/worty-supabase.env 의 WORTY_PG_URL(역할 worty_app, 검색 경로 worty) — scripts/db/pg.mjs.
-// 매일 백업(backup/YYYY-MM-DD.sql.gz, pg.mjs dumpPg)도 같은 꼴이라 이 스크립트로 되살린다(gz 는 먼저 풀 것).
+// 매일 백업(backup/YYYY-MM-DD.sql.gz, pg.mjs dumpPg)을 이 스크립트로 되살린다(gz 는 먼저 풀 것).
 // - 덤프의 INSERT 만 읽는다. CREATE·PRAGMA·d1_migrations·sqlite_sequence 의 행은 옮기지 않는다(시퀀스 값만 참고).
 // - 몇 번 돌려도 안전하다: 이미 있는 행은 ON CONFLICT DO NOTHING 으로 건너뛴다.
 // - AUTOINCREMENT 표는 id 를 그대로 넣고 시퀀스를 max(id, sqlite_sequence) + 1 로 맞춘다(지운 번호를 다시 쓰지 않게 — SQLite 와 같다).
@@ -171,7 +170,7 @@ export function parseDump(sql) {
       if (!SKIP.has(ins.table)) throw new Error(`모르는 표 ${ins.table} — schema.pg.sql 과 TABLES 에 더할 것`);
       continue;
     }
-    if (!ins.cols) throw new Error(`${ins.table}: 칸 이름 없는 INSERT — wrangler d1 export 로 다시 받을 것`);
+    if (!ins.cols) throw new Error(`${ins.table}: 칸 이름 없는 INSERT — scripts/db/pg.mjs dumpPg 로 다시 받을 것`);
     for (const r of ins.rows) {
       if (r.length !== ins.cols.length) throw new Error(`${ins.table}: 값 ${r.length}개 ≠ 칸 ${ins.cols.length}개`);
       (tables[ins.table] ||= []).push(Object.fromEntries(ins.cols.map((c, k) => [c, r[k]])));

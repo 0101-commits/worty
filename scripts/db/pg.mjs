@@ -1,8 +1,7 @@
 // PC 스크립트용 Postgres(Supabase 스키마 worty) 도우미 — 2026-10-30 앱 DB 를 D1 에서 옮긴 뒤.
-//   backend()      wrangler.jsonc 의 DB_BACKEND(pg | d1) — 배포된 Worker 와 같은 쪽을 고른다
 //   pgUrl()        연결 문자열: 환경 변수 WORTY_PG_URL, 없으면 ~/.secrets/worty-supabase.env (값은 찍지 않는다)
 //   openPg()       postgres.js 연결(BIGINT·NUMERIC → 수)
-//   dumpPg(file)   백업: D1 내보내기와 같은 꼴(SQLite CREATE + INSERT)로 쓴다 → local-copy.mjs 가 그대로 풀고 d1-to-pg.mjs 로 되살린다
+//   dumpPg(file)   백업: SQLite 꼴(CREATE + INSERT)로 쓴다 → local-copy.mjs 가 그대로 풀고 d1-to-pg.mjs 로 되살린다
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { homedir } from 'node:os';
@@ -10,11 +9,6 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-
-export function backend() {
-  const m = /"DB_BACKEND"\s*:\s*"(\w+)"/.exec(readFileSync(join(ROOT, 'wrangler.jsonc'), 'utf8'));
-  return m?.[1] === 'pg' ? 'pg' : 'd1';
-}
 
 export function pgUrl() {
   if (process.env.WORTY_PG_URL) return process.env.WORTY_PG_URL;
