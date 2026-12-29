@@ -1,13 +1,12 @@
-// DB 백엔드 스위치(2026-10-30: 계정 공용 D1 무료 읽기 한도를 worty 가 다 써 ai-cli 까지 멈춤 → worty DB 를 Supabase 로).
-// 처리기는 D1 모양(env.DB.prepare(sql).bind(...).first()/all()/run(), batch)만 안다.
-// DB_BACKEND=pg 이면 같은 모양의 어댑터를 Hyperdrive(worty-pg, 캐시 끔) 경유 Postgres(스키마 worty) 위에 얹어 env.DB 로 갈아 끼운다.
-// 그 밖(d1·없음)은 env 를 건드리지 않는다 — 되돌리기 = wrangler.jsonc 의 DB_BACKEND 를 "d1" 로 두고 재배포.
+// 앱 DB 연결 — Hyperdrive(worty-pg, 캐시 끔) 경유 Supabase Postgres(스키마 worty). 2026-10-30 에 D1 에서 옮겼다.
+// 처리기는 D1 모양(env.DB.prepare(sql).bind(...).first()/all()/run(), batch)만 안다. 그 모양의 어댑터를 요청마다 만들어 env.DB 에 끼운다.
+// 시험과 PC 의 로컬 사본은 같은 모양의 SQLite 를 쓴다.
 // SQL 은 두 방언에서 같이 도는 부분집합으로 쓰고, 안 되는 곳만 아래 도우미(jsonEach · dayOf · ...)로 가른다. 바꾸는 것은 `?` → `$n` 하나뿐.
-// 같은 방식: AI_CLI/worker/src/db.js. 스키마 scripts/db/schema.pg.sql, 이관 scripts/db/d1-to-pg.mjs.
+// 스키마 scripts/db/schema.pg.sql, 백업을 되살리는 도구 scripts/db/d1-to-pg.mjs.
 import type { Env } from './env.ts';
 import { bindOwner } from './memo.ts';
 
-/** Postgres 어댑터인가(D1·시험용 node:sqlite 는 아님) */
+/** Postgres 어댑터인가(시험과 로컬 사본의 SQLite 는 아님) */
 export const isPg = (db: object): boolean => (db as { dialect?: string }).dialect === 'pg';
 
 /** JSON 배열 문자열 자리표시자 하나를 value 칸 줄로 펼친다(FROM 절에 쓰는 표 + 별칭).
@@ -73,7 +72,7 @@ export function createPgDb(conn: PgConn, owner: object = PG_OWNER): D1Database {
     }
     async exec(run: PgConn['exec'] = conn.exec) {
       const rows = await run(toPg(this.sql), this.params);
-      return { results: rows.map(plain), success: true, meta: { changes: Number(rows.count ?? 0), rows_read: 0 } };
+      return { results: rows.map(plain), success: true, meta: { changes: Number(rows.count ?? 0) } };
     }
     all() {
       return this.exec();
@@ -132,12 +131,12 @@ async function hyperdriveConn(env: Env): Promise<{ conn: PgConn; snapshot: PgCon
 type WaitCtx = { waitUntil(p: Promise<unknown>): void };
 
 /**
- * 요청·알람 한 번을 감싼다. call(env, ctx) 의 env.DB 가 백엔드에 맞게 바뀐다.
+ * 요청·알람 한 번을 감싼다. call(env, ctx) 의 env.DB 는 이 안에서만 쓰는 Postgres 어댑터다. 이미 들어 있으면(시험) 그대로 쓴다.
  * ctx.waitUntil 로 매단 DB 작업(읽기 기록 등)이 끝난 다음에야 연결을 닫는다 — 응답이 나가자마자 닫으면 뒷일이 끊긴다.
  */
 export async function withDb<T>(env: Env, ctx: WaitCtx, call: (env: Env, ctx: WaitCtx) => Promise<T>): Promise<T> {
-  if (env.DB_BACKEND !== 'pg') return call(env, ctx);
-  if (!env.HYPERDRIVE) throw new Error('DB_BACKEND=pg 인데 HYPERDRIVE 바인딩이 없다 — wrangler.jsonc hyperdrive 확인');
+  if (env.DB) return call(env, ctx);
+  if (!env.HYPERDRIVE) throw new Error('HYPERDRIVE 바인딩이 없다 — wrangler.jsonc hyperdrive 확인');
   const { conn, close } = await hyperdriveConn(env);
   const pending: Promise<unknown>[] = [];
   const ctx2: WaitCtx = {

@@ -1,4 +1,4 @@
-// D1 읽기 줄이기 2차: 단어 목록 두 토막 · 오늘 새 단어 질의 계획 · 로컬 사본 · remote-sql 관문 시험(원격은 부르지 않는다)
+// D1 읽기 줄이기 2차: 단어 목록 두 토막 · 오늘 새 단어 질의 계획 · 로컬 사본 · remote-sql 인자 시험(원격은 부르지 않는다)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { register } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import { fakeD1, addWord, lem } from './d1.mjs';
 import { newestBackup, openLocalDb } from '../scripts/db/local-copy.mjs';
-import { estimate, estimateRows, judge, parseArgs } from '../scripts/db/remote-sql.mjs';
+import { parseArgs } from '../scripts/db/remote-sql.mjs';
 
 register('data:text/javascript,' + encodeURIComponent(`
 export async function resolve(spec, ctx, next) {
@@ -115,51 +115,10 @@ test('local-copy: 이름이 맞는 가장 새 백업만 고르고(gz 포함) 사
   }
 });
 
-test('remote-sql: 작은 SQL 은 통과, 임시 표 상관 부질의는 한도 초과로 거절, --force 면 통과; 사본은 안 바뀐다', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'worty-rs-'));
-  try {
-    const copy = join(dir, 'c.sqlite');
-    const db = new DatabaseSync(copy);
-    db.exec('CREATE TABLE words (id TEXT PRIMARY KEY, level TEXT)');
-    db.exec('BEGIN');
-    const ins = db.prepare('INSERT INTO words VALUES (?, ?)');
-    for (let i = 0; i < 3000; i++) ins.run(`w${i}`, 'C1');
-    db.exec('COMMIT');
-    db.close();
-
-    const small = estimateRows("UPDATE words SET level='B1' WHERE id='w1'", { copy });
-    const bad = estimateRows(
-      `CREATE TABLE _fix(id TEXT, nl TEXT); INSERT INTO _fix SELECT id, 'B2' FROM words;
-       UPDATE words SET level=(SELECT nl FROM _fix WHERE _fix.id=words.id) WHERE level='C1' AND EXISTS(SELECT 1 FROM _fix WHERE _fix.id=words.id);`,
-      { copy },
-    );
-    assert.ok(small < 100, `작은 SQL ${small}`);
-    assert.ok(bad > 1_000_000, `상관 부질의 ${bad}`); // 3000 × 3000 훑기
-    assert.equal(judge(small).allowed, true);
-    assert.equal(judge(bad).allowed, false);
-    assert.equal(judge(bad, { force: true }).allowed, true);
-    assert.equal(judge(bad, { limit: 1e9 }).allowed, true);
-    // 쓰기 행: 3000 행을 다 쓰는 UPDATE 는 쓰기 한도(여기선 1000)를 넘으면 거절
-    const w = estimate("UPDATE words SET level='B2'", { copy });
-    assert.equal(w.writes, 3000);
-    assert.equal(judge(w.rows, { writes: w.writes, writeLimit: 1000 }).allowed, false);
-    assert.equal(judge(w.rows, { writes: w.writes }).allowed, true);
-    assert.equal(judge(w.rows, { writes: 60_000 }).allowed, false);
-    assert.equal(judge(w.rows, { writes: 60_000, force: true }).allowed, true);
-
-    const after = new DatabaseSync(copy);
-    assert.equal(after.prepare("SELECT count(*) n FROM words WHERE level='C1'").get().n, 3000, '사본은 그대로');
-    assert.equal(after.prepare("SELECT count(*) n FROM sqlite_master WHERE name='_fix'").get().n, 0);
-    after.close();
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('remote-sql 인자: 파일 또는 --command 하나, --force · --limit · --dry', () => {
-  assert.deepEqual(parseArgs(['a.sql', '--force', '--limit', '5']), { force: true, dry: false, limit: 5, file: 'a.sql', command: null });
+test('remote-sql 인자: 파일 또는 --command 하나, --dry. 모르는 옵션은 멈춘다', () => {
+  assert.deepEqual(parseArgs(['a.sql', '--dry']), { dry: true, file: 'a.sql', command: null });
   assert.equal(parseArgs(['--command', 'SELECT 1', '--dry']).command, 'SELECT 1');
   assert.throws(() => parseArgs([]));
   assert.throws(() => parseArgs(['a.sql', '--command', 'x']));
-  assert.throws(() => parseArgs(['a.sql', '--limit', '0']));
+  assert.throws(() => parseArgs(['a.sql', '--force']));
 });

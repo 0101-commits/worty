@@ -124,7 +124,7 @@ jobs:
           APP_URL: ${{ vars.APP_URL }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
         run: |
-          # 앱이 D1 을 못 읽으면(무료 한도 초과 503 등) 그린 그림을 올릴 수 없다 — GPU 시간을 쓰지 않고 건너뜀
+          # 앱이 DB 를 못 읽으면(503 등) 그린 그림을 올릴 수 없다 — GPU 시간을 쓰지 않고 건너뜀
           code=$(curl -s -o /dev/null -w "%{http_code}" -H "authorization: Bearer $API_TOKEN" "${APP_URL%/}/api/admin/keys" || true)
           if [ "$code" != 200 ]; then echo "::warning::앱 응답 $code — 오늘은 건너뜀"; echo "count=0" >> "$GITHUB_OUTPUT"; exit 0; fi
           node scripts/kaggle.mjs pick "$N" kaggle/build

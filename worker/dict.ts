@@ -84,7 +84,7 @@ export async function dictLink(db: D1Database, items: unknown): Promise<{ linked
   return { linked: Number(r.meta?.changes ?? 0) };
 }
 
-// ---------- 읽기(B1 상세 사전 칸 · B2 찾기). 사전 표가 비어 있어도(d1 되돌리기 길) 빈 결과 ----------
+// ---------- 읽기(B1 상세 사전 칸 · B2 찾기). 사전 표가 비어 있어도 빈 결과 ----------
 
 /** 찾기 열쇠 — scripts/dict/refine.py fold 와 같은 규칙(소문자, 결합 부호 · 움라우트 풀기, ß → ss, 분철점 빼기) */
 export const dictFold = (s: string) =>

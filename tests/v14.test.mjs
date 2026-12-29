@@ -226,7 +226,7 @@ test('응답 머리글: API 는 저장 금지 · 내용 종류 짐작 금지, �
 });
 
 test('DB 연결이 안 되면 HTML 500 대신 JSON 503 db_connect', async () => {
-  const env = { ...mkEnv(fakeD1()), DB_BACKEND: 'pg', HYPERDRIVE: undefined };
+  const env = { ...mkEnv(fakeD1()), DB: undefined, HYPERDRIVE: undefined };
   const r = await call(env, 'GET', '/api/settings');
   assert.equal(r.status, 503);
   assert.deepEqual(r.body, { error: 'db_connect' });

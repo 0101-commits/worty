@@ -127,7 +127,7 @@ export class Scheduler extends DurableObject<Env> {
     return { ok: true, next: new Date(at).toISOString() };
   }
 
-  // DB_BACKEND=pg 이면 알람 한 번 동안 env.DB 를 Postgres 어댑터로(worker/db.ts). 아래 실행은 이 env 를 쓴다
+  // 알람 한 번 동안 env.DB 에 Postgres 어댑터를 끼운다(worker/db.ts). 아래 실행은 이 env 를 쓴다
   async alarm(): Promise<void> {
     const t0 = Date.now();
     const kind = (await this.ctx.storage.get<SlotKind | 'test'>('kind')) ?? 'morning';

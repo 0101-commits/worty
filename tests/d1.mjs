@@ -19,7 +19,7 @@ class Stmt {
   }
   async all() {
     const results = this.db.prepare(this.sql).all(...this.args);
-    return { results, success: true, meta: { changes: 0, rows_read: results.length } }; // rows_read 는 줄 수로 흉내(worker/budget.ts 시험용)
+    return { results, success: true, meta: { changes: 0 } };
   }
   async first(col) {
     const r = this.db.prepare(this.sql).get(...this.args);

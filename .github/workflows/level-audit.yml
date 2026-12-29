@@ -1,5 +1,5 @@
 # 단어 등급 감사(읽기 전용) — 단어마다 DAFlex · AI(Gemini Flash-Lite, 모자라면 Groq) 둘째 등급을 모아 지울 목록의 근거로 쓴다.
-# 서버·D1 에 쓰지 않는다. 결과는 아티팩트 level-audit(words.json · summary.json · ai-cache.jsonl).
+# 서버와 DB 에 쓰지 않는다. 결과는 아티팩트 level-audit(words.json · summary.json · ai-cache.jsonl).
 # 2026-11-02 v11 W6: 달마다 2일 04:47 KST 에 최근 35일 새 단어만 점검해 디스코드로 한 줄(손 실행은 전부).
 # 변수: APP_URL / 비밀값: API_TOKEN · GEMINI_API_KEY · GROQ_API_KEY (daily.yml 과 같음)
 name: level-audit

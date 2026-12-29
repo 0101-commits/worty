@@ -1,5 +1,5 @@
-// 아이솔레이트 안 짧은 기억(KV 쓰기는 하루 1,000번뿐이라 안 쓴다). D1 객체별로 따로 두어 시험이 섞이지 않는다.
-// 요청마다 감싼 D1(meterDb)은 매번 다른 객체라, 원래 D1 을 열쇠로 삼는다
+// 아이솔레이트 안 짧은 기억(KV 쓰기는 하루 1,000번뿐이라 안 쓴다). DB 객체별로 따로 두어 시험이 섞이지 않는다.
+// 어댑터는 요청마다 새로 만들어지므로 bindOwner 로 묶은 객체를 열쇠로 삼는다(worker/db.ts)
 const raws = new WeakMap<object, object>();
 export const bindOwner = (wrapped: object, raw: object) => raws.set(wrapped, raw);
 const ownerOf = (o: object) => raws.get(o) ?? o;

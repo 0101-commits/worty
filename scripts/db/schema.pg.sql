@@ -1,6 +1,6 @@
 -- Postgres(Supabase, 스키마 worty) 스키마 — migrations/0001~0011(D1/SQLite)을 모두 반영한 지금 모양을 한 파일로 옮긴 것.
 -- 적용: worty_app 으로 붙어(검색 경로 = worty) `node scripts/db/d1-to-pg.mjs --schema` (몇 번 돌려도 안전, IF NOT EXISTS).
--- 고칠 때는 migrations/ 에 D1 마이그레이션을 더하고 여기에도 같은 변경을 더한다(되돌리기 길인 D1 과 모양을 맞춘다).
+-- 고칠 때는 migrations/ 에 SQLite 마이그레이션을 더하고 여기에도 같은 변경을 더한다(시험, PC 백업, 로컬 사본이 그 모양을 쓴다).
 --
 -- 옮긴 규칙
 --  - TEXT 는 전부 COLLATE "C": 데이터베이스 기본(en_US.UTF-8)은 기호를 건너뛰고 비교해 SQLite(BINARY) 와 정렬·비교가 달라진다.
@@ -8,7 +8,7 @@
 --  - INTEGER 는 BIGINT(SQLite 정수는 64비트 — words.seq 는 80억까지 간다). worker/db.ts 가 읽을 때 Number 로 돌린다.
 --  - REAL → DOUBLE PRECISION, AUTOINCREMENT → IDENTITY(BY DEFAULT: 이관 때 id 를 그대로 넣고 d1-to-pg.mjs 가 시퀀스를 맞춘다).
 --  - datetime('now') 기본값 → 같은 꼴('YYYY-MM-DD HH:MM:SS', UTC) 글자.
---  - read_budget(0010)은 D1 읽기 지킴이 전용이라 옮기지 않는다(pg 에서는 지킴이를 끈다).
+--  - read_budget(0010)은 D1 때의 읽기 지킴이 표라 옮기지 않는다(지킴이는 12-29 에 지움).
 
 CREATE TABLE IF NOT EXISTS words (
   id TEXT COLLATE "C" PRIMARY KEY,
