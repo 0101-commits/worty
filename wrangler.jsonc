@@ -34,7 +34,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Scheduler"] }, { "tag": "v2", "new_sqlite_classes": ["Dispatcher"] }, { "tag": "v3", "new_sqlite_classes": ["BackupClock"] }],
   // 웹 푸시 공개 열쇠·주체. 비밀 열쇠는 `wrangler secret put VAPID_PRIVATE_KEY`(사본은 저장소 밖)
   "vars": {
-    // DB 백엔드 — pg(Supabase, worker/db.ts) | d1. 되돌리기 = "d1" 로 바꾸고 npm run deploy(그 뒤 pg 에만 쌓인 기록은 안 따라온다 — docs/supabase-db.md)
+    // DB 백엔드 — pg(Supabase, worker/db.ts) | d1. 되돌리기 = "d1" 로 바꿔 main 에 병합(그 뒤 pg 에만 쌓인 기록은 안 따라온다 — docs/supabase-db.md)
     "DB_BACKEND": "pg",
     // 매일 DB 백업(worker/backup-clock.ts) on | off
     "BACKUP": "on",

@@ -1,4 +1,5 @@
-// 배포는 이 명령 하나로: npm run deploy
+// 평소 배포는 main 병합이다: Cloudflare 가 시험과 빌드(npm run ci:build)를 돌리고 통과하면 올린다(npm run ci:deploy).
+// 이 명령(npm run deploy)은 자동 배포가 멈췄을 때와 Pages 전달기(pages/)를 고쳤을 때만 쓴다.
 // 빌드 → Worker(+화면 dist) → Pages 전달기(pages/) → 점검. 순서·산출물을 어기면 멈춘다.
 // 2026-10-30 사고: Worker 를 화면 없이 올려 / 가 404, Pages 를 dist 로 올려 전달기가 없어 /api/* 가 index.html(200)을 돌려줬다.
 import { existsSync } from 'node:fs';
@@ -18,6 +19,12 @@ function fail(msg) {
   console.error(`\n배포 중단 — ${msg}`);
   process.exit(1);
 }
+
+// 옛 사본에서 올리면 운영이 되돌아간다 — main 과 똑같을 때만
+const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' });
+if (git('fetch', '-q', 'origin', 'main').status !== 0) fail('main 을 확인하지 못했다(git fetch 실패)');
+if (git('rev-parse', 'HEAD').stdout !== git('rev-parse', 'FETCH_HEAD').stdout || git('status', '--porcelain', '--untracked-files=no').stdout.trim())
+  fail('이 폴더가 main 과 다르다 — 병합하면 자동으로 배포된다. 손으로 올리려면 main 을 받은 깨끗한 폴더에서');
 
 run('npm run build');
 if (!existsSync(path.join(ROOT, 'dist', 'index.html'))) fail('dist/index.html 이 없다 — 화면 없이 Worker 를 올리면 / 가 404 가 된다');
