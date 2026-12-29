@@ -1,6 +1,6 @@
 # 매일 작업(글 채우기 · 그림 · 뜻 검사)을 깃허브 서버에서 — PC 가 꺼져 있어도 돈다.
 # DB 백업은 여기서 하지 않는다 — 앱 서버가 매일 비공개 R2 로 한다(worker/backup.ts).
-# 비밀값: APP_URL · API_TOKEN(.env 와 같음) · GEMINI_API_KEY(aistudio.google.com/apikey, 무료 몫) · DISCORD_WEBHOOK_URL
+# 변수: APP_URL / 비밀값: API_TOKEN(.env 와 같음) · GEMINI_API_KEY(aistudio.google.com/apikey, 무료 몫) · DISCORD_WEBHOOK_URL
 name: daily
 
 on:
@@ -42,14 +42,14 @@ jobs:
         id: health
         run: node scripts/verify-deploy.mjs --app
         env:
-          APP_URL: ${{ secrets.APP_URL }}
+          APP_URL: ${{ vars.APP_URL }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
       - run: npm ci
       - name: daily.mjs
         run: node scripts/daily.mjs --no-backup ${{ inputs.recheck && '--recheck' || '' }}
         env:
-          APP_URL: ${{ secrets.APP_URL }}
+          APP_URL: ${{ vars.APP_URL }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}

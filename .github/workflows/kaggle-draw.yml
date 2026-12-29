@@ -1,6 +1,6 @@
 # Kaggle 무료 GPU(주 ≈30시간)로 그림을 한꺼번에 그린다(기획 G4). 같은 모델 계열(FLUX.2 klein 4B)·같은 프롬프트(style.mjs),
 # 검사는 같은 GPU 의 열린 비전 모델(Qwen2.5-VL, 엄격 2단계) → 자동 검사(imgcheck.mjs) 통과분만 올린다. 매일 03:23 KST(18:23Z) 250장(10-30 사용자 결정) — 앱이 응답 못 하면(D1 한도 등) 그날은 건너뜀.
-# 비밀값: KAGGLE_API_KEY(옛 키 또는 KGAT_… 토큰) · APP_URL · API_TOKEN / 변수: KAGGLE_USERNAME
+# 비밀값: KAGGLE_API_KEY(옛 키 또는 KGAT_… 토큰) · API_TOKEN / 변수: APP_URL · KAGGLE_USERNAME
 #   mode = auto(매일 03:23 예약: 안 거둔 결과 먼저 거두고 → 새 커널 보냄, 기다리지 않음)
 #        · collect(끝난 커널 결과 거두기 — 낮 예약 3번이 상태만 보고 끝났으면 거둠, 아직 돌면 그냥 끝)
 #        · push(커널만 보냄) · both(손으로: 보내고 기다렸다 거둠, 5시간 넘으면 멈추고 collect 로)
@@ -81,7 +81,7 @@ jobs:
       - name: 되돌리기(검사 탈락 처리)
         if: env.MODE == 'revert'
         env:
-          APP_URL: ${{ secrets.APP_URL }}
+          APP_URL: ${{ vars.APP_URL }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -110,7 +110,7 @@ jobs:
         id: col
         if: (env.MODE == 'auto' || env.MODE == 'collect') && steps.st.outputs.queue != '0' && (steps.st.outputs.state == 'complete' || steps.st.outputs.state == 'error')
         env:
-          APP_URL: ${{ secrets.APP_URL }}
+          APP_URL: ${{ vars.APP_URL }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_API_KEY }}
           KAGGLE_API_TOKEN: ${{ startsWith(secrets.KAGGLE_API_KEY, 'KGAT_') && secrets.KAGGLE_API_KEY || '' }}
@@ -121,7 +121,7 @@ jobs:
         # auto 는 지난 커널이 아직 돌면 새로 보내지 않는다(같은 커널 이름이라 덮어씀). 거두기가 실패해도 새 묶음은 보낸다
         if: always() && !cancelled() && (env.MODE == 'both' || env.MODE == 'push' || (env.MODE == 'auto' && steps.st.outcome == 'success' && steps.st.outputs.state != 'running'))
         env:
-          APP_URL: ${{ secrets.APP_URL }}
+          APP_URL: ${{ vars.APP_URL }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
         run: |
           # 앱이 D1 을 못 읽으면(무료 한도 초과 503 등) 그린 그림을 올릴 수 없다 — GPU 시간을 쓰지 않고 건너뜀
@@ -132,7 +132,7 @@ jobs:
         id: calib
         if: env.MODE == 'calibrate'
         env:
-          APP_URL: ${{ secrets.APP_URL }}
+          APP_URL: ${{ vars.APP_URL }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
         run: node scripts/kaggle.mjs calibrate "$IDS" kaggle/build
       - name: 커널 보내기
@@ -188,7 +188,7 @@ jobs:
       - name: 검사·올리기
         if: env.MODE != 'calibrate' && steps.out.outcome == 'success'
         env:
-          APP_URL: ${{ secrets.APP_URL }}
+          APP_URL: ${{ vars.APP_URL }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
         run: node scripts/kaggle.mjs collect kaggle/result
       - name: 탈락 그림 보관

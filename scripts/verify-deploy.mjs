@@ -1,13 +1,13 @@
 // 배포 점검(2026-10-30: Pages 를 dist 로 잘못 올려 /api/* 가 index.html 을 200 으로 돌려준 사고 뒤).
 // 주소마다 「상태 200 + 내용 종류」를 본다 — 상태만 보면 HTML 이 API 자리에 와도 지나간다. 읽기 요청만.
-// 쓰기: node scripts/verify-deploy.mjs              기본 두 주소(worty.pages.dev · workers.dev) 전부
+// 쓰기: node scripts/verify-deploy.mjs              앱 주소(worty.pages.dev)
 //       node scripts/verify-deploy.mjs --app        APP_URL 하나만(Actions 용). 고장이면 디스코드 알림 한 번 + exit 1
 //       node scripts/verify-deploy.mjs <주소> …      주소 지정
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { notify } from './admin.mjs'; // .env 를 읽는다(APP_URL · API_TOKEN)
 
-export const BASES = ['https://worty.pages.dev', 'https://worty.e-hcg.workers.dev']; // v14 D2: 앱 서버 이름 worty. 옛 wortling 주소는 넘김 전용(scripts/legacy-redirect)
+export const BASES = ['https://worty.pages.dev']; // 서버 주소(workers.dev)는 2026-12-29 에 닫음(wrangler.jsonc workers_dev)
 // [경로, 내용 종류에 들어 있어야 할 글]
 export const CHECKS = [
   ['/', 'text/html'],
@@ -21,7 +21,7 @@ export const CHECKS = [
 // 매일 작업 첫 점검(--app)은 그림 경로를 빼고 본다 — 그림 하나가 바뀌어도 하루 작업이 통째로 멈추지 않게
 export const APP_CHECKS = CHECKS.filter(([p]) => !p.startsWith('/img/'));
 
-// 열쇠는 앱 주소(기본 두 곳 + APP_URL)에만 보낸다
+// 열쇠는 앱 주소(기본 + APP_URL)에만 보낸다
 const tokenHosts = () => new Set([...BASES, process.env.APP_URL || ''].filter(Boolean).map((u) => new URL(u).host));
 
 /** 주소 하나 점검 → [{path, want, status, type, ok}] */
