@@ -71,14 +71,18 @@ test('맥: 알림은 홈 폴더의 AI_CLI 알리미로 보낸다', { skip }, () 
     const out = execFileSync(process.execPath, ['--input-type=module', '-e', hook], { env: { ...process.env, HOME: home, DISCORD_WEBHOOK_URL: 'http://hook.invalid' }, encoding: 'utf8' });
     assert.match(out, /fetch http:\/\/hook\.invalid/);
     assert.ok(!existsSync(sent));
-    // 백업(daily) · 새 단어(words/update)는 불러오기만 해도 일이 돌아가서 같은 코드인지만 본다
-    const part = (file, re) => readFileSync(join(ROOT, 'scripts', file), 'utf8').match(re)[0];
-    const send = /async function sendNotify[\s\S]+?\n}/;
-    const line = /const notifier = .+/;
-    assert.equal(part('daily.mjs', send), part('admin.mjs', send));
-    assert.equal(part('words/update.mjs', line), part('admin.mjs', line));
   } finally {
     rmSync(home, { recursive: true, force: true });
+  }
+});
+
+// 백업(daily), 새 단어(words/update)는 불러오기만 해도 일이 돌아가서 글로만 본다. 윈도에서도 돈다
+test('매일 작업과 새 단어는 admin.mjs 의 알림을 쓴다(따로 만들지 않음)', () => {
+  for (const [file, from] of [['daily.mjs', './admin.mjs'], ['words/update.mjs', '../admin.mjs']]) {
+    const text = readFileSync(join(ROOT, 'scripts', file), 'utf8');
+    const names = text.match(new RegExp(`import \\{([^}]+)\\} from '${from.replaceAll('.', '\\.')}'`));
+    assert.ok(names && /\bnotify\b/.test(names[1]), `${file} 가 ${from} 의 notify 를 불러오지 않음`);
+    assert.ok(!text.includes('discord-notify.js'), `${file} 에 따로 만든 알림이 있음`);
   }
 });
 
