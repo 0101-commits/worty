@@ -207,7 +207,7 @@ async function main() {
       const r = await fetch(hook, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+        body: JSON.stringify({ username: 'Worty 운영', content, allowed_mentions: { parse: [] } }),
       }).catch((e) => ({ ok: false, status: String(e).slice(0, 60) }));
       console.log(`디스코드 요약 ${r.ok ? '보냄' : '실패'} ${r.status} · 문제 ${bad ? '있음' : '없음'}`);
       if (!r.ok) process.exitCode = 1;

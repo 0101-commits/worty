@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: 24
           check-latest: true
-      - name: 앱 주소 점검
+      - name: verify-deploy.mjs (앱 주소 점검)
         run: node scripts/verify-deploy.mjs --app
       - name: en-fill.mjs
         run: node scripts/words/en-fill.mjs --max="${MAX:-300}" $DRY

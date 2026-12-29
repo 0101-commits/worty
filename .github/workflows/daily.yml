@@ -16,6 +16,7 @@ on:
 concurrency: daily
 
 permissions:
+  actions: read # 같은 단계가 며칠째 실패했는지 세기(scripts/streak.mjs)
   contents: write # .data/restyle.json · images-done.json · draw-day.json · ledger.json(뉴런·검사 AI 사용량 장부) 을 되올린다
 
 jobs:
@@ -36,12 +37,20 @@ jobs:
           node-version: 24
           check-latest: true
           cache: npm
+      # 며칠째 이어진 실패인지 세어 아래 단계에 넘긴다 — 이 작업의 토큰은 저장소에 쓸 수 있어 여기와 되올리는 단계만 받는다
+      - name: 실패 날수 세기
+        id: streak
+        continue-on-error: true
+        run: node scripts/streak.mjs verify-deploy.mjs daily.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       # 앱 주소부터 점검(2026-10-30: 배포가 잘못돼 /api/* 가 404 인 채 아래 단계가 줄줄이 실패 → 헷갈리는 디스코드 오류 3건).
       # 고장이면 「앱 주소 고장」 알림 한 번만 보내고 이 작업은 여기서 멈춘다(아래 always() 단계도 health 가 성공일 때만)
-      - name: 앱 주소 점검
+      - name: verify-deploy.mjs (앱 주소 점검)
         id: health
         run: node scripts/verify-deploy.mjs --app
         env:
+          FAIL_STREAK: ${{ steps.streak.outputs.days }}
           APP_URL: ${{ vars.APP_URL }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
@@ -49,6 +58,7 @@ jobs:
       - name: daily.mjs
         run: node scripts/daily.mjs --no-backup ${{ inputs.recheck && '--recheck' || '' }}
         env:
+          FAIL_STREAK: ${{ steps.streak.outputs.days }}
           APP_URL: ${{ vars.APP_URL }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
