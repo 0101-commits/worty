@@ -41,8 +41,9 @@ export async function failLines(s, { env = process.env, get = github(env), now =
   const lines = s?.n > 1 ? [`${md(s.since)}부터 이어서 실패함. 다음 알림은 ${s.n < 3 ? 3 : s.n + 7}일째`] : [];
   lines.push(`할 일: 실행 기록에서 원인 보기 <${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}>`);
   if (s?.n >= 3) {
-    const open = await get('pulls?state=open&per_page=5').catch(() => []);
-    for (const p of open) lines.push(`열린 병합 요청 ${p.number}번(${Math.floor((Date.parse(now) - Date.parse(p.created_at)) / 86_400_000)}일째): ${p.title}`);
+    // 공개 저장소라 누구나 요청을 열 수 있다 — 이 저장소 가지에서 연 것만 싣는다(남이 쓴 제목이 디스코드로 나가지 않게)
+    const open = (await get('pulls?state=open&per_page=30').catch(() => [])).filter((p) => p.head?.repo?.full_name === env.GITHUB_REPOSITORY);
+    for (const p of open.slice(0, 5)) lines.push(`열린 병합 요청 ${p.number}번(${Math.floor((Date.parse(now) - Date.parse(p.created_at)) / 86_400_000)}일째): ${p.title.slice(0, 80)}`);
   }
   return lines;
 }

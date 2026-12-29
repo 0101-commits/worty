@@ -30,7 +30,9 @@ test('단계 이름을 못 찾거나 Actions 밖이면 null(늘 알린다)', asy
   assert.equal(await failStreak({ env: {}, script: 'scripts/words/hits.mjs' }), null);
 });
 test('할 일과 묵은 병합 요청을 적는다', async () => {
-  const get = async () => [{ number: 4, title: '예문 낱말 저장 고침', created_at: '2026-12-04T20:00:00Z' }];
+  const pr = (number, title, full_name) => ({ number, title, created_at: '2026-12-04T20:00:00Z', head: { repo: full_name && { full_name } } });
+  // 공개 저장소라 남이 연 요청(다른 저장소에서 온 것 · 지워진 저장소)은 제목도 싣지 않는다
+  const get = async () => [pr(9, '[여기](https://evil.example)', 'someone/worty'), pr(8, '지워진 저장소', null), pr(4, '예문 낱말 저장 고침', 'o/worty')];
   assert.deepEqual(await failLines({ n: 3, since: '2026-12-09' }, { env, get, now }), ['12-09부터 이어서 실패함. 다음 알림은 10일째',
     '할 일: 실행 기록에서 원인 보기 <https://github.com/o/worty/actions/runs/99>', '열린 병합 요청 4번(6일째): 예문 낱말 저장 고침']);
   assert.equal((await failLines({ n: 1, since: '2026-12-11' }, { env, get, now })).length, 1);
