@@ -29,7 +29,7 @@ jobs:
       API_TOKEN: ${{ secrets.API_TOKEN }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
       LIMIT: ${{ inputs.limit }}
       NO_AI: ${{ inputs.no_ai && '--no-ai' || '' }}
     steps:

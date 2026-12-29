@@ -17,7 +17,9 @@ on:
 concurrency: words
 
 permissions:
+  actions: read # 같은 단계가 며칠째 실패했는지 세기(scripts/streak.mjs)
   contents: read
+  pull-requests: read # 묵은 병합 요청을 알림에 적기
 
 jobs:
   en-fill:
@@ -27,7 +29,8 @@ jobs:
       APP_URL: ${{ secrets.APP_URL }}
       API_TOKEN: ${{ secrets.API_TOKEN }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      GITHUB_TOKEN: ${{ github.token }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
       MAX: ${{ inputs.max }}
       DRY: ${{ inputs.dry && '--dry' || '' }}
     steps:
