@@ -3,17 +3,19 @@
 // 쓰기: node scripts/verify-deploy.mjs              앱 주소(worty.pages.dev)
 //       node scripts/verify-deploy.mjs --app        APP_URL 하나만(Actions 용). 고장이면 디스코드 알림 한 번 + exit 1
 //       node scripts/verify-deploy.mjs <주소> …      주소 지정
+//       … --wait                                   퍼지는 시간을 두고 10초마다 5번까지(배포 직후용)
+// 열쇠(API_TOKEN)가 없으면 로그인이 필요한 경로는 「거절(401) + JSON」을 정상으로 본다 — 자동 배포는 열쇠 없이 점검한다.
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { notify } from './admin.mjs'; // .env 를 읽는다(APP_URL · API_TOKEN)
 
 export const BASES = ['https://worty.pages.dev']; // 서버 주소(workers.dev)는 2026-12-29 에 닫음(wrangler.jsonc workers_dev)
-// [경로, 내용 종류에 들어 있어야 할 글]
+// [경로, 내용 종류에 들어 있어야 할 글, 열쇠가 필요한지]
 export const CHECKS = [
   ['/', 'text/html'],
   ['/api/health', 'application/json'],
-  ['/api/today', 'application/json'],
-  ['/api/admin/keys', 'application/json'],
+  ['/api/today', 'application/json', true],
+  ['/api/admin/keys', 'application/json', true],
   ['/img/w0075.webp', 'image/webp'], // w0001(los)은 10-30 레벨 정리로 지움
   ['/sw.js', 'javascript'],
 ];
@@ -28,7 +30,7 @@ const tokenHosts = () => new Set([...BASES, process.env.APP_URL || ''].filter(Bo
 export async function verifyBase(base, token = process.env.API_TOKEN || '', checks = CHECKS) {
   const rows = [];
   const auth = token && tokenHosts().has(new URL(base).host) ? { authorization: `Bearer ${token}` } : {};
-  for (const [p, want] of checks) {
+  for (const [p, want, locked] of checks) {
     let status = 0;
     let type = '';
     try {
@@ -41,7 +43,7 @@ export async function verifyBase(base, token = process.env.API_TOKEN || '', chec
     } catch (e) {
       type = `연결 실패(${e.cause?.code || e.message})`;
     }
-    rows.push({ path: p, want, status, type, ok: status === 200 && type.includes(want) });
+    rows.push({ path: p, want, status, type, ok: status === (locked && !auth.authorization ? 401 : 200) && type.includes(want) });
   }
   return rows;
 }
@@ -72,13 +74,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error('APP_URL 이 없다(.env 또는 Actions 비밀값)');
     process.exit(1);
   }
-  if (!process.env.API_TOKEN) console.error('API_TOKEN 이 없어 /api/today · /api/admin/keys 는 실패한다(.env 또는 Actions 비밀값)');
   // --app 은 잠깐의 연결 끊김·깨어나는 지연으로 오보를 내지 않게 20초 간격 3번까지
   let { ok, bad } = await verify(bases, undefined, app ? APP_CHECKS : CHECKS);
   for (let i = 1; app && !ok && i < 3; i++) {
     console.error(`\n점검 실패 — 20초 뒤 다시(${i + 1}/3)`);
     await new Promise((r) => setTimeout(r, 20_000));
     ({ ok, bad } = await verify(bases, undefined, APP_CHECKS));
+  }
+  for (let i = 1; args.includes('--wait') && !ok && i < 5; i++) {
+    await new Promise((r) => setTimeout(r, 10_000));
+    ({ ok, bad } = await verify(bases));
   }
   if (!ok) {
     console.error(`\n배포 점검 실패 ${bad.length}건`);

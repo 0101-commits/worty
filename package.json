@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "worker:dev": "wrangler dev",
     "deploy": "node scripts/deploy.mjs",
+    "ci:build": "npm run typecheck:worker && npm test && npm run build",
+    "ci:deploy": "wrangler deploy && node scripts/verify-deploy.mjs --wait",
     "verify": "node scripts/verify-deploy.mjs",
     "db:migrate:local": "wrangler d1 migrations apply worty --local",
     "db:migrate:remote": "wrangler d1 migrations apply worty --remote",
