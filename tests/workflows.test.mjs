@@ -38,10 +38,11 @@ test('저장소에 쓰는 작업은 checkout 이 자격을 남기지 않고, 되
 test('kaggle: 부르는 명령마다 필요한 열쇠가 그 단계에 있다', () => {
   const steps = stepsOf(flows.find(([f]) => f === 'kaggle-draw.yml')[1]);
   const run = steps.filter((s) => /\brun:/.test(s));
+  const from = { APP_URL: 'vars' }; // 앱 주소는 비밀이 아니라 일반 설정(2026-12-29)
   const need = (re, ...keys) => {
     const hit = run.filter((s) => re.test(s));
     assert.ok(hit.length, String(re));
-    for (const s of hit) for (const k of keys) assert.match(s, new RegExp(`^ {10}${k}: \\$\\{\\{ .*secrets\\.`, 'm'), `${k} ← ${s.slice(0, 120)}`);
+    for (const s of hit) for (const k of keys) assert.match(s, new RegExp(`^ {10}${k}: \\$\\{\\{ .*${from[k] ?? 'secrets'}\\.`, 'm'), `${k} ← ${s.slice(0, 120)}`);
   };
   need(/kaggle kernels |kaggle-collect\.sh/, 'KAGGLE_KEY', 'KAGGLE_API_TOKEN');
   need(/kaggle\.mjs (pick|collect|calibrate|revert)|kaggle-collect\.sh/, 'APP_URL', 'API_TOKEN');

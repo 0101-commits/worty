@@ -1,5 +1,5 @@
 # 영어 빈 칸(뜻, 예문, 예문 번역)과 레벨 채우기를 손으로 한 번 더 돌릴 때(12-07). 매일 몫은 words.yml 안의 같은 단계가 한다.
-# 비밀값: APP_URL · API_TOKEN · GEMINI_API_KEY · DISCORD_WEBHOOK_URL (words.yml 과 같음). 아무것도 커밋하지 않는다.
+# 변수: APP_URL / 비밀값: API_TOKEN · GEMINI_API_KEY · DISCORD_WEBHOOK_URL (words.yml 과 같음). 아무것도 커밋하지 않는다.
 name: en-fill
 
 on:
@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      APP_URL: ${{ secrets.APP_URL }}
+      APP_URL: ${{ vars.APP_URL }}
       API_TOKEN: ${{ secrets.API_TOKEN }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GITHUB_TOKEN: ${{ github.token }}

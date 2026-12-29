@@ -4,7 +4,8 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
-  // 판마다 따로 생기는 주소는 쓰지 않으므로 끈다(줄을 지우면 앞 설정이 남는다).
+  // 앱은 worty.pages.dev 로만 연다(Pages 가 서비스 바인딩으로 넘김). 서버 주소(workers.dev)와 판마다 따로 생기는 주소는 쓰지 않으므로 끈다(줄을 지우면 앞 설정이 남는다).
+  "workers_dev": false,
   "preview_urls": false,
   "assets": {
     "directory": "./dist",
