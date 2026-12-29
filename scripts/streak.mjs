@@ -21,7 +21,7 @@ export async function failStreak({ env = process.env, script = process.argv[1], 
   const days = new Map(); // 날짜 → 그날 실행 번호들. 목록이 늦은 것부터라 날짜도 늦은 날부터다
   for (const r of (await get(`actions/workflows/${file}/runs?status=completed&per_page=60`)).workflow_runs || []) {
     const d = kst(r.run_started_at);
-    if (d !== today) days.set(d, [...(days.get(d) || []), r.id]);
+    if (d < today) days.set(d, [...(days.get(d) || []), r.id]);
   }
   const out = { n: 1, since: today };
   for (const [d, ids] of days) {
