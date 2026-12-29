@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { failLines, failStreak, tellOn } from '../scripts/streak.mjs';
+import { failLines, failStreak, streakTable, tellOn } from '../scripts/streak.mjs';
 
 const env = { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: 'o/worty', GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: '99', GITHUB_WORKFLOW_REF: 'o/worty/.github/workflows/words.yml@refs/heads/main' };
 const now = '2026-12-10T20:20:00Z'; // 12-11 05:20 KST
@@ -13,7 +13,21 @@ const fake = (days, other = 'success') => async (p) => {
 const streak = (days, script = 'scripts/words/hits.mjs', other) => failStreak({ env, script, get: fake(days, other), now });
 
 test('알리는 날은 1, 3, 10, 17일째', () => {
-  assert.deepEqual(Array.from({ length: 20 }, (_, i) => i + 1).filter(tellOn), [1, 3, 10, 17]);
+  assert.deepEqual(Array.from({ length: 20 }, (_, i) => i + 1).filter((n) => tellOn({ n })), [1, 3, 10, 17]);
+});
+test('읽은 실행이 모두 실패면 며칠째인지 모른다: 월요일마다 알린다(60일 뒤로 조용해지지 않게)', async () => {
+  const s = await streak(Array.from({ length: 60 }, () => ['failure']));
+  assert.deepEqual(s, { n: 61, since: '2026-10-12', over: true });
+  const week = Array.from({ length: 7 }, (_, i) => new Date(Date.parse('2026-12-10T20:20:00Z') + i * 86_400_000));
+  assert.deepEqual(week.filter((d) => tellOn(s, d)).map((d) => d.toISOString().slice(0, 10)), ['2026-12-13']); // 12-14(월) 05:20 KST
+  assert.match((await failLines(s, { env, get: async () => [], now }))[0], /^10-12 이전부터 이어서 실패함\. 다음 알림은 다음 월요일$/);
+  assert.equal((await streak(Array.from({ length: 59 }, () => ['failure']))).over, undefined); // 목록이 다 안 찼으면 센 값이 맞다
+});
+test('세는 단계가 넘긴 표를 받으면 열쇠 없이도 며칠째인지 안다(daily.yml)', async () => {
+  const table = await streakTable(['scripts/words/hits.mjs', 'daily.mjs'], { env, get: fake([['failure'], ['success']]), now });
+  assert.deepEqual(JSON.parse(table), { 'hits.mjs': { n: 2, since: '2026-12-10' }, 'daily.mjs': null });
+  assert.deepEqual(await failStreak({ env: { FAIL_STREAK: table }, script: 'scripts/words/hits.mjs' }), { n: 2, since: '2026-12-10' });
+  assert.equal(await failStreak({ env: { FAIL_STREAK: table }, script: 'scripts/daily.mjs' }), null);
 });
 test('어제 됐으면 1일째, 이틀 이어 실패했으면 3일째', async () => {
   assert.deepEqual(await streak([['success'], ['failure']]), { n: 1, since: '2026-12-11' });
@@ -21,6 +35,18 @@ test('어제 됐으면 1일째, 이틀 이어 실패했으면 3일째', async ()
 });
 test('같은 날 한 번이라도 됐으면 그날에서 끊긴다', async () => {
   assert.equal((await streak([['failure', 'success'], ['failure']])).n, 1);
+});
+test('오늘 앞 실행이 됐으면 1일째(며칠째 실패가 풀린 날 다시 실패해도 묻히지 않는다)', async () => {
+  const get = async (p) => {
+    const at = { a: '2026-12-10T18:00:00Z', b: '2026-12-09T20:17:00Z', c: '2026-12-08T20:17:00Z' }; // 12-11 03:00, 12-10, 12-09 KST
+    if (p.startsWith('actions/workflows/')) return { workflow_runs: Object.entries(at).map(([id, t]) => ({ id, run_started_at: t })) };
+    return { jobs: [{ steps: [{ name: 'hits.mjs', conclusion: p.includes('/a/') ? today : 'failure' }] }] };
+  };
+  let today = 'success';
+  const count = async () => (await failStreak({ env, script: 'scripts/words/hits.mjs', get, now })).n;
+  assert.equal(await count(), 1);
+  today = 'failure'; // 오늘 앞 실행도 실패면 날수는 그대로 센다
+  assert.equal(await count(), 3);
 });
 test('다른 단계가 며칠째 실패해도 이 단계의 첫 실패는 1일째', async () => {
   assert.equal((await streak([['success'], ['success']], 'scripts/words/hits.mjs', 'failure')).n, 1);

@@ -32,7 +32,24 @@ test('저장소에 쓰는 작업은 checkout 이 자격을 남기지 않고, 되
     const push = steps.filter((s) => /git push|kaggle-commit\.sh|kaggle-collect\.sh/.test(s));
     assert.ok(push.length, f);
     for (const s of steps) assert.equal(/GH_TOKEN: \$\{\{ github\.token \}\}/.test(s), push.includes(s), `${f}\n${s.slice(0, 200)}`);
+    // 실패 날수를 세는 단계만 읽을 몫으로 토큰을 더 받는다
+    for (const s of steps.filter((s) => /GITHUB_TOKEN: /.test(s))) assert.match(s, /run: node scripts\/streak\.mjs /, f);
   }
+});
+
+test('오류를 알리는 단계는 며칠째 실패인지 셀 수 있다: 이름이 스크립트 이름으로 시작하고, 세는 토큰이나 센 표를 받는다', () => {
+  let seen = 0;
+  for (const [f, yml] of flows) {
+    const reads = /^ {6}GITHUB_TOKEN: \$\{\{ github\.token \}\}/m.test(yml) && /^ {2}actions: read/m.test(yml);
+    for (const s of stepsOf(yml)) {
+      const js = [...s.matchAll(/node (scripts\/[\w/-]+\.mjs)/g)].map((m) => m[1]).find((p) => /notify\('error'/.test(read(p)));
+      if (!js) continue;
+      seen++;
+      assert.ok(s.includes(`name: ${js.split('/').pop()}`), `${f}: 단계 이름이 ${js} 로 시작하지 않는다`);
+      assert.ok(reads || /FAIL_STREAK: \$\{\{ steps\.streak\.outputs\.days \}\}/.test(s), `${f}: ${js} 가 며칠째인지 모른다`);
+    }
+  }
+  assert.ok(seen >= 8, String(seen));
 });
 
 test('kaggle: 부르는 명령마다 필요한 열쇠가 그 단계에 있다', () => {
@@ -78,9 +95,11 @@ test('git-auth.sh: GH_TOKEN 이 있을 때만 그 단계의 git 에 자격을 �
 test('디스코드로 보내는 스크립트는 모두 멘션을 막는다', async () => {
   for (const f of ['admin', 'summary']) {   // daily · update 는 admin.mjs 의 notify 를 쓴다
     const posts = read(`scripts/${f}.mjs`).match(/JSON\.stringify\(\{ (?:username: '[^']*', )?content.*/g) ?? [];
+    for (const p of posts) assert.match(p, /username: 'Worty 운영', content/, f);
     assert.ok(posts.length, f);
     for (const p of posts) assert.match(p, /allowed_mentions: \{ parse: \[\] \}/, f);
   }
+  assert.match(read('.github/workflows/kaggle-draw.yml'), /JSON\.stringify\(\{username: 'Worty 운영', content: /);
   const real = globalThis.fetch;
   const before = process.env.DISCORD_WEBHOOK_URL;
   let body;

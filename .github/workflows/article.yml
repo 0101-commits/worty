@@ -19,7 +19,9 @@ on:
 concurrency: article
 
 permissions:
+  actions: read # 같은 단계가 며칠째 실패했는지 세기(scripts/streak.mjs)
   contents: read
+  pull-requests: read # 묵은 병합 요청을 알림에 적기
 
 jobs:
   article:
@@ -31,6 +33,7 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -39,7 +42,7 @@ jobs:
         with:
           node-version: 24
           check-latest: true
-      - name: 앱 주소 점검
+      - name: verify-deploy.mjs (앱 주소 점검)
         run: node scripts/verify-deploy.mjs --app
       - name: run.mjs
         env:

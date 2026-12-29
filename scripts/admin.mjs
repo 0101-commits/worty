@@ -44,17 +44,17 @@ export async function api(p, { method = 'GET', body } = {}, retries = 2) {
 
 /**
  * 디스코드 알림. 웹훅 주소가 있으면 그쪽(이름 「Worty 운영」), 없으면 이 PC 의 AI_CLI 알리미. 보냈으면 true.
- * 오류는 같은 단계가 이어서 실패하면 1 · 3 · 10 · 17일째에만 보내고 며칠째인지와 할 일을 적는다(streak.mjs). 못 세면 늘 보낸다.
+ * 오류는 같은 단계가 이어서 실패하면 1 · 3 · 10 · 17일째에만(두 달 넘으면 월요일마다) 보내고 며칠째인지와 할 일을 적는다(streak.mjs). 못 세면 늘 보낸다.
  */
 export async function notify(type, title, desc) {
   const s = type === 'error' ? await failStreak().catch(() => null) : null;
-  if (s && !tellOn(s.n)) {
+  if (s && !tellOn(s)) {
     console.log(`디스코드 알림 건너뜀(${s.n}일째 이어진 실패): ${title}`);
     return true;
   }
   const more = type === 'error' ? await failLines(s).catch(() => []) : [];
   // v13 G2: 보낸 결과를 실행 기록에 한 줄(주소·본문은 안 찍음) — 「조용함」이 정상인지 알림 빠짐인지 가리려고
-  const ok = await sendNotify(type, s?.n > 1 ? `${title}, ${s.n}일째` : title, [String(desc).slice(0, 1200), ...more].join('\n')).catch(() => false);
+  const ok = await sendNotify(type, s?.n > 1 ? `${title}, ${s.over ? `${s.n - 1}일 넘음` : `${s.n}일째`}` : title, [String(desc).slice(0, 1200), ...more].join('\n')).catch(() => false);
   console.log(`디스코드 알림 ${ok ? '보냄' : '실패'}: ${title}`);
   return ok;
 }

@@ -44,7 +44,7 @@ jobs:
           check-latest: true
       # 앱 주소부터 점검(2026-10-30: 배포가 잘못돼 /api/* 가 404 인 채 아래 단계가 줄줄이 실패 → 헷갈리는 디스코드 오류 3건).
       # 고장이면 「앱 주소 고장」 알림 한 번만 보내고 이 작업은 여기서 멈춘다(아래 always() 단계도 health 가 성공일 때만)
-      - name: 앱 주소 점검
+      - name: verify-deploy.mjs (앱 주소 점검)
         id: health
         run: node scripts/verify-deploy.mjs --app
       - id: month
