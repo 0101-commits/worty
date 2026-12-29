@@ -1,5 +1,5 @@
 # 매일 작업(글 채우기 · 그림 · 뜻 검사)을 깃허브 서버에서 — PC 가 꺼져 있어도 돈다.
-# DB 백업은 공개 저장소라 여기서 하지 않는다(PC 작업 「Wortling Backup」, scripts/register-task.ps1).
+# DB 백업은 여기서 하지 않는다 — 앱 서버가 매일 비공개 R2 로 한다(worker/backup.ts).
 # 비밀값: APP_URL · API_TOKEN(.env 와 같음) · GEMINI_API_KEY(aistudio.google.com/apikey, 무료 몫) · DISCORD_WEBHOOK_URL
 name: daily
 

@@ -106,7 +106,7 @@ export function createPgDb(conn: PgConn, owner: object = PG_OWNER): D1Database {
 const PG_OWNER = {};
 
 /** Hyperdrive 연결 문자열로 postgres.js 를 연다. 요청마다 새로 만들고 끝나면 닫는다(Cloudflare 안내). 연결은 첫 질의 때 맺는다 */
-async function hyperdriveConn(env: Env): Promise<{ conn: PgConn; close: () => Promise<void> }> {
+async function hyperdriveConn(env: Env): Promise<{ conn: PgConn; snapshot: PgConn['begin']; close: () => Promise<void> }> {
   const { default: postgres } = await import('postgres');
   const sql = postgres(env.HYPERDRIVE!.connectionString, {
     max: 5,
@@ -123,6 +123,8 @@ async function hyperdriveConn(env: Env): Promise<{ conn: PgConn; close: () => Pr
       exec,
       begin: (fn) => sql.begin((tx) => fn((text, params) => tx.unsafe(text, params as never[]) as unknown as Promise<Rows>)) as Promise<never>,
     },
+    snapshot: (fn) =>
+      sql.begin('ISOLATION LEVEL REPEATABLE READ READ ONLY', (tx) => fn((text, params) => tx.unsafe(text, params as never[]) as unknown as Promise<Rows>)) as Promise<never>,
     close: () => sql.end({ timeout: 5 }),
   };
 }
@@ -156,5 +158,16 @@ export async function withDb<T>(env: Env, ctx: WaitCtx, call: (env: Env, ctx: Wa
         await close();
       })(),
     );
+  }
+}
+
+/** 한 시점의 DB 를 읽기만 하는 거래 하나(백업용, worker/backup.ts). 여러 표를 차례로 읽어도 서로 어긋나지 않는다 */
+export async function withSnapshot<T>(env: Env, call: (exec: PgConn['exec']) => Promise<T>): Promise<T> {
+  if (!env.HYPERDRIVE) throw new Error('HYPERDRIVE 바인딩이 없다 — wrangler.jsonc hyperdrive 확인');
+  const { snapshot, close } = await hyperdriveConn(env);
+  try {
+    return await snapshot(call);
+  } finally {
+    await close();
   }
 }
