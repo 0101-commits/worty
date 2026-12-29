@@ -23,16 +23,20 @@
   // 2026-10-30 계정 공용 D1 무료 읽기 한도를 worty 가 다 써 ai-cli 까지 멈춰 옮김. 위 D1 은 되돌리기 길로 남긴다(DB_BACKEND 아래)
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "15d5ba71556b4135a59fb4bc354782c3" }],
   "kv_namespaces": [{ "binding": "IMG", "id": "9a581668b2d8427395dbe4b86186f11f" }],
+  // DB 백업(worker/backup.ts) — 비공개 버킷. 공개 주소를 켜지 말 것
+  "r2_buckets": [{ "binding": "BACKUP_R2", "bucket_name": "worty-backup" }],
   // 그림 생성 = Workers AI FLUX.2 klein 4b(POST /api/admin/draw). 무료 하루 10,000 뉴런, 1024×768 한 장 ≈ 78 뉴런
   "ai": { "binding": "AI", "remote": true },
   // 알림은 cron 대신 Durable Object 알람(계정 cron 5칸이 다 참) — worker/alarm.ts
   "triggers": { "crons": [] },
-  "durable_objects": { "bindings": [{ "name": "SCHED", "class_name": "Scheduler" }, { "name": "DISPATCH", "class_name": "Dispatcher" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Scheduler"] }, { "tag": "v2", "new_sqlite_classes": ["Dispatcher"] }],
+  "durable_objects": { "bindings": [{ "name": "SCHED", "class_name": "Scheduler" }, { "name": "DISPATCH", "class_name": "Dispatcher" }, { "name": "BACKUP_CLOCK", "class_name": "BackupClock" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Scheduler"] }, { "tag": "v2", "new_sqlite_classes": ["Dispatcher"] }, { "tag": "v3", "new_sqlite_classes": ["BackupClock"] }],
   // 웹 푸시 공개 열쇠·주체. 비밀 열쇠는 `wrangler secret put VAPID_PRIVATE_KEY`(사본은 저장소 밖)
   "vars": {
     // DB 백엔드 — pg(Supabase, worker/db.ts) | d1. 되돌리기 = "d1" 로 바꾸고 npm run deploy(그 뒤 pg 에만 쌓인 기록은 안 따라온다 — docs/supabase-db.md)
     "DB_BACKEND": "pg",
+    // 매일 DB 백업(worker/backup-clock.ts) on | off
+    "BACKUP": "off",
     "APP_URL": "https://worty.pages.dev",
     "VAPID_PUBLIC_KEY": "BGL10xy7s7N9fJh5UPj_2zkncHfNNR88TiNdD3kS5wuOKXHKE6T_7KOuxRWiGmCxkWmTpPBGTy_cmUBikIWwRg4",
     "VAPID_SUBJECT": "https://worty.pages.dev"

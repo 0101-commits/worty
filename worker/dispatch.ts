@@ -212,6 +212,8 @@ export class Dispatcher extends DurableObject<Env & { GH_DISPATCH_TOKEN?: string
       }
     } finally {
       await this.arm(now, retryLater ? now + RETRY_MS : undefined);
+      // 하루 아홉 번 도는 김에 백업 시계가 멈췄는지도 본다(시험 env 에는 없을 수 있음). 여기 실패가 작업 깨우기에 번지지 않게 삼킨다
+      if (this.env.BACKUP_CLOCK) await this.env.BACKUP_CLOCK.get(this.env.BACKUP_CLOCK.idFromName('main')).ensure().catch((e: unknown) => console.error('backup ensure', String(e)));
     }
   }
 }

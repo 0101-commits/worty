@@ -118,11 +118,16 @@ export function backupDecision({ now = Date.now(), sched, disp, runs }) {
   return { send: true, why: '오늘 보낸 요약 없음' };
 }
 
-/** 백업 한 줄. 평일 12:00 에만 도므로 금요일 백업은 화요일 아침까지 나흘 가까이 묵는다 → 4일 넘으면 알림 */
-export function backupLine(at, now = Date.now()) {
-  if (!at) return '✗ DB 백업 기록이 한 번도 없음 → 백업 PC 의 저장소를 새로 받고 백업이 도는지 확인';
-  const days = (now - Date.parse(at)) / 86_400_000;
-  return days > 4 ? `✗ DB 백업이 ${Math.floor(days)}일째 없음(마지막 ${kst(at)}) → 백업 PC 확인` : `✓ DB 백업 ${kst(at)}`;
+/** DB 백업 한 줄(worker/backup-clock.ts 상태). 매일 04:30 에 도므로 26시간 넘게 묵으면 알림 */
+export function backupLine(b, now = Date.now()) {
+  if (!b || b.error) return `✗ DB 백업 상태를 못 읽음 ${b?.error ?? ''}`.trim();
+  if (!b.on) return '✗ DB 백업이 꺼져 있음(wrangler.jsonc 의 BACKUP)';
+  const why = b.fail ? ` · ${b.fail.why}` : '';
+  if (!b.last) return `✗ DB 백업 기록이 한 번도 없음${why}`;
+  const hours = (now - Date.parse(b.last.at)) / 3_600_000;
+  if (hours > 26) return `✗ DB 백업이 ${Math.floor(hours)}시간째 없음(마지막 ${kst(b.last.at)})${why}`;
+  const size = `표 ${b.last.tables}개 · ${b.last.rows.toLocaleString()}줄 · ${(b.last.bytes / 1e6).toFixed(1)}MB`;
+  return b.last.prune_error ? `✗ DB 백업 ${kst(b.last.at)} · 오래된 백업을 못 지움 ${b.last.prune_error}` : `✓ DB 백업 ${kst(b.last.at)} · ${size}`;
 }
 
 /** 공부 알림 한 줄: 알림 시계 상태 + 최근 행 */
@@ -144,6 +149,8 @@ async function main() {
   const sched = await app('/api/admin/schedule', 'POST');
   // v14 S1: 작업 깨우기 시계도 살핀다(멈췄으면 다시 맞춤). 이 작업의 cron 은 깨우기 시계가 멈춰도 하루 한 번은 도는 감시용으로 남긴다
   const disp = await app('/api/admin/dispatch', 'POST');
+  // DB 백업 시계도 멈췄으면 다시 맞춘다
+  const backup = await app('/api/admin/backup', 'POST');
   let runs = await githubRuns();
   // 예비(cron) 런: 위 감시까지만 늘 하고, 요약은 그날 보낸 기록이 없을 때만(결정 10)
   if (process.env.GITHUB_EVENT_NAME === 'schedule') {
@@ -177,7 +184,7 @@ async function main() {
   }
   lines.push('', '**작업(24시간)**', ...(runs ? jobLines(runs) : ['? 깃허브 기록을 못 읽음']));
   lines.push('', '**공부 알림**', ...alarmLines(sched, sum.notifications));
-  if (!sum.error) lines.push('', backupLine(sum.backup_at));
+  lines.push('', backupLine(backup));
   const bad = lines.some((l) => l.startsWith('✗'));
   const title = `${bad ? '⚠️ ' : ''}Worty 아침 요약 ${sum.day ?? ''}`;
   const content = `**${title}**\n${lines.join('\n')}`.slice(0, 1900);
