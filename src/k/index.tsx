@@ -1,8 +1,9 @@
 // Worty × KRDS 부품(v11). montage 를 걷어내며 화면 코드가 쓰던 이름·속성은 그대로 받는다(옛 화면도 KRDS 로 보이게).
 // 새 화면은 아래쪽 「새 부품」(Card · StepIndicator · ProgressBar · BottomSheet · OxBar)을 쓴다.
-import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type InputHTMLAttributes, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { IconClose, IconSearch } from './icons.tsx'
+import { SLOP, TAP_SLOP, closes, speedOf, takes } from './sheetDrag.ts'
 import './tokens.css'
 import './k.css'
 
@@ -239,7 +240,7 @@ export function StepIndicator({ steps, current }: { steps: string[]; current: nu
   )
 }
 
-/** 바텀시트(KRDS 모바일). 열려 있으면 바깥 누르기·Esc 로 닫힘.
+/** 바텀시트(KRDS 모바일). 열려 있으면 바깥 누르기·Esc·닫기 버튼으로 닫히고, 손잡이와 머리 줄(본문은 맨 위에서만)을 아래로 끌어도 닫힌다.
  *  body 로 바로 그린다(12-07): 위 막대(.top, sticky z 20) 안에서 열면 시트가 그 쌓임 안에 갇혀 세션 아래 고정 막대(z 25)가 시트 아래쪽을 덮었다 */
 export function BottomSheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -250,17 +251,121 @@ export function BottomSheet({ open, onClose, title, children }: { open: boolean;
     ref.current?.focus()
     return () => document.removeEventListener('keydown', k)
   }, [open, onClose])
+  const drag = useSheetDrag(ref, open, onClose)
   if (!open) return null
   return createPortal(
     <div className="k-sheet-wrap" onClick={onClose}>
-      <div className="k-sheet" role="dialog" aria-modal="true" tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()}>
-        <span className="k-sheet-grip" aria-hidden="true" />
-        {title ? <div className="k-sheet-title">{title}</div> : null}
-        {children}
+      <div
+        className="k-sheet"
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        ref={ref}
+        style={drag.style}
+        onPointerDown={drag.onPointerDown}
+        onClickCapture={drag.onClickCapture}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="k-sheet-head">
+          <span className="k-sheet-grip" aria-hidden="true" />
+          <div className="k-sheet-bar">
+            <div className="k-sheet-title">{title}</div>
+            <IconButton className="k-sheet-close" aria-label="닫기" onClick={onClose}>
+              <IconClose size={20} aria-hidden />
+            </IconButton>
+          </div>
+        </div>
+        <div className="k-sheet-body">{children}</div>
       </div>
     </div>,
     document.body,
   )
+}
+
+/** 손가락 하나가 시트에 닿아 있는 동안의 기록 */
+type Press = { id: number; x: number; y: number; body: HTMLElement | null; slop: number; taken: boolean; trail: { y: number; t: number }[] }
+
+/** 시트를 아래로 끌어 닫기. 끄는 동안 따라 내려오고, 놓으면 closes() 로 닫거나 제자리 */
+function useSheetDrag(ref: RefObject<HTMLDivElement | null>, open: boolean, onClose: () => void) {
+  const [move, setMove] = useState<{ y: number; held: boolean } | null>(null)
+  const press = useRef<Press | null>(null)
+  /** 끌던 손을 뗀 때. 곧바로 따라오는 click 은 끌기의 끝이지 누르기가 아니다 */
+  const dropped = useRef(-Infinity)
+  const closing = useRef(0)
+  // 부모가 매번 새 onClose 를 넘겨도 듣는 함수는 갈아 끼우지 않는다(끌던 중에 놓치지 않게)
+  const close = useRef(onClose)
+  close.current = onClose
+
+  useEffect(() => {
+    const el = ref.current
+    if (!open || !el) return
+
+    const takeAt = (x: number, y: number) => {
+      const p = press.current
+      if (!p || p.taken) return Boolean(p)
+      const t = takes(x - p.x, y - p.y, p.slop, !p.body || p.body.scrollTop < 1)
+      if (t === 'leave') press.current = null
+      if (t !== 'drag') return false
+      p.taken = true
+      p.y = y // 여기서부터 따라간다. 망설인 거리만큼 시트가 튀지 않게
+      return true
+    }
+    const onMove = (e: PointerEvent) => {
+      const p = press.current
+      if (!p || e.pointerId !== p.id || !takeAt(e.clientX, e.clientY)) return
+      p.trail = [...p.trail.filter((s) => e.timeStamp - s.t < 100), { y: e.clientY, t: e.timeStamp }]
+      setMove({ y: Math.max(0, e.clientY - p.y), held: true })
+    }
+    const onEnd = (e: PointerEvent) => {
+      const p = press.current
+      if (!p || e.pointerId !== p.id) return
+      press.current = null
+      if (!p.taken) return
+      dropped.current = e.timeStamp
+      const offset = Math.max(0, e.clientY - p.y)
+      if (e.type !== 'pointerup' || !closes(offset, speedOf(p.trail, e.clientY, e.timeStamp), el.offsetHeight)) return setMove({ y: 0, held: false })
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return close.current()
+      setMove({ y: el.offsetHeight, held: false })
+      closing.current = window.setTimeout(() => close.current(), 200) // transitionend 는 이미 끝까지 내린 때 안 온다
+    }
+    // 시트가 가져갈 손짓에서는 브라우저가 스크롤하지 못하게 한다. 첫 움직임에서 막아야 듣는다(passive:false)
+    const hold = (e: TouchEvent) => {
+      const t = e.touches[0]
+      if (t && takeAt(t.clientX, t.clientY) && e.cancelable) e.preventDefault()
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onEnd)
+    window.addEventListener('pointercancel', onEnd)
+    el.addEventListener('touchmove', hold, { passive: false })
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onEnd)
+      window.removeEventListener('pointercancel', onEnd)
+      el.removeEventListener('touchmove', hold)
+      window.clearTimeout(closing.current)
+      press.current = null
+      setMove(null)
+    }
+  }, [ref, open])
+
+  return {
+    style: move ? { transform: move.y ? `translateY(${move.y}px)` : undefined, transition: move.held ? 'none' : 'transform .2s ease-out' } : undefined,
+    onPointerDown: (e: ReactPointerEvent) => {
+      dropped.current = -Infinity
+      const t = e.target as HTMLElement
+      if (!e.isPrimary || e.button !== 0 || t.closest('textarea, input')) return
+      const body = t.closest<HTMLElement>('.k-sheet-body')
+      // 마우스로 본문을 끄는 것은 글자 고르기다
+      if (body && e.pointerType === 'mouse') return
+      press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, body, slop: t.closest('button, a, label') ? TAP_SLOP : SLOP, taken: false, trail: [] }
+    },
+    onClickCapture: (e: ReactMouseEvent) => {
+      if (e.timeStamp - dropped.current < 400) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    },
+  }
 }
 
 /** X · O 채점 버튼 묶음(v11 R2 결정). 낭독 이름은 「틀림 · 맞힘」 */

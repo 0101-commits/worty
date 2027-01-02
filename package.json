@@ -18,6 +18,7 @@
     "test": "node --test \"tests/**/*.test.mjs\"",
     "typecheck:worker": "tsc -p tsconfig.worker.json",
     "gate": "node scripts/gates/ui.mjs",
+    "gate:sheet": "node scripts/gates/sheet.mjs",
     "shortcut": "node scripts/make-shortcut.mjs"
   },
   "dependencies": {

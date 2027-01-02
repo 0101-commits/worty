@@ -237,6 +237,8 @@
 .td-hero-t { margin: 0 0 2px; font-size: var(--fs-h1); font-weight: 800; line-height: 1.3; }
 .td-hero > .td-hero-t { text-align: center; }
 .td-hero > .td-sub { text-align: center; }
+/* 쌓은 단추(출발, 짧게) 사이는 8. 카드의 다른 사이(12)는 그대로 */
+.td-hero > .k-btn + .k-btn { margin-top: calc(var(--sp-2) - var(--sp-3)); }
 .td-chev.up { transform: rotate(180deg); }
 .td-more { margin-top: 0; }
 
