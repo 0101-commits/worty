@@ -83,3 +83,56 @@ test('--remote 로 돌리면 결과 파일과 화면 출력 어디에도 학습 
     rmSync(out, { recursive: true, force: true });
   }
 });
+
+// 2027-01-02: DAFlex 서버가 10초 안에 연결되지 않은 한 번 때문에 그달 점검이 통째로 빠졌다(다섯 시간 뒤 다시 돌리니 성공)
+/** DAFlex 연결이 fails 번 끊기는 날의 달마다 점검 → { row: 단어 한 줄, told: 디스코드로 나간 글 } */
+async function auditWithDaflexDown(fails, ...more) {
+  const out = mkdtempSync(path.join(tmpdir(), 'level-audit-'));
+  const item = { id: 'w1', lemma: 'Haus', pos: 'noun', level: 'B1', image_status: 'ok', created_at: '2999-01-01 00:00:00' };
+  const told = [];
+  const srv = createServer((q, r) => {
+    let body = '';
+    q.on('data', (d) => { body += d; }).on('end', () => {
+      if (q.url === '/hook') told.push(JSON.parse(body).content);
+      r.setHeader('content-type', 'application/json');
+      r.end(JSON.stringify({ items: [item] }));
+    });
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  // 받으러 가는 fetch 만 바꿔치기하고, 다시 시도 사이 기다림은 줄인다
+  const stub = `const f = fetch, wait = setTimeout; let n = 0;
+globalThis.setTimeout = (fn, ms, ...a) => wait(fn, Math.min(ms, 5), ...a);
+globalThis.fetch = async (u, o) => {
+  if (String(u).includes('generativelanguage')) return Response.json({ candidates: [{ content: { parts: [{ text: '[{"i":0,"lv":"B1","conf":"high"}]' }] } }] });
+  if (!String(u).includes('DAFlex')) return f(u, o);
+  if (n++ < ${fails}) throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } });
+  return new Response('word\\ttag\\tlevel_freq@a1\\tnb_doc@a1\\nHaus\\tNN\\t5\\t2\\n');
+};`;
+  try {
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    const script = fileURLToPath(new URL('../scripts/words/level-audit.mjs', import.meta.url));
+    await promisify(execFile)(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(stub)}`, script, '--remote', '--recent', '35', '--notify', ...more], {
+      env: { ...process.env, APP_URL: base, API_TOKEN: 'test', GEMINI_API_KEY: 'test', LEVEL_OUT: out, DISCORD_WEBHOOK_URL: `${base}/hook` },
+    });
+    return { row: JSON.parse(readFileSync(path.join(out, 'words.json'), 'utf8'))[0], told: told.join('\n') };
+  } finally {
+    srv.close();
+    rmSync(out, { recursive: true, force: true });
+  }
+}
+
+test('DAFlex 연결이 한 번 끊기면 다시 받아 그 칸을 채운다', async () => {
+  const { row, told } = await auditWithDaflexDown(1);
+  assert.equal(row.daflex_rob, 'A1');
+  assert.doesNotMatch(told, /DAFlex/);
+});
+
+test('DAFlex 를 끝내 못 받아도 점검은 마치고, 못 받았다고 알린다', async () => {
+  const { row, told } = await auditWithDaflexDown(99);
+  assert.deepEqual([row.lemma, row.daflex_rob, row.ai_lv], ['Haus', null, 'B1']);
+  assert.match(told, /새 단어 1개 중 범위 밖 0개.*DAFlex/);
+});
+
+test('DAFlex 만 보는 실행(--no-ai)은 그것을 못 받으면 빈 결과로 끝내지 않고 실패한다', async () => {
+  await assert.rejects(auditWithDaflexDown(99, '--no-ai'), { code: 1 });
+});

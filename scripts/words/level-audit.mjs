@@ -10,6 +10,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT, api, requireEnv } from '../admin.mjs';
 import { askGroqJson } from '../ai.mjs';
+import { fetchRetry } from '../retry.mjs';
 import { DAFLEX_URL } from './sources.mjs';
 import { germanOnly, openLocalDb } from '../db/local-copy.mjs';
 
@@ -89,7 +90,7 @@ export function parseDaflexRob(text) {
 async function loadDaflex() {
   const file = path.join(OUT, 'DAFlex.tsv');
   if (!existsSync(file)) {
-    const res = await fetch(DAFLEX_URL, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(10 * 60_000) });
+    const res = await fetchRetry(DAFLEX_URL, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(10 * 60_000) });
     if (!res.ok) throw new Error(`${res.status} ${DAFLEX_URL}`);
     writeFileSync(file, Buffer.from(await res.arrayBuffer()));
   }
@@ -259,7 +260,12 @@ async function main() {
   if (ri >= 0) words = recentOnly(words, Number(args[ri + 1]) || 35);
   if (limit > 0) words = words.slice(0, limit);
 
-  const daflex = await loadDaflex();
+  // DAFlex 는 둘째 의견이라 못 받아도 점검은 마친다(달마다 보내는 한 줄은 AI 등급만 쓴다). 2027-01-02 는 연결 한 번이 끊겨 그달 점검이 통째로 빠졌다
+  const daflex = await loadDaflex().catch((e) => {
+    if (noAi) throw e; // DAFlex 만 보는 실행이면 남는 결과가 없다
+    console.error(`DAFlex 없이 계속: ${e.cause?.code || e.message}`);
+    return new Map();
+  });
   const ai = noAi ? new Map() : await aiPass(words);
 
   const full = words.map((w) => {
@@ -277,7 +283,7 @@ async function main() {
   console.log(JSON.stringify(summary));
   if (args.includes('--notify')) {
     const { notify } = await import('../admin.mjs');
-    await notify('progress', 'Worty 달마다 단어 점검', `${auditLine(rows)} · 아티팩트 level-audit`);
+    await notify('progress', 'Worty 달마다 단어 점검', `${auditLine(rows)} · 아티팩트 level-audit${daflex.size ? '' : ' (DAFlex 등급표는 못 받아 빠짐)'}`);
   }
 }
 
