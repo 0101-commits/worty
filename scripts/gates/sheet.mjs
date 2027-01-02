@@ -149,6 +149,28 @@ await run('시트 안 버튼에서 40px 끌면 눌리지 않고 제자리', asyn
   if ((await label()) !== before) throw new Error('버튼이 눌림')
 })
 
+// 실제 손가락은 1~3px 씩 움직인다. 첫 움직임이 slop 안이라 브라우저가 손짓을 가져갈 틈이 있다
+const slow = { steps: 100, gap: 0, hold: 150 }
+const row = (p) => dialog(p).locator('.k-sheet-body button').first()
+for (const [name, path, button] of [['설정 레벨', '/settings', /^레벨/], ['단어 필터', '/words', '필터와 정렬'], ['연습', '/today', /^연습$/]]) {
+  for (const [from, at] of [['본문 버튼', async (p) => center(row(p))], ['손잡이', grip], ['본문 빈 자리', async (p) => {
+    const b = await p.locator('.k-sheet-body').boundingBox()
+    return [6, b.y + b.height / 2]
+  }]]) {
+    await run(`2px 씩 200px: ${name}, ${from}에서 닫힘`, async (p, drag) => {
+      await open(p, path, button)
+      await drag(await at(p), 200, slow)
+      await closed(p, from)
+    })
+  }
+}
+await run('2px 씩 8px 흔들어도 버튼이 눌림', async (p, drag) => {
+  await level(p)
+  await drag(await center(dialog(p).getByRole('radio', { name: 'C1' })), 8, { steps: 4, gap: 0, hold: 0 })
+  await closed(p, '고르면 닫혀야 함')
+  await p.getByRole('button', { name: /^레벨.*C1/ }).waitFor()
+})
+
 await browser.close()
 console.log(failed ? `실패 ${failed}` : '모두 통과')
 process.exit(failed ? 1 : 0)
