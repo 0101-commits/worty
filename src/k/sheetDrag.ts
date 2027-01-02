@@ -4,6 +4,8 @@
 export const SLOP = 4
 /** 버튼 위에서는 손끝이 흔들려도 눌려야 한다 */
 export const TAP_SLOP = 10
+/** pointercancel 뒤에 뗄 때, 이만큼(px) 당겼으면 닫는다 */
+export const PULL = 48
 /** 손을 뗄 때 이보다 빠르면(px/ms) 튕긴 것이다 */
 const FLICK = 0.3
 

@@ -171,6 +171,126 @@ await run('2px 씩 8px 흔들어도 버튼이 눌림', async (p, drag) => {
   await p.getByRole('button', { name: /^레벨.*C1/ }).waitFor()
 })
 
+// ───── 검토 뒤 더한 것: 시트 안의 창, 적던 글, 사파리의 pointercancel, 두 손가락 ─────
+const inner = (p) => p.locator('dialog.report-dlg')
+const memo = (p) => inner(p).getByLabel('메모')
+async function report(p) {
+  await open(p, '/word/w036', '더 보기')
+  await dialog(p).getByRole('button', { name: '수정 요청' }).click()
+  await memo(p).fill('뜻이 어색해요')
+}
+const innerStays = async (p, why) => {
+  await p.waitForTimeout(500)
+  if (!(await p.locator('.k-sheet').count())) throw new Error(why + ': 시트가 사라짐')
+  if (!(await inner(p).evaluate((d) => d.open))) throw new Error(why + ': 창이 닫힘')
+  if ((await memo(p).inputValue()) !== '뜻이 어색해요') throw new Error(why + ': 메모가 사라짐')
+}
+for (const [name, at] of [
+  ['창 제목', (p) => center(inner(p).locator('h2'))],
+  ['창 닫기', (p) => center(inner(p).getByRole('button', { name: '닫기' }))],
+  ['창 바깥 배경', async () => [195, 40]],
+]) {
+  await run(`시트 안의 창: ${name}을 아래로 끌어도 그대로`, async (p, drag) => {
+    await report(p)
+    await drag(await at(p), 300)
+    await innerStays(p, name)
+  })
+}
+await run('시트 안의 창: Esc 는 창만 닫고 시트는 남음', async (p) => {
+  await report(p)
+  await p.keyboard.press('Escape')
+  await p.waitForTimeout(400)
+  if (await inner(p).evaluate((d) => d.open).catch(() => false)) throw new Error('창이 안 닫힘')
+  if (!(await p.locator('.k-sheet').count())) throw new Error('시트까지 닫힘')
+})
+await run('시트 안의 창: 닫기와 바깥 누르기는 창만 닫음', async (p) => {
+  await report(p)
+  await inner(p).getByRole('button', { name: '닫기' }).tap()
+  await p.waitForTimeout(300)
+  if (!(await p.locator('.k-sheet').count())) throw new Error('닫기: 시트까지 닫힘')
+  await dialog(p).getByRole('button', { name: '수정 요청' }).click()
+  await p.touchscreen.tap(195, 40)
+  await p.waitForTimeout(300)
+  if (await inner(p).evaluate((d) => d.open)) throw new Error('바깥: 창이 안 닫힘')
+  if (!(await p.locator('.k-sheet').count())) throw new Error('바깥: 시트까지 닫힘')
+})
+
+async function note(p, text) {
+  await open(p, '/session', '더 보기')
+  await dialog(p).getByRole('button', { name: '뜻 수정' }).click()
+  if (text) await dialog(p).locator('input').fill(text)
+}
+const kept = async (p, why) => {
+  await stays(p, why)
+  if ((await dialog(p).locator('input').inputValue()) !== '메모') throw new Error(why + ': 메모가 사라짐')
+  if (await moved(p)) throw new Error(why + ': 제자리로 안 옴')
+}
+await run('적던 글: 끌어도, 튕겨도, 바깥을 눌러도 남음', async (p, drag) => {
+  await note(p, '메모')
+  await drag(await grip(p), 250)
+  await kept(p, '끌기')
+  await drag(await grip(p), 100, { steps: 2, gap: 0, hold: 0 })
+  await kept(p, '튕기기')
+  await p.touchscreen.tap(195, 40)
+  await kept(p, '바깥')
+})
+await run('적던 글: 닫기 단추와 Esc 로는 닫힘', async (p) => {
+  await note(p, '메모')
+  await dialog(p).locator('.k-sheet-close').tap()
+  await closed(p, '닫기 단추')
+  await note(p, '메모')
+  await p.keyboard.press('Escape')
+  await closed(p, 'Esc')
+})
+await run('빈 칸이면 평소처럼 끌어 닫힘', async (p, drag) => {
+  await note(p, '')
+  await drag(await grip(p), 250)
+  await closed(p, '빈 칸')
+})
+
+// 아이폰 사파리: 첫 움직임에서 스크롤을 정해 버려 pointercancel 이 온다. 합성 신호로 흉내
+const cancelled = (p, dy, { scroll = 0 } = {}) => p.evaluate(({ dy, scroll }) => {
+  const body = document.querySelector('.k-sheet-body')
+  body.scrollTop = scroll
+  const el = body.querySelector('button')
+  const r = el.getBoundingClientRect()
+  const x = r.x + r.width / 2
+  const y = r.y + r.height / 2
+  const pointer = (type, cy) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, isPrimary: true, button: 0, pointerType: 'touch', clientX: x, clientY: cy }))
+  const end = new Touch({ identifier: 7, target: el, clientX: x, clientY: y + dy })
+  pointer('pointerdown', y)
+  pointer('pointercancel', y)
+  el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [end] }))
+}, { dy, scroll })
+await run('pointercancel 뒤에도 맨 위에서 48px 넘게 당기면 닫힘', async (p) => {
+  await filter(p)
+  await cancelled(p, 30)
+  await stays(p, '30px')
+  await cancelled(p, 120)
+  await closed(p, '120px')
+})
+await run('pointercancel: 내려 읽는 중이면 안 닫힘', async (p) => {
+  await filter(p)
+  await cancelled(p, 120, { scroll: 60 })
+  await stays(p, '내려 읽는 중')
+}, { height: 500 })
+
+await run('손가락이 둘이면 끌기를 그만두고 제자리', async (p) => {
+  await filter(p)
+  const cdp = await p.context().newCDPSession(p)
+  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const [x, y] = await grip(p)
+  const one = (dy) => ({ x, y: y + dy, id: 0 })
+  const two = (dy) => ({ x: x + 60, y: y + 40 + dy, id: 1 })
+  await send('touchStart', [one(0)])
+  for (let d = 20; d <= 160; d += 20) await send('touchMove', [one(d)])
+  await send('touchStart', [one(160), two(0)])
+  for (let d = 180; d <= 260; d += 20) await send('touchMove', [one(d), two(d - 160)])
+  await send('touchEnd', [])
+  await stays(p, '두 손가락')
+  if (await moved(p)) throw new Error('제자리로 안 옴')
+})
+
 await browser.close()
 console.log(failed ? `실패 ${failed}` : '모두 통과')
 process.exit(failed ? 1 : 0)
