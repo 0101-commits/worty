@@ -3,8 +3,9 @@
 // 쓰기: node scripts/verify-deploy.mjs              앱 주소(worty.pages.dev)
 //       node scripts/verify-deploy.mjs --app        APP_URL 하나만(Actions 용). 고장이면 디스코드 알림 한 번 + exit 1
 //       node scripts/verify-deploy.mjs <주소> …      주소 지정
-//       … --wait                                   퍼지는 시간을 두고 10초마다 5번까지(배포 직후용)
+//       … --wait                                   배포 직후용(아래 verifyDeployed)
 // 열쇠(API_TOKEN)가 없으면 로그인이 필요한 경로는 「거절(401) + JSON」을 정상으로 본다 — 자동 배포는 열쇠 없이 점검한다.
+// 그때 DB 연결, 칸, 관리 열쇠가 멀쩡한지는 /api/health 가 답한다(worker/index.ts health).
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { notify } from './admin.mjs'; // .env 를 읽는다(APP_URL · API_TOKEN)
@@ -63,6 +64,21 @@ export async function verify(bases, token, checks = CHECKS) {
   return { ok: all, bad };
 }
 
+/**
+ * 배포 직후 점검. 새 버전이 퍼지기 전에는 옛 버전이 답하므로 15초 뒤에 보고, 10초 간격으로 두 번 이어서 맞아야 통과.
+ * 6번까지 보고, 여섯 번째에 처음 맞았으면 한 번 더 본다. look = 한 번 점검, sleep = 초
+ */
+export async function verifyDeployed(look, sleep = (s) => new Promise((ok) => setTimeout(ok, s * 1000))) {
+  await sleep(15);
+  let r = await look();
+  for (let n = 1, good = Number(r.ok); good < 2 && (n < 6 || good); n++) {
+    await sleep(10);
+    r = await look();
+    good = r.ok ? good + 1 : 0;
+  }
+  return r;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const app = args.includes('--app');
@@ -73,15 +89,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(1);
   }
   // --app 은 잠깐의 연결 끊김·깨어나는 지연으로 오보를 내지 않게 20초 간격 3번까지
-  let { ok, bad } = await verify(bases, undefined, app ? APP_CHECKS : CHECKS);
+  let { ok, bad } = args.includes('--wait') ? await verifyDeployed(() => verify(bases)) : await verify(bases, undefined, app ? APP_CHECKS : CHECKS);
   for (let i = 1; app && !ok && i < 3; i++) {
     console.error(`\n점검 실패 — 20초 뒤 다시(${i + 1}/3)`);
     await new Promise((r) => setTimeout(r, 20_000));
     ({ ok, bad } = await verify(bases, undefined, APP_CHECKS));
-  }
-  for (let i = 1; args.includes('--wait') && !ok && i < 5; i++) {
-    await new Promise((r) => setTimeout(r, 10_000));
-    ({ ok, bad } = await verify(bases));
   }
   if (!ok) {
     console.error(`\n배포 점검 실패 ${bad.length}건`);

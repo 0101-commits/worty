@@ -66,3 +66,59 @@ test('색인 다시 만들기: 달이 같아도 만드는 규칙(판)이 바뀌�
   assert.equal(indexFresh({ month: '2026-09', v: INDEX_VERSION }, '2026-10'), false);
   assert.equal(indexFresh(null, '2026-10'), false);
 });
+
+// 2027-01-02: 달이 바뀐 날 라이프치히 서버가 멎어, 앱은 12월 색인으로 잘 도는데 단어 작업은 날마다 실패로 남게 됐다
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { ensureIndex } from '../scripts/words/sources.mjs';
+const DEC = { month: '2026-12', v: INDEX_VERSION, built: '2026-12-07T20:28:00Z' };
+const noAnswer = () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } }); };
+/** 있는지(HEAD)는 답하고, 받을 때는 get 이 답하는 서버 */
+const onGet = (get) => (init) => (init.method === 'HEAD' ? new Response(null) : get());
+/** 바깥 서버가 answer 로 답하는 날 색인 만들기 → { index, rebuilt, errors, notes, asked: 물어본 주소 } */
+async function rebuildOn(t, old, day, answer = noAnswer) {
+  const asked = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    asked.push(String(url));
+    return answer(init);
+  });
+  const dir = mkdtempSync(path.join(tmpdir(), 'words-src-'));
+  try {
+    writeFileSync(path.join(dir, 'index.json'), JSON.stringify(old));
+    const log = { errors: [], notes: [] };
+    return { ...(await ensureIndex({ dir, deckKeys: [], log, now: new Date(day) })), ...log, asked };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+test('색인 다시 만들기: 바깥 서버가 멎어도 지난 색인이 60일 안이면 그것을 쓰고 참고로만 남긴다', async (t) => {
+  for (const answer of [noAnswer, () => new Response(null, { status: 503 })]) {
+    const r = await rebuildOn(t, DEC, '2027-01-02', answer);
+    assert.deepEqual([r.index, r.rebuilt, r.errors, r.notes.length], [DEC, false, [], 1]);
+  }
+});
+test('색인 다시 만들기: 지난 색인이 60일을 넘었거나, 만드는 규칙이 바뀌었거나, 없으면 오류로 알린다', async (t) => {
+  for (const [old, day] of [[DEC, '2027-02-10'], [{ ...DEC, v: INDEX_VERSION - 1 }, '2027-01-02'], [null, '2027-01-02']]) {
+    const r = await rebuildOn(t, old, day);
+    assert.deepEqual([r.errors.length, r.notes], [1, []], JSON.stringify(old));
+  }
+});
+test('색인 다시 만들기: 주소가 없어졌거나(404) 받은 자료의 형식이 바뀌었으면 기다려도 안 풀리므로 지난 색인이 있어도 오류로 알린다', async (t) => {
+  for (const answer of [() => new Response(null, { status: 404 }), onGet(() => new Response('묶음 파일이 아님'))]) {
+    const r = await rebuildOn(t, DEC, '2027-01-02', answer);
+    assert.deepEqual([r.index, r.errors.length, r.notes], [DEC, 1, []]);
+  }
+});
+test('색인 다시 만들기: 못 받은 이유를 적고, 말뭉치 서버가 멎은 날 큰 사전(99MB)은 받지 않는다', async (t) => {
+  const r = await rebuildOn(t, DEC, '2027-01-02');
+  assert.match([...r.errors, ...r.notes][0], /Leipzig.*2026 UND_ERR_CONNECT_TIMEOUT.*2025 UND_ERR_CONNECT_TIMEOUT/);
+  assert.deepEqual(r.asked.filter((u) => !u.includes('wortschatz-leipzig.de')), []);
+});
+test('색인 다시 만들기: 받다가 끊기면 어느 주소가 왜 끊겼는지 적는다', async (t) => {
+  const half = () => new Response(new ReadableStream({ start(c) { c.error(Object.assign(new TypeError('terminated'), { cause: { code: 'UND_ERR_SOCKET' } })); } }));
+  for (const [get, code] of [[noAnswer, 'UND_ERR_CONNECT_TIMEOUT'], [half, 'UND_ERR_SOCKET']]) {
+    const r = await rebuildOn(t, DEC, '2027-01-02', onGet(get));
+    assert.match([...r.errors, ...r.notes][0], new RegExp(`${code} https://downloads\\.wortschatz-leipzig\\.de/corpora/deu_news_2026`));
+  }
+});

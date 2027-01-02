@@ -1,7 +1,7 @@
 // 아침 요약 한 통(v13 G2 · 깨우기 시계가 매일 08:30 KST 에 시작, summary.yml cron 은 예비 — 결정 10: 예비 런은 그날 보낸 기록이 없을 때만 보냄).
 // 「조용함 = 정상」인지 「알림 빠짐」인지 구분하려고 문제 없는 날도 보낸다(결정 D8).
 // 1) 알림 시계 상태 확인 = 앱 밖에서 한 번 더 고치기(멈췄으면 Worker 가 다시 맞추고 healed 를 돌려줌)
-// 2) 단어·그림 수와 하루 전 기준값 3) 지난 24시간 깃허브 작업 성공/실패 4) 최근 공부 알림 행
+// 2) 단어·그림 수와 하루 전 기준값, 마지막 자동 배포 결과 3) 지난 24시간 깃허브 작업 성공/실패 4) 최근 공부 알림 행
 // 실행 기록이 공개라 웹후크 주소·글 본문은 찍지 않는다(보냄/실패와 상태 코드만).
 // 쓰기: node scripts/summary.mjs [--dry]   필요: APP_URL · API_TOKEN · DISCORD_WEBHOOK_URL · GITHUB_TOKEN · GITHUB_REPOSITORY
 import { existsSync, readFileSync } from 'node:fs';
@@ -58,23 +58,47 @@ export function jobLines(runs, self = 'summary') {
     .map(([n, e]) => `${e.bad ? '✗' : '✓'} ${n} ${e.ok}${e.bad ? ` · 실패 ${e.bad} ${e.badUrl}` : ''}${e.run ? ` · 도는 중 ${e.run}` : ''}`);
 }
 
-async function githubRuns() {
+/** 깃허브 읽기. 못 읽으면 null */
+async function github(path) {
   const repo = process.env.GITHUB_REPOSITORY;
   const tok = process.env.GITHUB_TOKEN;
   if (!repo || !tok) return null;
-  const since = new Date(Date.now() - 24 * 3_600_000).toISOString();
   try {
-    const r = await fetch(`https://api.github.com/repos/${repo}/actions/runs?per_page=100&created=%3E%3D${since}`, {
+    const r = await fetch(`https://api.github.com/repos/${repo}/${path}`, {
       headers: {
         authorization: `Bearer ${tok}`,
         accept: 'application/vnd.github+json',
       },
     });
-    if (!r.ok) return null;
-    return (await r.json()).workflow_runs ?? [];
+    return r.ok ? await r.json() : null;
   } catch {
     return null;
   }
+}
+
+async function githubRuns() {
+  const since = new Date(Date.now() - 24 * 3_600_000).toISOString();
+  const r = await github(`actions/runs?per_page=100&created=%3E%3D${since}`);
+  return r && (r.workflow_runs ?? []);
+}
+
+/**
+ * main 의 마지막 자동 배포 결과(커밋의 검사 「Workers Builds: worty」) → 검사 하나 · 못 찾으면 null.
+ * 배포와 상관없는 변경에는 검사가 없고 새 병합에 밀린 것은 취소로 끝나므로, 성공이나 실패로 끝난 것을 최근 커밋부터 거슬러 찾는다.
+ */
+export async function lastDeploy(get = github) {
+  for (const c of (await get('commits?sha=main&per_page=25')) ?? []) {
+    const runs = (await get(`commits/${c.sha}/check-runs?check_name=${encodeURIComponent('Workers Builds: worty')}`))?.check_runs ?? [];
+    const end = runs.find((r) => r.status === 'completed' && !['cancelled', 'skipped', 'neutral'].includes(r.conclusion));
+    if (end) return end;
+  }
+  return null;
+}
+
+/** 자동 배포 한 줄. 실패하면 병합한 코드가 운영에 없거나(시험 · 빌드) 고장 난 채 떠 있다(배포 뒤 점검) — CLAUDE.md 「배포」 */
+export function deployLine(run) {
+  if (!run) return '? 자동 배포 결과를 못 읽음';
+  return run.conclusion === 'success' ? `✓ 자동 배포 ${kst(run.completed_at)}` : `✗ 자동 배포 실패 ${kst(run.completed_at)} · 운영이 main 과 다를 수 있음 <${run.html_url}>`;
 }
 
 // ── 하루 한 통(결정 10) ──────────────────────────────────────────────────
@@ -189,8 +213,8 @@ async function main() {
     const dWords = sum.prev ? sign(sum.words - sum.prev.words) : '?';
     lines.push(`그림 ${dImg} · 단어 ${dWords} (그림 있는 단어 ${sum.images.toLocaleString()}/${sum.words.toLocaleString()} · ${pct(sum.images, sum.words)})`);
   }
-  // 뒤쪽은 1,900자에서 잘릴 수 있어 백업 줄은 앞에 둔다
-  lines.push(backupLine(backup), ...(sum.error ? [] : [pcBackupLine(sum.backup_pc_at)]));
+  // 뒤쪽은 1,900자에서 잘릴 수 있어 배포와 백업 줄은 앞에 둔다
+  lines.push(deployLine(await lastDeploy()), backupLine(backup), ...(sum.error ? [] : [pcBackupLine(sum.backup_pc_at)]));
   lines.push('', '**작업(24시간)**', ...(runs ? jobLines(runs) : ['? 깃허브 기록을 못 읽음']));
   lines.push('', '**공부 알림**', ...alarmLines(sched, sum.notifications));
   const bad = lines.some((l) => l.startsWith('✗'));

@@ -7,7 +7,7 @@
 - 표나 칸을 바꾸는 변경은 DB 를 먼저 고치고 나서 병합한다(새 코드가 병합 직후 돈다).
 - `wrangler pages deploy dist` 금지 — Pages 는 `pages/` 에서만 올린다(전달기 `pages/public/_worker.js` 가 없으면 `/api/*` 가 index.html 을 200 으로 돌려준다).
 - Worker 를 화면(`dist`) 없이 올리지 않는다(`/` 가 404). 손으로 `wrangler deploy` 하려면 먼저 `npm run build`.
-- 배포 뒤 확인은 `npm run verify`(상태와 내용 종류 점검). 매일 작업(words · daily)도 시작할 때 같은 점검을 한다.
+- 배포 뒤 확인은 `npm run verify`(상태와 내용 종류 점검). DB 연결, 오늘 화면이 쓰는 칸, 관리 열쇠는 `/api/health` 가 열쇠 없이도 답한다(고장이면 200 이 아님). 매일 작업(words · daily)도 시작할 때 같은 점검을 한다.
 
 ## 앱 DB = Supabase Postgres(2026-10-30~, `docs/supabase-db.md`)
 - 앱 서버 → Hyperdrive `worty-pg`(캐시 끔) → 스키마 `worty`. 2026-10-30 에 D1 에서 옮겼고, D1 로 돌아가는 길은 12-29 에 지웠다(이 계정 D1 무료 몫은 ai-cli 가 쓴다).

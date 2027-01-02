@@ -205,19 +205,32 @@ export async function buildIndex({ kaikkiLines, daflexText, leipzigText, deckKey
   };
 }
 
+/** 못 받은 오류. whys = HTTP 상태나 연결 오류 코드. away = 서버가 응답하지 않음(연결 안 됨, 5xx, 429)이라 기다리면 풀린다. 404 같은 4xx 는 주소가 바뀐 것이라 우리가 고쳐야 한다 */
+const notReceived = (msg, whys) => Object.assign(new Error(msg), { away: whys.some((w) => !(w >= 400 && w < 500) || w === 429) });
+
 async function download(url, file) {
-  const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20 * 60_000) });
-  if (!res.ok) throw new Error(`${res.status} ${url}`);
-  await pipeline(Readable.fromWeb(res.body), createWriteStream(file));
+  let why;
+  try {
+    const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20 * 60_000) });
+    if (res.ok) return await pipeline(Readable.fromWeb(res.body), createWriteStream(file));
+    why = res.status;
+  } catch (e) {
+    why = e.cause?.code || e.message; // 「fetch failed」, 「terminated」 만으로는 왜 끊겼는지 모른다
+  }
+  throw notReceived(`${why} ${url}`, [why]);
 }
 
 /** 지난해 → 그 전해 순으로 Leipzig 뉴스 300K 를 찾아 *-words.txt 경로 */
 async function leipzigWords(dir, now) {
   const y = now.getUTCFullYear();
+  const why = [];
   for (const year of [y - 1, y - 2]) {
     const url = leipzigUrl(year);
-    const head = await fetch(url, { method: 'HEAD', headers: { 'user-agent': UA } }).catch(() => null);
-    if (!head?.ok) continue;
+    const head = await fetch(url, { method: 'HEAD', headers: { 'user-agent': UA } }).catch((e) => ({ status: e.cause?.code || e.message }));
+    if (!head.ok) {
+      why.push([year, head.status]);
+      continue;
+    }
     const tgz = path.join(dir, 'leipzig.tar.gz');
     await download(url, tgz);
     const out = path.join(dir, 'leipzig');
@@ -226,10 +239,17 @@ async function leipzigWords(dir, now) {
     const name = `deu_news_${year}_300K`;
     return { file: path.join(out, name, `${name}-words.txt`), name };
   }
-  throw new Error('Leipzig 뉴스 말뭉치를 못 찾음');
+  throw notReceived(`Leipzig 뉴스 말뭉치를 못 받음: ${why.map((w) => w.join(' ')).join(', ')}`, why.map((w) => w[1]));
 }
 
-/** 이번 달 색인이 있으면 그대로, 없으면 새로 만든다. 실패하면 지난 색인(있으면)으로 */
+/** 바깥 서버가 응답하지 않아 새로 못 만들 때 지난 색인으로 버티는 날수. 넘으면 오류로 알린다 */
+const OLD_INDEX_DAYS = 60;
+
+/**
+ * 이번 달 색인이 있으면 그대로, 없으면 새로 만든다. 실패하면 지난 색인(있으면)으로 하고 내일 다시 만든다.
+ * 서버가 응답하지 않은 것이고 같은 판의 지난 색인이 OLD_INDEX_DAYS 안이면 log.notes 에만, 그 밖에는 log.errors 에 적는다 —
+ * 2027-01-02 라이프치히 서버가 멎자 앱은 멀쩡한데 단어 작업이 날마다 실패로 남아, 진짜 오류가 가려지게 됐다
+ */
 export async function ensureIndex({ dir, deckKeys, log, now = new Date() }) {
   const file = path.join(dir, 'index.json');
   const month = now.toISOString().slice(0, 7);
@@ -242,11 +262,11 @@ export async function ensureIndex({ dir, deckKeys, log, now = new Date() }) {
   if (indexFresh(old, month)) return { index: old, rebuilt: false };
   try {
     mkdirSync(dir, { recursive: true });
+    const lw = await leipzigWords(dir, now); // 먼저: 이 서버가 멎은 날 아래 큰 사전(99MB)을 날마다 헛받지 않게
     const kz = path.join(dir, 'kaikki-de.jsonl.gz');
     await download(KAIKKI_URL, kz);
     const dt = path.join(dir, 'DAFlex.tsv');
     await download(DAFLEX_URL, dt);
-    const lw = await leipzigWords(dir, now);
     const lines = createInterface({ input: createReadStream(kz).pipe(createGunzip()), crlfDelay: Infinity });
     const index = await buildIndex({
       kaikkiLines: lines, daflexText: readFileSync(dt, 'utf8'), leipzigText: readFileSync(lw.file, 'utf8'), deckKeys, month,
@@ -259,7 +279,8 @@ export async function ensureIndex({ dir, deckKeys, log, now = new Date() }) {
     for (const f of readdirSync(dir)) if (f !== 'index.json') rmSync(path.join(dir, f), { recursive: true, force: true });
     return { index, rebuilt: true };
   } catch (e) {
-    log.errors.push(`색인 만들기 실패: ${String(e.message || e).slice(0, 200)}`);
+    const usable = e.away && old?.v === INDEX_VERSION && now - Date.parse(old.built) < OLD_INDEX_DAYS * 86_400_000;
+    (usable ? log.notes : log.errors).push(`색인 만들기 실패: ${String(e.message || e).slice(0, 200)}`);
     return { index: old, rebuilt: false };
   }
 }
