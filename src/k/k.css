@@ -117,9 +117,17 @@
 .k-steps li.done { border-color: var(--m50); color: var(--m70); }
 .k-steps li.on { border-color: var(--p50); color: var(--p50); font-weight: 700; }
 .k-sheet-wrap { position: fixed; inset: 0; background: rgba(30,33,36,.32); z-index: 40; display: flex; align-items: flex-end; justify-content: center; animation: k-fade .15s; }
-.k-sheet { width: min(480px, 100vw); max-height: 80vh; overflow: auto; background: var(--g0); border-radius: var(--r-xl) var(--r-xl) 0 0; padding: 8px 20px calc(20px + env(safe-area-inset-bottom, 0px)); box-shadow: var(--elev-up); outline: none; animation: k-up .2s ease-out; display: flex; flex-direction: column; gap: var(--sp-3); }
+.k-sheet { width: min(480px, 100vw); max-height: 80vh; background: var(--g0); border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--elev-up); outline: none; animation: k-up .2s ease-out; display: flex; flex-direction: column; gap: var(--sp-3); }
+/* 머리(손잡이, 제목, 닫기)는 고정, 본문만 스크롤. 머리는 끄는 자리라 브라우저 스크롤을 끈다 */
+.k-sheet-head { display: flex; flex-direction: column; gap: var(--sp-3); padding: 8px 20px 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.k-sheet-bar { display: flex; align-items: center; gap: var(--sp-2); }
+/* 44px 단추가 제목 줄 높이를 키우지 않게 음수 여백 */
+.k-sheet-close { flex: none; margin: -9px -12px -9px 0; }
+/* 위 4px 는 첫 단추의 초점 테두리가 잘리지 않게 */
+.k-sheet-body { display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; overflow: auto; overscroll-behavior: contain; margin-top: -4px; padding: 4px 20px calc(20px + env(safe-area-inset-bottom, 0px)); }
+.k-sheet-body > * { flex: none; }
 .k-sheet-grip { align-self: center; width: 40px; height: 4px; border-radius: 4px; background: var(--g20); margin-bottom: 4px; }
-.k-sheet-title { font-size: var(--fs-h3); font-weight: 700; }
+.k-sheet-title { flex: 1; min-width: 0; font-size: var(--fs-h3); font-weight: 700; }
 @keyframes k-fade { from { opacity: 0; } }
 @keyframes k-up { from { transform: translateY(24px); opacity: .6; } }
 .k-ox { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
